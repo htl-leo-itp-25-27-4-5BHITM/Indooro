@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   availabilityLabel,
+  keepUnits,
   buildLayoutCode,
   isProductPageResponse,
   parseLayoutCode,
@@ -133,4 +134,9 @@ test("labels name the state, the reason and the temporary shelf; available produ
   assert.equal(availabilityLabel({ availability: "UNAVAILABLE", availabilityReason: "OUT_OF_STOCK" }), "Nicht verfügbar – ausverkauft");
   assert.equal(availabilityLabel({ availability: "UNAVAILABLE", availabilityReason: "DISCONTINUED" }), "Nicht verfügbar – ausgelistet");
   assert.equal(availabilityLabel({ availability: "RELOCATED", relocatedLayoutCode: "310/2/1/1" }), "Verlegt nach 310/2/1/1");
+});
+
+test("keeps a number and its unit on one line", () => {
+  assert.equal(keepUnits("Kürbiskernöl g.g.A. 0,5 l"), "Kürbiskernöl g.g.A. 0,5\u00a0l");
+  assert.equal(keepUnits("Eier 10 Stück, Typ 2 mild"), "Eier 10\u00a0Stück, Typ 2 mild");
 });

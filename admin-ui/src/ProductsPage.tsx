@@ -173,7 +173,7 @@ export function productReadiness(product: Product, categories: Category[], noShe
   return {
     ready: true,
     label: product.storeId || product.storeCode ? "Auffindbar" : "Global auffindbar",
-    detail: location ? `${location.meter}. Regalabschnitt · Fach ${location.shelf} · Position ${location.position}` : "Das Format passt. Die Zielposition bitte im Layout des Stores prüfen.",
+    detail: location ? `${location.meter}. Regalabschnitt · Fach ${location.shelf} · Position ${location.position}` : "",
     categoryName: category?.categoryName ?? `Kategorie ${categoryCode}`
   };
 }
@@ -221,6 +221,9 @@ function productDraft(product?: Product | null, store?: AdminStore | null): Prod
     ...(product?.productKey ? { productKey: product.productKey } : {})
   };
 }
+
+/** Keeps a number and its unit on one line ("0,5 l"). */
+export const keepUnits = (name: string) => name.replace(/(\d) (?=(?:mg|g|kg|ml|cl|l|cm|m|Stück)(?![\p{L}\d]))/gu, "$1\u00a0");
 
 const aborted = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
@@ -462,14 +465,14 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
       {controls.importCatalog && importModes.map((mode) => <button key={mode} ref={(node) => { importButtons.current[mode] = node; }} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{importLabels[mode]}</button>)}
       {controls.edit && <button ref={createButton} type="button" className="primary" onClick={() => startEdit(null)} disabled={!selectedStore}>Produkt anlegen</button>}
     </>} />
-    <FilterBar label="Produktfilter" onSubmit={submitSearch} actions={<button type="submit" className="primary">Suchen</button>}>
-      <FilterField label="Store"><select value={selectedStore?.id ?? ""} disabled={!storesLoaded || accessible.length <= 1 || importBusy} onChange={(event) => changeStore(event.currentTarget.value)}><option value="">Store wählen</option>{accessible.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></FilterField>
+    <FilterBar label="Produktfilter" onSubmit={submitSearch} actions={<button type="submit" className="primary">Filtern</button>}>
+      <FilterField label="Store" size="wide"><select value={selectedStore?.id ?? ""} disabled={!storesLoaded || accessible.length <= 1 || importBusy} onChange={(event) => changeStore(event.currentTarget.value)}><option value="">Store wählen</option>{accessible.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></FilterField>
       <FilterField label="Suche" size="wide"><input type="search" value={searchInput} maxLength={120} onChange={(event) => setSearchInput(event.currentTarget.value)} placeholder="Name, ID, Layout-Code oder Store-Code" /></FilterField>
       <FilterField label="Auffindbarkeit"><select value={filters.readiness} onChange={(event) => changeFilters({ ...filters, readiness: event.currentTarget.value as ProductFilters["readiness"], page: 0 })}><option value="">Alle</option><option value="ready">Auffindbar</option><option value="warning">Nicht auffindbar</option></select></FilterField>
       <FilterField label="Verfügbarkeit"><select value={filters.availability ?? ""} onChange={(event) => changeFilters({ ...filters, availability: event.currentTarget.value as ProductFilters["availability"] || undefined, page: 0 })}><option value="">Alle</option><option value="AVAILABLE">Verfügbar</option><option value="UNAVAILABLE">Nicht verfügbar</option><option value="RELOCATED">Verlegt</option></select></FilterField>
       <FilterField label="Sortierung"><select value={filters.sort} onChange={(event) => changeFilters({ ...filters, sort: event.currentTarget.value as ProductFilters["sort"], page: 0 })}><option value="name">Name</option><option value="id">ID</option><option value="layoutCode">Layout-Code</option></select></FilterField>
     </FilterBar>
-    <p className="help-text">Auffindbarkeit: Der Layout-Code hat das richtige Format und, sobald die Bereitschaftsprüfung geladen ist, passt ein Regal im aktiven Layout. Der Filter prüft nur das Format.</p>
+    <p className="help-text">Auffindbarkeit: Der Layout-Code hat das richtige Format und, sobald die Bereitschaftsprüfung geladen ist, passt ein Regal im aktiven Layout. Der Filter prüft nur das Format. Steht unter der Regalposition kein Regalabschnitt, prüfen Sie die Zielposition bitte im Layout des Stores.</p>
     {storeError && <ErrorState message={storeError} onRetry={() => { setStoreError(""); setStoresLoaded(false); setStoreRevision((value) => value + 1); }} />}
     {storesLoaded && !storeError && accessible.length === 0 && <p role="alert" className="notice error">Ihnen ist kein Store zugeordnet. Eine Administration kann Ihnen unter „Zugänge“ einen Store zuweisen.</p>}
     {controls.importCatalog && importModes.filter((mode) => importSeen[mode]).map((mode) => <section key={`${mode}-${selectedStore?.id ?? "no-store"}`} ref={(node) => { importPanels.current[mode] = node; }} tabIndex={-1} hidden={!importOpen || importMode !== mode} className="page-section" aria-label={importLabels[mode]}>
@@ -494,7 +497,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
           {rangeField("position", "Reihe (1–3)", 3)}
           <p>Layout-Code: <code>{draft.categoryCode ? buildLayoutCode(draft) : "310/1/1/1"}</code></p>
         </div></fieldset>
-        <label>Store<input value={selectedStore ? storeLabel(selectedStore) : ""} readOnly aria-readonly="true" /></label>
+        <label className="span-2">Store<input value={selectedStore ? storeLabel(selectedStore) : ""} readOnly aria-readonly="true" /></label>
         <div className="toolbar span-2"><button type="submit" className="primary" disabled={saving}>{saving ? "Speichert …" : "Speichern"}</button><button type="button" onClick={closeEditor} disabled={saving}>Abbrechen</button></div>
       </form>
     </section>}
@@ -507,8 +510,8 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
       <div className="page-section-heading"><h2 id="product-list-title">{formatNumber(pageData.totalElements)} {pageData.totalElements === 1 ? "Produkt" : "Produkte"}</h2></div>
       {!pageData.content.length ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={() => startEdit(null)}>Erstes Produkt anlegen</button> : undefined) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte passen zu Suche oder Filter." : "Dieser Store hat noch keine Produkte. Legen Sie das erste an oder importieren Sie eine CSV-Datei."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-xwide">ID</th><th>Produkt</th><th className="col-xwide">Schlüssel</th><th className="col-price cell-num">Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-xwide">Store</th><th>Auffindbarkeit</th><th className="col-low">Verfügbarkeit</th>{controls.edit && <th>Aktionen</th>}</tr></thead><tbody>{pageData.content.map((product) => {
         const readiness = productReadiness(product, categories, noShelfIds);
-        return <tr key={product.id}><td className="col-xwide">{product.id}</td><td className="cell-name"><strong>{product.name}</strong></td><td className="col-xwide cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td className="col-price cell-num">{formatEuro(product.price == null ? null : Number(product.price))}</td>
-          <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small className="cell-detail">{readiness.detail}</small>}</td><td className="col-xwide cell-code">{product.storeCode || product.storeId || "Global"}</td>
+        return <tr key={product.id}><td className="col-xwide">{product.id}</td><td className="cell-name"><strong>{keepUnits(product.name)}</strong></td><td className="col-xwide cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td className="col-price cell-num">{formatEuro(product.price == null ? null : Number(product.price))}</td>
+          <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small className="cell-detail">{readiness.detail}</small>}</td><td className="col-xwide cell-code">{product.storeCode === selectedStore?.storeCode || product.storeId === selectedStore?.id ? "Dieser Store" : product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
           <td className="col-low">{availabilityLabel(product) || "Verfügbar"}</td>
           {controls.edit && <td><RowActions primary={<button type="button" onClick={() => startEdit(product)}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${product.name}`} menu={(close) => <>
