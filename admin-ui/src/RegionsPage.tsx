@@ -232,7 +232,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
         {!loading && !listError && visibleRegions.length > 0 && <DataTable label="Regionen-Tabelle">
           <thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Aktionen</th></tr></thead>
           <tbody>{visibleRegions.map((region) => <tr key={region.id}>
-            <td><code>{region.code}</code></td><td>{region.name}</td><td><span className={`status-pill ${region.status === "ACTIVE" ? "ready" : "missing"}`}>{region.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</span></td>
+            <td><code className="cell-wrap">{region.code}</code></td><td>{region.name}</td><td><span className={`status-pill ${region.status === "ACTIVE" ? "ready" : "missing"}`}>{region.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</span></td>
             <td><RowActions primary={<button type="button" onClick={() => { setEditing(false); setSelectedId(region.id); setArchiveError(""); }}>Details</button>} /></td>
           </tr>)}</tbody>
         </DataTable>}
