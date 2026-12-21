@@ -2,5 +2,6 @@
 @container (min-width: 900px) {
   .offers-page .offers-title { hyphens: manual; }
   .offers-page .offers-state { min-width: 11rem; }
-  .offers-page td:nth-child(2) { min-width: 11rem; }
 }
+/* Linux fonts and browsers without German hyphenation: long product words may break, the table never scrolls. */
+.offers-page .data-table :is(.offers-title, td:nth-child(2)) { overflow-wrap: anywhere; }

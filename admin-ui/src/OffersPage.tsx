@@ -234,14 +234,14 @@ export function OffersPage({ api }: { api: ApiClient }) {
     {data && data.content.length === 0 && <EmptyState announce action={<button className="primary" type="button" onClick={openNew}>Neues Angebot</button>}>{filter === "all" ? "Für diesen Store gibt es noch keine Angebote." : "Es gibt keine Angebote mit diesem Status."}</EmptyState>}
     {data && data.content.length > 0 && <DataTable label="Angebote">
       <caption className="visually-hidden">Angebote des Stores</caption>
-      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-low cell-num">Preis</th><th scope="col">Zeitraum</th><th scope="col" className="col-wide">Platz</th><th scope="col">Status</th><th scope="col">Aktionen</th></tr></thead>
+      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-low cell-num">Preis</th><th scope="col" className="col-mid">Zeitraum</th><th scope="col" className="col-wide">Platz</th><th scope="col">Status</th><th scope="col">Aktionen</th></tr></thead>
       <tbody>{data.content.map((offer) => {
         const state = offer.state as OfferState;
         return <tr key={offer.id}>
           <td className="offers-title">{offer.label}</td>
           <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
           <td className="col-low cell-num">{formatPrice(offer.offerPrice)} {offer.regularPrice != null && <small>statt {formatPrice(offer.regularPrice)}</small>}</td>
-          <td><span className="cell-nowrap">{formatDay(offer.validFrom)} bis</span> <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
+          <td className="col-mid"><span className="cell-nowrap">{formatDay(offer.validFrom)} bis</span> <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
           <td className="col-wide">{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</td>
           <td className="offers-state"><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
           <td><RowActions primary={<button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => openEdit(offer)} aria-label={`Angebot ${offer.label} bearbeiten`}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${offer.label}`} menu={(close) => <button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => { close(); void withdraw(offer); }}>Zurückziehen</button>} /></td>
