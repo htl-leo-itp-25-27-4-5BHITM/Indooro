@@ -5,6 +5,8 @@ import { layoutProblems } from "./support/layoutProblems";
 // Common window widths plus the first width on the other side of each CSS breakpoint; 640 px is a 1280 px window at 200 % zoom.
 const WIDTHS = [360, 390, 531, 601, 640, 691, 768, 851, 901, 1000, 1051, 1101, 1280, 1301, 1440, 1501, 1920, 2560];
 
+test.describe.configure({ mode: "parallel" });
+
 for (const route of DENSE_ROUTES) {
   test(`${route.name} keeps its layout at every width with many and long rows`, async ({ page }) => {
     await mockDenseApi(page, "many");

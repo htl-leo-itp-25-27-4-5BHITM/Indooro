@@ -56,7 +56,7 @@ export function StoreCreatePage({ api, user }: { api: ApiClient; user: CurrentUs
       setSaving(false);
     }
   };
-  return <div className="store-create-page">
+  return <div className="page store-create-page">
     <PageHeader title="Store anlegen" actions={<a className="button" href="/admin/next/stores/">Zurück zur Liste</a>} />
     <p className="help-text">Erfassen Sie die Stammdaten. Danach ordnen Sie Beacons zu und erstellen das Layout.</p>
     {loadError && <ErrorState message={loadError} onRetry={() => setRevision((value) => value + 1)} />}

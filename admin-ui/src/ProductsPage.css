@@ -1,8 +1,8 @@
 /* Page rules of ProductsPage. Scope every selector under the page's root class; shared rules live in style.css. */
 .products-page .help-text { margin: 0; color: var(--text-muted); font-size: var(--ind-font-size-0-85rem); }
-.products-page .data-table .cell-num, .products-page .data-table .cell-detail { white-space: nowrap; }
+.products-page .data-table .cell-num { white-space: nowrap; }
+@container (min-width: 616px) and (max-width: 720px) { .products-page .data-table .col-price { display: none; } }
 .products-page .page-section-heading span { color: var(--text-muted); font-size: var(--ind-font-size-0-85rem); }
-@container (max-width: 900px) { .products-page .data-table .cell-detail { white-space: normal; } }
 .products-page .page-section[hidden] { display: none; }
 /* "Schließen" sits in the import panel's header line instead of adding a row above it. */
 .products-page .page-section[aria-label$="-Import"] { position: relative; }

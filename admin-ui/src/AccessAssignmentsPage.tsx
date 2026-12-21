@@ -3,6 +3,7 @@ import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { useEffect, useMemo, useState } from "react";
 import { DataTable } from "./DataTable";
+import { RowActions } from "./RowActions";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { isStoreScoped, type CurrentUser } from "./routes";
 import {
@@ -195,7 +196,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
               <td><span className={`status-pill ${assignment.status === "ACTIVE" ? "ready" : "missing"}`}>{assignment.status === "ACTIVE" ? "Aktiv" : "Deaktiviert"}</span></td>
               <td className="cell-actions">{assignment.status === "ACTIVE" && (own
                 ? <span className="cell-muted">Eigener Zugang</span>
-                : <button type="button" className="danger" onClick={() => void deactivate(assignment)} disabled={deactivatingId !== null} aria-label={`Zugang von ${assignment.username} deaktivieren`}>{deactivatingId === assignment.id ? "Deaktiviert …" : "Deaktivieren"}</button>)}</td>
+                : <RowActions primary={<button type="button" className="danger" onClick={() => void deactivate(assignment)} disabled={deactivatingId !== null} aria-label={`Zugang von ${assignment.username} deaktivieren`}>{deactivatingId === assignment.id ? "Deaktiviert …" : "Deaktivieren"}</button>} />)}</td>
             </tr>;
           })}</tbody>
         </DataTable>}
