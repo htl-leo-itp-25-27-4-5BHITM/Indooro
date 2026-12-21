@@ -1,4 +1,4 @@
-import { ErrorState, describeError, formatDateTime, formatNumber, LoadingState } from "./PageState";
+import { countNoun, ErrorState, describeError, formatDateTime, formatNumber, LoadingState } from "./PageState";
 import { useCallback, useEffect, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { isStoreScoped, type CurrentUser } from "./routes";
@@ -72,8 +72,8 @@ export function Dashboard({ api, user }: { api: ApiClient; user: CurrentUser }) 
       <div className="page-split-main">
         <section className="page-section" aria-labelledby="attention-title"><div className="page-section-heading"><h2 id="attention-title">Einrichtung</h2></div>
           {data.stores === 0 ? <EmptyState action={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Ersten Store anlegen</a> : undefined}>Noch keine Stores vorhanden.</EmptyState> : attention === 0 ? <p>Keine offenen Einrichtungshinweise.</p> : <ul className="warning-list">
-            {data.storesWithoutLayout > 0 && <li><span><strong>{data.storesWithoutLayout} {data.storesWithoutLayout === 1 ? "Store" : "Stores"} ohne aktives Layout</strong><small>Entwurf prüfen und veröffentlichen.</small></span><a href="/admin/next/stores/?layout=missing">Layouts prüfen</a></li>}
-            {data.freeBeacons > 0 && <li><span><strong>{data.freeBeacons} {data.freeBeacons === 1 ? "freier Beacon" : "freie Beacons"}</strong><small>Position im Store zuweisen.</small></span><a href="/admin/next/beacons/">Beacons zuweisen</a></li>}
+            {data.storesWithoutLayout > 0 && <li><span><strong>{countNoun(data.storesWithoutLayout, "Store", "Stores")} ohne aktives Layout</strong><small>Entwurf prüfen und veröffentlichen.</small></span><a href="/admin/next/stores/?layout=missing">Layouts prüfen</a></li>}
+            {data.freeBeacons > 0 && <li><span><strong>{countNoun(data.freeBeacons, "freier Beacon", "freie Beacons")}</strong><small>Position im Store zuweisen.</small></span><a href="/admin/next/beacons/">Beacons zuweisen</a></li>}
           </ul>}
         </section>
         {user.role === "admin" && <section className="page-section activity" aria-labelledby="activity-title"><div className="page-section-heading"><h2 id="activity-title">Letzte Aktivitäten</h2><a href="/admin/next/server-logs/">Diagnose öffnen</a></div>

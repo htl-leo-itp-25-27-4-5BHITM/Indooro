@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, LoadingState } from "./PageState";
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
@@ -221,7 +221,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   }
 
   return <div className="page regions-page">
-    <PageHeader title="Regionen" meta={loading ? undefined : `${formatNumber(visibleRegions.length)} ${visibleRegions.length === 1 ? "Region" : "Regionen"}`}
+    <PageHeader title="Regionen" meta={loading ? undefined : countNoun(visibleRegions.length, "Region", "Regionen")}
       actions={canManage ? <button type="button" className="primary" onClick={startCreate}>Region anlegen</button> : undefined} />
 
     {archivedNotice && <p role="status" className="notice success">{archivedNotice}</p>}

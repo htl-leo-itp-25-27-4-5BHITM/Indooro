@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatEuro, formatNumber, keepUnits, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, formatEuro, formatNumber, keepUnits, LoadingState } from "./PageState";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { DataTable } from "./DataTable";
 import { ProductCsvImport } from "./ProductCsvImport";
@@ -505,7 +505,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     {loadError && <ErrorState message={loadError} onRetry={() => setRevision((value) => value + 1)} />}
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="page-section" aria-labelledby="product-list-title">
-      <div className="page-section-heading"><h2 id="product-list-title">{formatNumber(pageData.totalElements)} {pageData.totalElements === 1 ? "Produkt" : "Produkte"}</h2></div>
+      <div className="page-section-heading"><h2 id="product-list-title">{countNoun(pageData.totalElements, "Produkt", "Produkte")}</h2></div>
       {!pageData.content.length ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={() => startEdit(null)}>Erstes Produkt anlegen</button> : undefined) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte passen zu Suche oder Filter." : "Dieser Store hat noch keine Produkte. Legen Sie das erste an oder importieren Sie eine CSV-Datei."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th>Produkt</th><th className="col-price cell-num">Preis</th><th className="col-cat">Kategorie</th><th>Regalposition</th><th>Auffindbarkeit</th><th className="col-low">Verfügbarkeit</th>{controls.edit && <th>Aktionen</th>}</tr></thead><tbody>{pageData.content.map((product) => {
         const readiness = productReadiness(product, categories, noShelfIds);
         const price = formatEuro(product.price == null ? null : Number(product.price));

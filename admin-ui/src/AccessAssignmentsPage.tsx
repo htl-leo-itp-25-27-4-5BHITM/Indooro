@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, LoadingState } from "./PageState";
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { useEffect, useMemo, useState } from "react";
@@ -170,7 +170,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
   const fieldError = (name: keyof AccessDraft) => fieldErrors[name] && <small id={`access-${name}-error`} role="alert">{fieldErrors[name]}</small>;
 
   return <div className="page access-page">
-    <PageHeader title="Zugänge" meta={loading ? undefined : `${formatNumber(visibleAssignments.length)} ${visibleAssignments.length === 1 ? "Zugang" : "Zugänge"}`} />
+    <PageHeader title="Zugänge" meta={loading ? undefined : countNoun(visibleAssignments.length, "Zugang", "Zugänge")} />
     {notice && <p role="status" className="notice success">{notice}</p>}
 
     <div className="page-split">

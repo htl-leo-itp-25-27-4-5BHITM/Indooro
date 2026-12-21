@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
 import { useEffect, useState } from "react";
 import { DataTable } from "./DataTable";
 import type { ApiClient } from "./api/client";
@@ -81,7 +81,7 @@ export function StoresPage({ api, user }: { api: ApiClient; user: CurrentUser })
   const totalPages = page ? Math.ceil(page.totalElements / Math.max(1, page.size)) : 0;
   const pageLink = (next: number) => `/admin/next/stores/${storeQueryString({ ...query, page: next }) ? `?${storeQueryString({ ...query, page: next })}` : ""}`;
   return <div className="page stores-page">
-    <PageHeader title="Stores" meta={page && !error ? `${formatNumber(page.totalElements)} ${page.totalElements === 1 ? "Store" : "Stores"}` : undefined}
+    <PageHeader title="Stores" meta={page && !error ? countNoun(page.totalElements, "Store", "Stores") : undefined}
       actions={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Store anlegen</a> : undefined} />
     <FilterBar label="Store-Filter" action="/admin/next/stores/" method="get" actions={<button className="button primary" type="submit">Anwenden</button>}>
       <FilterField label="Suche" size="wide"><input type="search" name="query" defaultValue={query.query} placeholder="Name, Code oder Ort" /></FilterField>

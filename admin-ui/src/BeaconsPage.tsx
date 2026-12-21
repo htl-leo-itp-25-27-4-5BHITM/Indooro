@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, LoadingState } from "./PageState";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
@@ -513,7 +513,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   }
 
   return <div className="page beacons-page">
-    <PageHeader title="Beacons" meta={loading || loadError ? undefined : `${formatNumber(sortedBeacons.length)} ${sortedBeacons.length === 1 ? "Beacon" : "Beacons"}`} actions={admin && <><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></>} />
+    <PageHeader title="Beacons" meta={loading || loadError ? undefined : countNoun(sortedBeacons.length, "Beacon", "Beacons")} actions={admin && <><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></>} />
     <FilterBar label="Beacon-Filter" onSubmit={(event) => event.preventDefault()}>
       <FilterField label="Suche" size="wide"><input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.currentTarget.value })} placeholder="Code oder UUID" /></FilterField>
       <FilterField label="Status"><select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.currentTarget.value as BeaconFilters["status"] })}><option value="ACTIVE">Aktiv</option><option value="ARCHIVED">Archiviert</option></select></FilterField>

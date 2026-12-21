@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
@@ -227,7 +227,7 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
   return <div className="recipes-page">
-    <PageHeader title="Rezepte" meta={page && !error ? `${formatNumber(page.totalElements)} ${page.totalElements === 1 ? "Rezept" : "Rezepte"}` : undefined} actions={<button className="primary" type="button" onClick={startCreate}>Rezept anlegen</button>} />
+    <PageHeader title="Rezepte" meta={page && !error ? countNoun(page.totalElements, "Rezept", "Rezepte") : undefined} actions={<button className="primary" type="button" onClick={startCreate}>Rezept anlegen</button>} />
     <FilterBar label="Rezeptfilter" action="/admin/next/recipes/" method="get" actions={<button className="primary" type="submit">Filtern</button>}>
       <FilterField label="Suche" size="wide"><input type="search" name="q" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Titel oder Slug" /></FilterField>
       <FilterField label="Status"><select name="status" defaultValue={filters.status}><option value="">Alle</option><option value="DRAFT">Entwurf</option><option value="PUBLISHED">Veröffentlicht</option><option value="ARCHIVED">Archiviert</option></select></FilterField>
