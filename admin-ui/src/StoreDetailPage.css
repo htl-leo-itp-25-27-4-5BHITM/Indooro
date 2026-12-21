@@ -1,5 +1,8 @@
 /* Page rules of StoreDetailPage. Scope every selector under the page's root class; shared rules live in style.css. */
 .store-detail-page .page-header-meta { flex-wrap: wrap; }
+/* A long store name gets the whole line; the actions then follow below it, left aligned. */
+.store-detail-page .page-header-title { flex-basis: auto; }
+.store-detail-page .page-header-actions { margin-left: 0; justify-content: flex-start; }
 .store-detail-page .page-section > h2 { margin: 0; }
 .store-detail-page .setup-summary { margin: 0; color: var(--text-muted); }
 .store-detail-page .detail-list li { padding: var(--ind-space-0-5rem) 0; }
