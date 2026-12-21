@@ -22,6 +22,7 @@ import "./style.css";
 import "./ConfirmDialog.css";
 import "./Dashboard.css";
 import "./StoresPage.css";
+import "./StoreCreatePage.css";
 import "./StoreDetailPage.css";
 import "./ReadinessPage.css";
 import "./ProductsPage.css";
