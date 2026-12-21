@@ -170,4 +170,4 @@
   .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .le-left .le-tool-row button,.le-library button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
 }
-
+@media(max-width:400px){.le-canvas-toolbar>span:first-child{flex-basis:100%}}
