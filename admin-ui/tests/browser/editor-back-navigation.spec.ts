@@ -29,8 +29,9 @@ test("store editor Back protects an unsaved edit and returns to that store detai
   await page.getByRole("textbox", { name: "Store-Name" }).fill("Unsaved Back target");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
 
-  answerConfirms(page, "dismiss", { times: 1 });
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
+  await declined.settled;
   await expect(page).toHaveURL(/\/admin\/next\/editor\/\?storeId=store-1/);
   await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Unsaved Back target");
 

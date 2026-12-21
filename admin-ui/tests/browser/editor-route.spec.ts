@@ -254,8 +254,9 @@ test("restore as draft asks for confirmation and opens the new draft", async ({ 
   });
   await page.goto("/admin/next/editor/?storeId=store-1");
   const row = page.locator(".version-history li").nth(1);
-  answerConfirms(page, "dismiss", { times: 1 });
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await row.getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
+  await declined.settled;
   expect(restoreCalls).toBe(0);
   const confirm = answerConfirms(page, "accept", { times: 1 });
   await row.getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
