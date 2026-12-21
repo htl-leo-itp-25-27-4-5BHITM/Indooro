@@ -238,12 +238,12 @@ export function OffersPage({ api }: { api: ApiClient }) {
       <tbody>{data.content.map((offer) => {
         const state = offer.state as OfferState;
         return <tr key={offer.id}>
-          <td>{offer.label}</td>
-          <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
-          <td className="col-low cell-num">{formatPrice(offer.offerPrice)} <small>statt {formatPrice(offer.regularPrice ?? null)}</small></td>
-          <td><span className="cell-nowrap">{formatDay(offer.validFrom)}</span> bis <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
+          <td className="offers-title">{offer.label}</td>
+          <td className="offers-product">{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
+          <td className="col-low cell-num">{formatPrice(offer.offerPrice)} {offer.regularPrice != null && <small>statt {formatPrice(offer.regularPrice)}</small>}</td>
+          <td><span className="cell-nowrap">{formatDay(offer.validFrom)} bis</span> <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
           <td className="col-low">{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</td>
-          <td><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
+          <td className="offers-state"><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
           <td><RowActions primary={<button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => openEdit(offer)} aria-label={`Angebot ${offer.label} bearbeiten`}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${offer.label}`} menu={(close) => <button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => { close(); void withdraw(offer); }}>Zurückziehen</button>} /></td>
         </tr>;
       })}</tbody>

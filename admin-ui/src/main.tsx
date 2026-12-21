@@ -23,6 +23,8 @@ import "./ConfirmDialog.css";
 import "./Dashboard.css";
 import "./StoresPage.css";
 import "./StoreCreatePage.css";
+import "./OffersPage.css";
+import "./RegionsPage.css";
 import "./StoreDetailPage.css";
 import "./ReadinessPage.css";
 import "./ProductsPage.css";

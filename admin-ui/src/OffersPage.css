@@ -1,0 +1,13 @@
+/* Page rules of OffersPage (the form rules still live in style.css). Scope every selector under the page's root class. */
+/* A long store name gets the whole line; the actions then follow below it, left aligned. */
+.offers-page .page-header-title { flex-basis: auto; }
+.offers-page .page-header-actions { margin-left: 0; justify-content: flex-start; }
+/* Titles wrap between words; the warnings get enough room to stay short. Cards (phones) are untouched. */
+@container (min-width: 700px) and (max-width: 820px) { .offers-page .data-table td.offers-title { hyphens: manual; } }
+@container (min-width: 900px) {
+  .offers-page .data-table td.offers-title { hyphens: manual; }
+  .offers-page .data-table td.offers-title { min-width: 8rem; }
+  .offers-page .data-table td.offers-product { min-width: 9rem; }
+  .offers-page .data-table td.offers-state { min-width: 11rem; }
+}
+@container (min-width: 1100px) { .offers-page .data-table td.offers-state { min-width: 18rem; } }
