@@ -22,4 +22,4 @@
 .readiness-page .page-header-title { flex-basis: auto; }
 .readiness-page .page-header-actions { margin-left: 0; justify-content: flex-start; }
 /* In one column the verdict comes before the findings, not after them. */
-@media (max-width: 1100px) { .readiness-page .page-split-side { order: -1; } }
+@media (max-width: 1100px) { .readiness-page .page-split-side:has(.readiness-summary) { order: -1; } }
