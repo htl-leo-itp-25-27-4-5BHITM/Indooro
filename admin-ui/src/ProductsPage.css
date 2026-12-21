@@ -6,8 +6,8 @@
 @container (min-width: 616px) and (max-width: 1040px) { .products-page .col-cat { display: none; } .products-page .x-cat { display: block; } }
 .products-page .page-section[hidden] { display: none; }
 /* "Schließen" sits in the import panel's header line instead of adding a row above it. */
-.products-page .page-section[aria-label$="-Import"] { position: relative; }
-.products-page .page-section[aria-label$="-Import"] > .toolbar:first-child { position: absolute; top: calc(var(--ind-space-0-75rem) + var(--ind-space-1-2rem) - var(--ind-space-0-5rem)); right: var(--ind-space-1-2rem); }
+.products-page [aria-label$="-Import"] { position: relative; }
+.products-page [aria-label$="-Import"] > .toolbar:first-child { position: absolute; top: var(--ind-space-1-5rem); right: var(--ind-space-1-2rem); }
 /* Seven short filters and the button fit one line on a normal desktop. */
 .products-page .filter-bar { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
 .products-page td code:not(.cell-wrap) { white-space: nowrap; }
@@ -17,7 +17,9 @@
 /* Both import panels. The page rules for label and input would turn a checkbox line into a full-width block. */
 .catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
 .catalog-import .inline-action label { min-width: 0; flex: 1 1 auto; }
+/* Room for "Schließen" beside the heading, which wraps on phones. */
+.catalog-import .panel-header { padding-right: 7.5rem; }
 .catalog-import p code { overflow-wrap: anywhere; }
 .catalog-import .confirm-overwrite input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; }
 /* "Bearbeiten" and the menu stay side by side; Linux fonts are wider than the 9rem of the shared rule. */
-.products-page .row-actions { flex-wrap: nowrap; }
+.products-page .data-table .row-actions { flex-wrap: nowrap; }
