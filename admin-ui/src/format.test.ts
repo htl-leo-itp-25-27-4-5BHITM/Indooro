@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatDate, formatDateTime, formatEuro, formatMetres, formatNumber, formatPercent, formatShare, formatTime, localizeDecimals } from "./format";
+import { formatDate, formatDateTime, formatEuro, formatMetres, formatNumber, formatPercent, formatShare, formatTime, keepUnits, localizeDecimals } from "./format";
 
 test("numbers use the decimal comma and de-AT grouping", () => {
   assert.equal(formatNumber(63.3, 1), "63,3");
@@ -35,4 +35,9 @@ test("localizeDecimals converts decimals with a unit and leaves codes and identi
   assert.equal(localizeDecimals("Bereich B1 (x 1.5 bis 3.0 m, y 2.5 bis 4.0 m)"), "Bereich B1 (x 1,5 bis 3,0 m, y 2,5 bis 4,0 m)");
   assert.equal(localizeDecimals("Produkt 7 hat einen layoutCode (3.2.1), der kein Regal trifft."), "Produkt 7 hat einen layoutCode (3.2.1), der kein Regal trifft.");
   assert.equal(localizeDecimals("Version 1.2 ist aktiv"), "Version 1.2 ist aktiv");
+});
+
+test("keeps a number and its unit on one line", () => {
+  assert.equal(keepUnits("Kürbiskernöl g.g.A. 0,5 l"), "Kürbiskernöl g.g.A. 0,5\u00a0l");
+  assert.equal(keepUnits("Eier 10 Stück, Typ 2 mild"), "Eier 10\u00a0Stück, Typ 2 mild");
 });

@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatEuro, formatNumber, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatEuro, formatNumber, keepUnits, LoadingState } from "./PageState";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { DataTable } from "./DataTable";
 import { ProductCsvImport } from "./ProductCsvImport";
@@ -222,8 +222,6 @@ function productDraft(product?: Product | null, store?: AdminStore | null): Prod
   };
 }
 
-/** Keeps a number and its unit on one line ("0,5 l"). */
-export const keepUnits = (name: string) => name.replace(/(\d) (?=(?:mg|g|kg|ml|cl|l|cm|m|Stück)(?![\p{L}\d]))/gu, "$1\u00a0");
 
 const aborted = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 

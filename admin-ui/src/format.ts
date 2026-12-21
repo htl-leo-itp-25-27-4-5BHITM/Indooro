@@ -17,6 +17,9 @@ export function formatNumber(value: number, digits: number | { min: number; max:
 /** "1 Zeile", "2 Zeilen". */
 export const countNoun = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`;
 
+/** Keeps a number and its unit on one line ("0,5 l"). */
+export const keepUnits = (name: string) => name.replace(/(\d) (?=(?:mg|g|kg|ml|cl|l|cm|m|Stück)(?![\p{L}\d]))/gu, "$1\u00a0");
+
 /** A value that is already a percentage (63.3 gives "63,3 %"). Trailing zeros are dropped. */
 export function formatPercent(percent: number, maxDigits = 1): string {
   return `${formatNumber(percent, { min: 0, max: maxDigits })}${NBSP}%`;

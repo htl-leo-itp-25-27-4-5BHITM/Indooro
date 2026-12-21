@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatNumber, keepUnits, LoadingState } from "./PageState";
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
@@ -238,13 +238,13 @@ export function OffersPage({ api }: { api: ApiClient }) {
       <tbody>{data.content.map((offer) => {
         const state = offer.state as OfferState;
         const period = <><span className="cell-nowrap">{formatDay(offer.validFrom)} bis</span> <span className="cell-nowrap">{formatDay(offer.validTo)}</span></>;
-        const price = <>{formatPrice(offer.offerPrice)} {offer.regularPrice != null && <small>statt {formatPrice(offer.regularPrice)}</small>}</>;
+        const regular = offer.regularPrice != null && `statt ${formatPrice(offer.regularPrice)}`;
         const place = <>{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</>;
         // Price, period and place repeat under the title while their columns are hidden: a withdrawn offer has no edit form to read them in.
         return <tr key={offer.id}>
-          <td className="offers-title">{offer.label}<small className="offers-price">{price}</small><small className="offers-period">{period}</small>{(offer.placementLayoutCode || offer.routeStop) && <small className="offers-place">Platz: {place}</small>}</td>
-          <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
-          <td className="col-low cell-num">{price}</td>
+          <td className="offers-title">{offer.label}<small className="offers-price">{formatPrice(offer.offerPrice)} {regular}</small><small className="offers-period">{period}</small>{(offer.placementLayoutCode || offer.routeStop) && <small className="offers-place">Platz: {place}</small>}</td>
+          <td>{offer.productName ? keepUnits(offer.productName) : "–"} <small>(#{offer.productId})</small></td>
+          <td className="col-low cell-num">{formatPrice(offer.offerPrice)} {regular && <small>{regular}</small>}</td>
           <td className="col-mid">{period}</td>
           <td className="col-wide">{place}</td>
           <td className="offers-state"><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
