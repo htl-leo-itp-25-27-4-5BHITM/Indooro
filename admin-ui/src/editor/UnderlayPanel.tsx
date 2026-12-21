@@ -59,7 +59,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
       const saved = await api.put<LayoutUnderlay>(path, prepared);
       onChange(saved);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Bild konnte nicht hochgeladen werden.");
+      // The browser's own decoder message is English.
+      setError(cause instanceof DOMException ? "Das Bild konnte nicht gelesen werden. Bitte eine gültige PNG- oder JPEG-Datei wählen." : cause instanceof Error ? cause.message : "Bild konnte nicht hochgeladen werden.");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
