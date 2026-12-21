@@ -1,4 +1,4 @@
-import { ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, ErrorState, LoadingState } from "./PageState";
 import { PageHeader } from "./PageHeader";
 import { RowActions } from "./RowActions";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -102,7 +102,7 @@ export function SearchIndexPage({ api, user }: { api: ApiClient; user: CurrentUs
   const warning = overview ? aliasWarning(overview) : null;
 
   return <div className="page search-index-page">
-    <PageHeader title="Suchindex" meta={overview ? `${formatNumber(overview.versions.length)} ${overview.versions.length === 1 ? "Version" : "Versionen"}` : undefined}
+    <PageHeader title="Suchindex" meta={overview ? countNoun(overview.versions.length, "Version", "Versionen") : undefined}
       actions={<button type="button" disabled={disabled} onClick={refresh}>Aktualisieren</button>} />
 
     {error && <ErrorState action={error.kind === "unauthorized" ? <a className="button" href="/admin/">Erneut anmelden</a> : undefined} title={error.title ?? (overview ? "Aktion nicht möglich" : "Suchindex nicht geladen")} message={error.message} onRetry={refresh} />}

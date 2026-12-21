@@ -76,6 +76,8 @@ test("start and end can be chosen with the keyboard only and the result is annou
   await openEditor(page);
   await enable(page);
   const end = panel(page).getByLabel("B: Element");
+  // The elements arrive after the preview is switched on; type-ahead only finds options that exist.
+  await expect(end.getByRole("option", { name: "Regal B" })).toBeAttached();
   await end.focus();
   await page.keyboard.type("Regal B");
   await expect(end).toHaveValue("target:4");

@@ -153,3 +153,17 @@ test("failed region detail reload hides stale data and mutation controls until r
   await expect(page.getByRole("button", { name: "Archivieren" })).toBeVisible();
   await expect(page.getByLabel("Details").getByText("After", { exact: true })).toBeVisible();
 });
+
+test("opening details or the form on a phone brings the panel into view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const regions = Array.from({ length: 12 }, (_, index) => ({ id: `region-${index}`, code: `AT-${index}`, name: `Region ${index}`, description: null, status: "ACTIVE", createdAt: "2026-01-01", updatedAt: "2026-01-01" }));
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/regions?status=ACTIVE", (route) => route.fulfill({ json: regions }));
+  await page.route("**/api/regions/region-0", (route) => route.fulfill({ json: regions[0] }));
+  await page.goto("/admin/next/regions/");
+  await page.getByRole("button", { name: "Details" }).first().click();
+  await expect(page.getByRole("button", { name: "Archivieren" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Details" })).toBeInViewport();
+  await page.getByRole("button", { name: "Region anlegen", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Code" })).toBeInViewport();
+});

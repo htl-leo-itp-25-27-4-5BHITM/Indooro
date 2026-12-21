@@ -6,7 +6,7 @@
 /* Under the title only while the column is hidden and the rows are not cards yet (widths as in style.css). */
 .offers-page :is(.offers-price, .offers-period, .offers-place) { display: none; }
 @container (615px < width <= 1000px) { .offers-page .offers-place { display: block; } }
-@container (615px < width <= 820px) { .offers-page .offers-price { display: block; } }
+@container (615px < width <= 880px) { .offers-page .offers-price { display: block; } .offers-page .col-low { display: none; } }
 @container (615px < width <= 700px) { .offers-page .offers-period { display: block; } }
 /* Linux fonts and browsers without German hyphenation: long product words may break, the table never scrolls. */
 .offers-page .data-table td:nth-child(2) { overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { countNoun, describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
@@ -59,7 +59,7 @@ export function CategoriesPage({ api }: { api: ApiClient }) {
     finally { setSaving(false); }
   };
   return <div className="page categories-page">
-    <PageHeader title="Kategorien" meta={categories && !error ? `${formatNumber(categories.length)} ${categories.length === 1 ? "Kategorie" : "Kategorien"}` : undefined} actions={<><a className="button" href="#category-import-title">Importieren</a><button className="primary" type="button" onClick={() => open(null)}>Kategorie anlegen</button></>} />
+    <PageHeader title="Kategorien" meta={categories && !error ? countNoun(categories.length, "Kategorie", "Kategorien") : undefined} actions={<><a className="button" href="#category-import-title">Importieren</a><button className="primary" type="button" onClick={() => open(null)}>Kategorie anlegen</button></>} />
     {notice && <p role="status" className="notice success-state">{notice}</p>}
     {error && <ErrorState message={error} title="Kategorien konnten nicht geladen werden" onRetry={() => setRevision((value) => value + 1)} />}
     {!categories && !error && <LoadingState>Kategorien werden geladen …</LoadingState>}

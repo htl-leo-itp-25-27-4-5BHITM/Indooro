@@ -14,4 +14,4 @@
 
 ## 5. Close
 - [x] 5.1 Check extended: no admin table hides columns behind sideways scrolling
-- [ ] 5.2 Every page looked at again after the merges at all widths and in both themes
+- [x] 5.2 Every page looked at again after the merges at all widths and in both themes

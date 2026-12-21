@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiClient } from "./api/client";
 import { DataTable } from "./DataTable";
-import { formatEuro, formatNumber, LoadingState } from "./PageState";
+import { countNoun, formatEuro, formatNumber, LoadingState } from "./PageState";
 import { displayProductKey } from "./productKeys";
 import { isRemovalBlocked, REMOVAL_BLOCKED_TEXT, scopeLabels } from "./belegplanImport";
 import {
@@ -186,9 +186,9 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
         {mass && <label className="confirm-overwrite"><input type="checkbox" checked={choice.massRemovalConfirmed}
           onChange={(event) => setChoice({ ...choice, massRemovalConfirmed: event.currentTarget.checked })} /> Mehr als die Hälfte des Sortiments wird entfernt. Ich bestätige das.</label>}
       </div>}
-      {counts.CHANGED > 0 && <p>{formatNumber(counts.CHANGED)} {counts.CHANGED === 1 ? "vorhandenes Produkt wird" : "vorhandene Produkte werden"} geändert (siehe Tab „Geändert“).</p>}
-      {(session.summary?.adopted ?? 0) > 0 && <p>Schlüssel übernommen: {formatNumber(session.summary?.adopted ?? 0)} {session.summary?.adopted === 1 ? "Produkt erhält" : "Produkte erhalten"} einen Produktschlüssel.</p>}
-      {(session.summary?.moved ?? 0) > 0 && <p>Regal geändert: {formatNumber(session.summary?.moved ?? 0)} {session.summary?.moved === 1 ? "Produkt wechselt das Regal und behält seine" : "Produkte wechseln das Regal und behalten ihre"} Artikelnummer.</p>}
+      {counts.CHANGED > 0 && <p>{countNoun(counts.CHANGED, "vorhandenes Produkt wird", "vorhandene Produkte werden")} geändert (siehe Tab „Geändert“).</p>}
+      {(session.summary?.adopted ?? 0) > 0 && <p>Schlüssel übernommen: {countNoun(session.summary?.adopted ?? 0, "Produkt erhält", "Produkte erhalten")} einen Produktschlüssel.</p>}
+      {(session.summary?.moved ?? 0) > 0 && <p>Regal geändert: {countNoun(session.summary?.moved ?? 0, "Produkt wechselt das Regal und behält seine", "Produkte wechseln das Regal und behalten ihre")} Artikelnummer.</p>}
       <div className="toolbar">
         <button type="button" className="primary" disabled={busy || !canApply(session, choice, baseCount)} onClick={() => void apply()}>Änderungen anwenden</button>
         <button type="button" disabled={busy} onClick={() => void discard()}>Verwerfen</button>
