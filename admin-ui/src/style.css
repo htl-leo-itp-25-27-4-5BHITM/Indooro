@@ -299,7 +299,7 @@ dd, .le-hint { text-wrap: pretty; }
 .row-menu select { border: 1px solid var(--border-input); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font: inherit; }
 /* Compact row actions keep action columns narrow so code columns are not squeezed. */
 .data-table .row-actions :is(button, select) { min-height: 34px; padding: var(--ind-space-0-25rem) var(--ind-space-0-55rem); font-size: var(--ind-font-size-0-86rem); white-space: nowrap; }
-.copy-id { display: flex; align-items: center; gap: 0; min-width: 0; }
+.copy-id { display: flex; align-items: center; gap: var(--ind-space-0-35rem); min-width: 0; }
 .data-table .copy-id code, .copy-id code { white-space: nowrap; overflow-wrap: normal; font-size: var(--ind-font-size-0-85rem); color: var(--text-muted); }
 .content .copy-id .copy-id-button { min-height: 28px; min-width: 28px; padding: 0 var(--ind-space-0-25rem); flex: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -350,7 +350,6 @@ dd, .le-hint { text-wrap: pretty; }
   .data-table tbody td[data-actions] .row-primary { flex: 1 1 7rem; }
   .data-table tbody td[data-actions] .row-primary > :is(a, button) { width: 100%; }
   .data-table tbody td small.note-clamp { max-width: 100%; }
-  .data-table .copy-id { gap: var(--ind-space-0-35rem); }
   .data-table .copy-id code { white-space: normal; overflow-wrap: anywhere; }
   .data-table tbody .status-pill { white-space: normal; border-radius: var(--radius-control); }
 }
