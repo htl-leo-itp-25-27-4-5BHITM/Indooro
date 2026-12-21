@@ -37,7 +37,9 @@ test("the cursor of the previous page is appended and encoded", () => {
 test("known entity types and actions are German, unknown values fall back to the raw value", () => {
   assert.equal(entityTypeLabel("STORE"), "Store");
   assert.equal(entityTypeLabel("SEARCH_INDEX"), "Suchindex");
-  assert.equal(entityTypeLabel("OFFER"), "OFFER");
+  assert.equal(entityTypeLabel("OFFER"), "Angebot");
+  assert.equal(entityTypeLabel("SOMETHING_NEW"), "SOMETHING_NEW");
+  assert.equal(actionLabel("IMPORT_SESSION_ROLLBACK"), "Import zurückgerollt");
   assert.equal(actionLabel("ASSIGN"), "Zugeordnet");
   assert.equal(actionLabel("SOMETHING_NEW"), "SOMETHING_NEW");
 });

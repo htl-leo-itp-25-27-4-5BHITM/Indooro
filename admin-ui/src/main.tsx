@@ -29,6 +29,9 @@ import "./BeaconsPage.css";
 import "./CategoriesPage.css";
 import "./SearchIndexPage.css";
 import "./EditorRoute.css";
+import "./AccessAssignmentsPage.css";
+import "./AuditLogPage.css";
+import "./DiagnosticsPage.css";
 
 
 const Dashboard = lazy(() => import("./Dashboard").then((module) => ({ default: module.Dashboard })));
@@ -59,6 +62,18 @@ function AdminCandidate() {
   const [revision, setRevision] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+
+  // On the document: focus is often still on the menu button, outside the navigation.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [menuOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,7 +112,7 @@ function AdminCandidate() {
         </div>
       </header>
       <div className="workspace">
-        {user && <nav id="admin-navigation" aria-label="Admin Navigation" className={`sidebar ${menuOpen ? "open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButton.current?.focus(); } }}>
+        {user && <nav id="admin-navigation" aria-label="Admin Navigation" className={`sidebar ${menuOpen ? "open" : ""}`}>
           {navigationGroups.map((group) => <div className="sidebar-group" role="group" aria-labelledby={`nav-group-${group.id}`} key={group.id}>
             <p className="sidebar-title" id={`nav-group-${group.id}`}>{group.label}</p>
             {group.items.map(({ route, href }) => <a href={href} key={route.path} aria-current={route === currentNavigation ? "page" : undefined}>{route.label}</a>)}
@@ -110,12 +125,14 @@ function AdminCandidate() {
           {error && <section role="alert" className="notice">
             <h1>{error.kind === "unauthorized" ? "Sitzung abgelaufen" : error.kind === "forbidden" ? "Zugriff verweigert" : "Profil nicht verfügbar"}</h1>
             <p>{describeError(error)}</p>
-            {error.kind !== "unauthorized" && <button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut versuchen</button>}
-            {error.kind === "unauthorized" && error.status === null && <SignInAgainButton />}
             {error.kind === "forbidden" && <ForbiddenIdentity api={api} />}
-            {!(error.kind === "unauthorized" && error.status === null) && <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
+            <p className="toolbar">
+              {error.kind !== "unauthorized" && <button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut versuchen</button>}
+              {error.kind === "unauthorized" && error.status === null && <SignInAgainButton />}
+              {!(error.kind === "unauthorized" && error.status === null) && <a className={error.kind === "unauthorized" ? "button primary" : undefined} href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
+            </p>
           </section>}
-          {user && access === "forbidden" && <section role="alert" className="notice"><PageHeader title="Zugriff verweigert" /><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
+          {user && access === "forbidden" && <section role="alert" className="notice"><PageHeader title="Zugriff verweigert" /><p>Für diesen Bereich fehlt die Berechtigung.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           {user && access === "missing" && <section role="alert" className="notice"><PageHeader title="Seite nicht gefunden" /><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           <Suspense fallback={<LoadingState>Seite wird geladen …</LoadingState>}>
           {user && access === "allowed" && (window.location.pathname.includes("/editor")

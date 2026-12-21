@@ -1,0 +1,9 @@
+/* Page rules of DiagnosticsPage. Scoped under .diagnostics-page. */
+@container (min-width: 1001px) {
+  .diagnostics-page .data-table td.cell-time { white-space: nowrap; }
+}
+/* Paths, names and error texts are technical: no hyphens inside them. */
+.diagnostics-page .data-table td.cell-wrap { hyphens: manual; }
+/* A stack trace keeps its lines and scrolls inside the cell instead of breaking mid-word or widening the table. */
+.diagnostics-page .data-table details { width: 0; min-width: 100%; }
+.diagnostics-page .data-table pre { max-height: 24rem; overflow: auto; white-space: pre; overflow-wrap: normal; }

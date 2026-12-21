@@ -24,7 +24,7 @@ test("percent uses a decimal comma and one decimal at most", () => {
 test("summary rows: the headline is the worst world, nominal is its own row", () => {
   const rows = summaryRows(model, planA, strategyA);
   const headline = rows.find((r) => r.label.startsWith("Treffer im richtigen Gang, schlechtester Fall"))!;
-  assert.match(headline.value, /^64 % \(schlechtester Fall: pessimistic, Intervall 60 % bis 68 %, simuliert\)$/);
+  assert.match(headline.value, /^64 % \(schlechtester Fall: pessimistisch, Intervall 60 % bis 68 %, simuliert\)$/);
   assert.equal(rows.find((r) => r.label.startsWith("Treffer im richtigen Gang, nominal"))!.value, "82 %");
   assert.equal(rows.find((r) => r.label.startsWith("Fehl-Gang"))!.value, "21 %");
   assert.equal(rows.find((r) => r.label.startsWith("Hot-Spot-Zellen"))!.value, "3");

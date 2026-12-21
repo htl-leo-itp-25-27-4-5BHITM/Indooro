@@ -45,8 +45,8 @@ test("scope label names the store, the region or all stores", () => {
 
 test("the two store staff roles are offered with German labels", () => {
   assert.deepEqual(accessRoles.map((entry) => entry.value), ["store-manager", "store-editor", "store-viewer", "region-manager", "admin"]);
-  assert.equal(roleLabel("store-editor"), "Store-Mitarbeiter, Bearbeiten (store-editor)");
-  assert.equal(roleLabel("store-viewer"), "Store-Mitarbeiter, nur Lesen (store-viewer)");
+  assert.equal(roleLabel("store-editor"), "Store-Mitarbeiter (Bearbeiten)");
+  assert.equal(roleLabel("store-viewer"), "Store-Mitarbeiter (nur Lesen)");
   assert.equal(roleLabel("legacy"), "legacy");
 });
 
