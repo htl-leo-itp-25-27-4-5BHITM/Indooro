@@ -17,4 +17,9 @@
 .readiness-page .readiness-controls .button { white-space: nowrap; }
 .readiness-page .readiness-findings strong, .readiness-page .readiness-findings .finding-message { display: block; }
 .readiness-page .readiness-findings .finding-message { color: var(--text); overflow-wrap: anywhere; }
-.readiness-page .readiness-findings small code { font-size: 1em; }
+.readiness-page .readiness-findings small code { font-family: var(--ind-font-family-mono); font-size: 1em; }
+/* A long store name gets the whole line; the actions then follow below it, left aligned. */
+.readiness-page .page-header-title { flex-basis: auto; }
+.readiness-page .page-header-actions { margin-left: 0; justify-content: flex-start; }
+/* In one column the verdict comes before the findings, not after them. */
+@media (max-width: 1100px) { .readiness-page .page-split-side { order: -1; } }
