@@ -11,8 +11,8 @@
 .products-page .filter-bar { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
 .products-page .data-table td code:not(.cell-wrap) { white-space: nowrap; }
 /* A table cell ignores min-width, its content does not. */
-@container (min-width: 800px) { .products-page .data-table .cell-detail { min-width: 9.5rem; } }
-@container (min-width: 800px) { .products-page .data-table td.cell-name strong { display: block; min-width: 11rem; } }
+@container (min-width: 1100px) { .products-page .data-table .cell-detail { min-width: 9.5rem; } }
+@container (min-width: 800px) { .products-page .data-table td.cell-name strong { display: block; min-width: 9.5rem; } }
 /* Both import panels. The page rules for label and input would turn a checkbox line into a full-width block. */
 .products-page .catalog-import > p { max-width: 80ch; }
 .products-page .catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
