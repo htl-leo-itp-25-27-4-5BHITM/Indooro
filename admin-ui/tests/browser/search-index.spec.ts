@@ -107,6 +107,17 @@ test("a count mismatch conflict shows the server text and keeps the alias", asyn
   await expect(page.getByText("Der Alias products_live zeigt auf products_v1.")).toBeVisible();
 });
 
+test("a refused rebuild is not titled as a refused switch", async ({ page }) => {
+  await asAdmin(page);
+  await page.route("**/api/admin/index", (route) => route.fulfill({ json: overview() }));
+  await page.route("**/api/admin/index/reindex", (route) => route.fulfill({ status: 409, json: { status: 409, error: "Es läuft bereits ein Aufbau." } }));
+  answerConfirms(page, "accept");
+  await page.goto("/admin/next/search-index/");
+  await page.getByRole("button", { name: "Neue Version aufbauen" }).click();
+  await expect(page.getByRole("alert")).toContainText("Aufbau abgelehnt");
+  await expect(page.getByRole("alert")).not.toContainText("Umschaltung");
+});
+
 test("a failed reindex reports the failure and reloads the overview", async ({ page }) => {
   await asAdmin(page);
   let overviewCalls = 0;

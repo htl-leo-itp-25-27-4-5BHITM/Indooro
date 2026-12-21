@@ -53,7 +53,7 @@ test("admin opens the availability dialog, validates the target shelf and saves 
   expect(posts).toHaveLength(0);
   await page.getByLabel("Zielregal").fill("310/2/1/1");
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Verlegt nach 310/2/1/1")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Verlegt nach 310/2/1/1", exact: true })).toBeVisible();
   expect(JSON.parse(posts[0])).toEqual([{ id: 7, availability: "RELOCATED", relocatedLayoutCode: "310/2/1/1" }]);
   expect(listCalls).toBeGreaterThan(1);
   await expect(page.getByRole("heading", { name: "Verfügbarkeit: Apfel" })).toHaveCount(0);
@@ -98,7 +98,7 @@ test("product search typing keeps focus and sends no product request until submi
   });
 
   await page.goto("/admin/next/products/");
-  await expect(page.getByRole("cell", { name: "Apfel", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Apfel ID / })).toBeVisible();
   const requestsBeforeTyping = requests.length;
   const search = page.getByRole("searchbox", { name: "Suche" });
   await search.click();
@@ -244,7 +244,7 @@ test("admin validates and creates a product with the documented layout code", as
   await page.getByRole("button", { name: "Speichern" }).click();
 
   await expect(page.getByText("Produkt wurde angelegt.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Tomaten ID / })).toBeVisible();
   expect(writes).toEqual([{ id: 7310, name: "Tomaten", price: 1.99, layoutCode: "310/5/7/3", storeId: "store-1", storeCode: "LINZ-01" }]);
 });
 
@@ -283,7 +283,7 @@ test("admin with several stores must pick a store, then sees a new product in th
   await page.getByRole("button", { name: "Speichern" }).click();
 
   await expect(page.getByText("Produkt wurde angelegt.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Birnen", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Birnen ID / })).toBeVisible();
   expect(listQueries.at(-1)?.get("storeCode")).toBe("WELS-01");
   expect(listQueries.at(-1)?.get("storeId")).toBe("store-2");
   expect(catalog).toEqual([expect.objectContaining({ id: 7311, storeId: "store-2", storeCode: "WELS-01" })]);
@@ -304,13 +304,13 @@ test("admin can cancel product deletion or confirm it and sees the empty post-ac
   });
 
   await page.goto("/admin/next/products/");
-  await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Tomaten ID / })).toBeVisible();
   const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Weitere Aktionen für Tomaten" }).click();
   await page.getByRole("button", { name: "Löschen" }).click();
   await expect.poll(() => declined.messages[0]).toContain("Produkt Tomaten (#42) löschen?");
   expect(deleteCalls).toBe(0);
-  await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Tomaten ID / })).toBeVisible();
 
   answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Weitere Aktionen für Tomaten" }).click();
@@ -379,6 +379,8 @@ test("product CSV import shows row errors and keeps the comparison blocked", asy
   await expect(page.getByRole("button", { name: "Mit Store abgleichen" })).toBeDisabled();
   await expect(page.getByText("Beheben Sie vor dem Abgleich alle Fehler in der Datei.")).toBeVisible();
   expect(sessionCalls).toHaveLength(0);
+  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99"].join("\n"));
+  await expect(page.getByText("1 Zeile · 1 gültig · 0 ungültig")).toBeVisible();
 });
 
 test("CSV-Import opens the panel and the file chooser in one click, Schließen closes it and keeps the staged file", async ({ page }) => {
@@ -398,7 +400,7 @@ test("CSV-Import opens the panel and the file chooser in one click, Schließen c
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(input).toBeVisible();
   await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99"].join("\n"));
-  await expect(page.getByText("1 Zeilen · 1 gültig · 0 ungültig")).toBeVisible();
+  await expect(page.getByText("1 Zeile · 1 gültig · 0 ungültig")).toBeVisible();
   // Schließen closes the panel, moves focus back to the button and keeps the staged comparison for the next open.
   await page.getByRole("button", { name: "Schließen", exact: true }).click();
   await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -407,5 +409,5 @@ test("CSV-Import opens the panel and the file chooser in one click, Schließen c
   const reopened = page.waitForEvent("filechooser");
   await button.click();
   await reopened;
-  await expect(page.getByText("1 Zeilen · 1 gültig · 0 ungültig")).toBeVisible();
+  await expect(page.getByText("1 Zeile · 1 gültig · 0 ungültig")).toBeVisible();
 });
