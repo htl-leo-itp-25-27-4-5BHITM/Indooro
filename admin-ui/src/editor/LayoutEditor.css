@@ -171,3 +171,19 @@
   .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .le-left .le-tool-row button,.le-library button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
 }
+
+/* Findings without a jump target are text, not switched-off controls: full contrast. */
+.le .le-validation li button:disabled{opacity:1;cursor:default}
+/* Two fields side by side in a 208px panel: the columns may shrink, a select takes the whole row so "Horizontal" fits. */
+.le-number-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.le-number-grid label:has(select){grid-column:1/-1}
+.le-repeat-panel label{display:grid;gap:var(--ind-space-5px);min-width:0;font-size:var(--ind-font-size-12px);font-weight:650;color:var(--ind-color-admin-editor-label)}
+.le-repeat-panel input{width:100%;min-width:0;border:1px solid var(--ind-color-admin-editor-input-border);border-radius:var(--ind-radius-8px);background:var(--ind-color-admin-editor-surface);color:var(--le-ink);padding:var(--ind-space-8px) var(--ind-space-9px)}
+/* Radios and checkboxes of the calibration dialog sit beside their text; saving is the main action. */
+.le-underlay-dialog label:has(input[type=radio],input[type=checkbox]){display:flex;align-items:center;gap:var(--ind-space-7px)}
+.le-underlay-dialog input[type=radio]{width:auto}
+.le-underlay-dialog .le-underlay-dialog-actions button:last-child{background:var(--ind-color-admin-editor-primary-fill);border-color:var(--ind-color-admin-editor-primary-fill);color:var(--ind-color-admin-on-brand)}
+.editor-fit .le-save-indicator{width:auto;min-width:13.5em}
+@media(max-width:690px){.le-mobile-controls{flex-wrap:wrap}.le-mobile-controls select{min-width:6.5rem}}
+/* A phone: the grid size takes its own line, so switches and zoom buttons stay together. */
+@media(max-width:400px){.le-canvas-toolbar>span:first-child{flex-basis:100%}}
