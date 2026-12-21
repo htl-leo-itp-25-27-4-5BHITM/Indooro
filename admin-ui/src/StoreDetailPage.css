@@ -21,4 +21,4 @@
 .store-detail-page .release-warning { margin: 0; padding: var(--ind-space-0-5rem) var(--ind-space-0-75rem); border: 1px solid var(--warning-border); border-radius: var(--ind-radius-0-5rem); background: var(--warning-surface); color: var(--warning-text); }
 .store-detail-page .release-warning strong { display: block; }
 .store-detail-page .button.warning { border-color: var(--warning-border); color: var(--warning-text); }
-.store-detail-page .page-split-side .detail-list li { flex-wrap: wrap; }
+.store-detail-page .page-section > .button { justify-self: start; }
