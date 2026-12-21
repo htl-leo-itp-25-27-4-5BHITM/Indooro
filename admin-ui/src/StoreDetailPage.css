@@ -12,7 +12,7 @@
 .store-detail-page .inline-action button { flex: none; }
 .store-detail-page .data-table td { padding-block: var(--ind-space-0-3rem); vertical-align: middle; }
 .store-detail-page .data-table .identity-cell { width: 16rem; }
-.store-detail-page .data-table td.long-id { font-family: var(--ind-font-family-mono); font-size: var(--ind-font-size-0-78rem); overflow-wrap: anywhere; }
+.store-detail-page .data-table .long-id .cell-code { font-family: var(--ind-font-family-mono); font-size: var(--ind-font-size-0-78rem); overflow-wrap: anywhere; }
 /* Breaks before major and minor first, inside the UUID only when the UUID alone does not fit. */
 .store-detail-page .identity-part { display: inline-block; max-width: 100%; }
 .store-detail-page .detail-form { grid-template-columns: minmax(0, 1fr); gap: var(--ind-space-0-6rem); }
