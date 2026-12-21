@@ -7,9 +7,10 @@ const WIDTHS = [360, 390, 531, 601, 640, 691, 768, 851, 901, 1000, 1051, 1101, 1
 
 test.describe.configure({ mode: "parallel" });
 
-for (const route of DENSE_ROUTES) {
-  test(`${route.name} keeps its layout at every width with many and long rows`, async ({ page }) => {
-    await mockDenseApi(page, "many");
+// A single row sizes the table columns differently from many rows.
+for (const state of ["many", "one"] as const) for (const route of DENSE_ROUTES) {
+  test(`${route.name} keeps its layout at every width with ${state === "many" ? "many and long rows" : "one row"}`, async ({ page }) => {
+    await mockDenseApi(page, state);
     await openDense(page, route.path);
     const problems: Record<string, string[]> = {};
     for (const width of WIDTHS) {
