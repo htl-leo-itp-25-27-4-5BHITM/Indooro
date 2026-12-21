@@ -27,6 +27,8 @@ import "./ReadinessPage.css";
 import "./ProductsPage.css";
 import "./BeaconsPage.css";
 import "./EditorRoute.css";
+import "./AuditLogPage.css";
+import "./DiagnosticsPage.css";
 
 
 const Dashboard = lazy(() => import("./Dashboard").then((module) => ({ default: module.Dashboard })));

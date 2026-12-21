@@ -1,0 +1,27 @@
+/* Page rules of AuditLogPage. Scoped under .audit-page. */
+/* Six filters line up as 2, 4 or 6 columns; the buttons end the last row. A date and time input needs about 11rem. */
+.audit-page .filter-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.audit-page .filter-bar-actions:has(> :nth-child(2)) { grid-column: span 2 / -1; }
+@media (min-width: 1600px) {
+  .audit-page .filter-bar { grid-template-columns: repeat(6, minmax(0, 1fr)) max-content; }
+  .audit-page .filter-bar-actions:has(> :nth-child(2)) { grid-column: auto; }
+}
+@media (max-width: 800px) {
+  .audit-page .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .audit-page .filter-bar-actions:has(> :nth-child(2)) { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .audit-page .filter-field:has(input[type="datetime-local"]) { grid-column: 1 / -1; }
+}
+/* The store name repeats in every row: two lines at most, the full name is in the tooltip and the detail. */
+.audit-page .audit-store { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@container (min-width: 1001px) {
+  .audit-page .data-table td.cell-time { white-space: nowrap; }
+  .audit-page .data-table td:is(.cell-time + td, .cell-time + td + td) { hyphens: none; }
+  .audit-page .audit-store { min-width: 12rem; }
+}
+@container (max-width: 615px) {
+  .audit-page .audit-store { display: block; }
+}
+/* The detail follows a long list: it stays at the foot of the window, so the chosen row stays in view. */
+.audit-page .audit-detail { position: sticky; bottom: var(--ind-space-0-75rem); z-index: 3; max-height: 60vh; overflow: auto; box-shadow: var(--shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 0.25)); }
