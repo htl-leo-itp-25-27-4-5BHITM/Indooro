@@ -1,0 +1,21 @@
+/* Page rules of AuditLogPage. Scoped under .audit-page. */
+/* Six filters in two columns (four from 801 px), so none is left alone and a date input is not cut. */
+.audit-page .filter-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.audit-page .filter-bar-actions:has(> :nth-child(2)) { grid-column: span 2 / -1; }
+@media (max-width: 800px) {
+  .audit-page .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .audit-page .filter-field:has([type="datetime-local"]) { grid-column: 1 / -1; }
+}
+/* The store name repeats in every row: two lines at most, the full name is in the tooltip and the detail. */
+.audit-page .audit-store { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@container (min-width: 1100px) {
+  .audit-page td.cell-time { white-space: nowrap; }
+  .audit-page td:is(.cell-time + td, .cell-time + td + td) { hyphens: none; }
+  .audit-page .audit-store { min-width: 12rem; }
+}
+/* Six columns do not fit a narrow table where hyphenation is missing; the store stays in the detail. */
+@container (max-width: 760px) { .audit-page .col-mid { display: none; } }
+/* The detail follows a long list: it stays at the foot of the window, so the chosen row stays in view. */
+.audit-page .audit-detail { position: sticky; bottom: 0; z-index: 3; max-height: 60vh; overflow: auto; }

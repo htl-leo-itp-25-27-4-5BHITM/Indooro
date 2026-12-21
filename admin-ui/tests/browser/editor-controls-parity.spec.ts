@@ -72,7 +72,7 @@ test("grid visibility and manual grid dimensions affect the canvas and saved dra
   const height = page.getByRole("spinbutton", { name: "Höhe" });
   await width.fill("32");
   await height.fill("48");
-  await expect(page.locator(".le-canvas-toolbar")).toContainText("32 × 48 Rastereinheiten");
+  await expect(page.locator(".le-canvas-toolbar")).toContainText("32 × 48 E");
   await expect(page.locator(".le-canvas > g > rect").first()).toHaveAttribute("width", "32");
   await expect(page.locator(".le-canvas > g > rect").first()).toHaveAttribute("height", "48");
 

@@ -17,12 +17,15 @@ const number1 = (value: number) => formatNumber(Math.round(value * 10) / 10, { m
 export const percent = (share: number): string => `${number1(share * 100)} %`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** The simulator names its worlds in English. */
+const worldText = (world: string) => world === "pessimistic" ? "pessimistisch" : world;
+
 export interface SummaryRow { label: string; value: string }
 
 export function headlineText(strategy: StrategyReview): string | null {
   const h = strategy.headline;
   if (!h) return null;
-  return `${percent(h.aisleCorrect)} (schlechtester Fall: ${h.world}, Intervall ${percent(h.ci[0])} bis ${percent(h.ci[1])}, simuliert)`;
+  return `${percent(h.aisleCorrect)} (schlechtester Fall: ${worldText(h.world)}, Intervall ${percent(h.ci[0])} bis ${percent(h.ci[1])}, simuliert)`;
 }
 
 export function summaryRows(model: PlanReviewModel, plan: PlanReview, strategy: StrategyReview | null): SummaryRow[] {
@@ -31,7 +34,7 @@ export function summaryRows(model: PlanReviewModel, plan: PlanReview, strategy: 
     { label: "Beacons pro 100 m²", value: plan.beaconsPer100m2 === null ? "–" : number1(plan.beaconsPer100m2) },
     { label: "Regelabdeckung (Prognose)", value: plan.ruleCoverage === null ? "–" : percent(plan.ruleCoverage) }
   ];
-  for (const entry of plan.modelCoverage) rows.push({ label: `Modellabdeckung ${entry.world} (simuliert)`, value: percent(entry.share) });
+  for (const entry of plan.modelCoverage) rows.push({ label: `Modellabdeckung ${worldText(entry.world)} (simuliert)`, value: percent(entry.share) });
   if (model.coverageOnly || !strategy) return rows;
   const headline = headlineText(strategy);
   rows.push({ label: "Treffer im richtigen Gang, schlechtester Fall (simuliert)", value: headline ?? "–" });

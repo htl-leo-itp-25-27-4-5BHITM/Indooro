@@ -9,6 +9,9 @@ export interface LayoutIssue {
   elementId: ElementId | null;
 }
 
+/** Name of an element without its own label, as the library shows it. */
+const TYPE_NAMES: Record<string, string> = { shelf: "Regal", counter: "Theke", cooler: "Kühlregal", freezer: "Tiefkühlregal", entrance: "Eingang", checkout: "Kasse", wall: "Wand", poi: "POI", beacon: "Beacon", anchor: "QR-Anker" };
+
 /**
  * A conservative editor-side check for shelves that explicitly carry product
  * targets. Layout geometry can show an obvious blocked approach, but it cannot
@@ -75,7 +78,7 @@ export function validateLayout(document: LayoutDocument, assignedBeacons: Assign
 
   for (const element of document.elements) {
     const id = element.id ?? null;
-    const name = element.label || element.type;
+    const name = element.label || TYPE_NAMES[element.type] || element.type;
     if (!isMobileElementId(id)) add("error", "mobile-id", `${name} braucht eine numerische Element-ID für die iOS-Karte. IDs reparieren und erneut speichern.`, id);
     if (id !== null) {
       const key = `${typeof id}:${String(id)}`;

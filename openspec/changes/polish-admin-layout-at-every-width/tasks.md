@@ -10,7 +10,7 @@
 - [ ] 3.1 Beacons, products, categories, recipes, search index reviewed by eye and corrected
 
 ## 4. Administration and editor pages
-- [ ] 4.1 Diagnostics, access, audit, editor, global editor, sign-in and no-access states reviewed by eye and corrected
+- [x] 4.1 Diagnostics, access, audit, editor, global editor, sign-in and no-access states reviewed by eye and corrected
 
 ## 5. Close
 - [x] 5.1 Check extended: no admin table hides columns behind sideways scrolling
