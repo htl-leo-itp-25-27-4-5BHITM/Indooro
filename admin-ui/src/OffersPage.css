@@ -1,5 +1,6 @@
 /* Titles wrap between words and warnings stay short where the table has room. */
 @container (min-width: 900px) {
   .offers-page .offers-title { hyphens: manual; }
-  .offers-page .offers-state { min-width: 12rem; }
+  .offers-page .offers-state { min-width: 11rem; }
+  .offers-page td:nth-child(2) { min-width: 11rem; }
 }
