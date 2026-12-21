@@ -699,7 +699,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     <header className={chrome ? "le-header editor-route-header" : "le-header"}>
       {chrome
         ? <div className="le-heading editor-route-title">{backButtonNode}<h1 title={`Layout Editor · ${storeName || document.shopName}`}>Layout Editor<span className="le-store"> · {storeName || document.shopName}</span></h1><span className="le-meta">{chrome.meta}</span></div>
-        : <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Store-Layout" : "Globales Legacy-Layout · nur Admin"}</span></div>}
+        : <div className="le-heading"><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Store-Layout" : "Globales Legacy-Layout · nur Admin"}</span></div>}
       <div className="le-actions">
         {!chrome && <>{backButtonNode}{fileToolsNode}</>}
         {readOnly ? <span className="le-save-indicator">Nur Lesen</span> : <><span className={`le-save-indicator ${dirty ? "is-dirty" : ""}`}>{dirty ? "● Ungespeicherte Änderungen" : "✓ Gespeichert"}</span>

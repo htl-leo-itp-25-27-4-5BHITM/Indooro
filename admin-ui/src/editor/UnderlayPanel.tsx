@@ -208,8 +208,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
         </>}
         <div className="le-underlay-dialog-actions"><button type="button" onClick={() => dialog.current?.close()}>Abbrechen</button>
           {mode === "distance"
-            ? <button type="button" disabled={busy || locked} onClick={() => void calibrate()}>Maßstab speichern</button>
-            : <button type="button" disabled={busy || locked} onClick={() => void alignByReferences()}>Ausrichtung speichern</button>}</div>
+            ? <button type="button" className="le-button le-primary" disabled={busy || locked} onClick={() => void calibrate()}>Maßstab speichern</button>
+            : <button type="button" className="le-button le-primary" disabled={busy || locked} onClick={() => void alignByReferences()}>Ausrichtung speichern</button>}</div>
       </>}
     </dialog>
   </section>;
