@@ -4,3 +4,16 @@
 .beacons-page .data-table td { padding-block: var(--ind-space-0-45rem); }
 .beacons-page .data-table .check-hit { display: flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
 .beacons-page .data-table .check-hit input { width: 1.5rem; height: 1.5rem; min-height: 0; padding: 0; }
+/* The store code is in the pill only while the store column is hidden (616 to 1000 px of table width). */
+.beacons-page .pill-store { display: none; }
+@container (min-width: 616px) and (max-width: 1000px) { .beacons-page .pill-store { display: inline; } }
+/* A card carries its checkbox in the top corner instead of on a line of its own. */
+@container (max-width: 615px) {
+  .beacons-page .data-table tbody tr { position: relative; }
+  .beacons-page .data-table tbody td:first-child { position: absolute; top: var(--ind-space-0-5rem); right: var(--ind-space-0-45rem); padding: 0; }
+  .beacons-page .data-table tbody td:nth-child(2) { padding-right: 3rem; }
+}
+/* Long store names must not stretch the row menu or the assignment bar across the page. */
+.beacons-page .row-menu { max-width: min(20rem, calc(100vw - 8px)); }
+.beacons-page .selection-bar select { max-width: 22rem; }
+.beacons-page .data-table .copy-id code { color: var(--text); }
