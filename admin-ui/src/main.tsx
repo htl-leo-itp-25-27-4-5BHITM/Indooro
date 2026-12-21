@@ -26,6 +26,8 @@ import "./StoreDetailPage.css";
 import "./ReadinessPage.css";
 import "./ProductsPage.css";
 import "./BeaconsPage.css";
+import "./CategoriesPage.css";
+import "./SearchIndexPage.css";
 import "./EditorRoute.css";
 
 

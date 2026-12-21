@@ -1,0 +1,4 @@
+/* Page rules of SearchIndexPage. Scope every selector under the page's root class; shared rules live in style.css. */
+.search-index-page .status-pill.neutral { background: var(--surface-hover); color: var(--text-muted); }
+/* The active version has no action: no empty action line on its card. */
+.search-index-page .data-table tbody td[data-actions]:empty { display: none; }

@@ -105,7 +105,7 @@ export function SearchIndexPage({ api, user }: { api: ApiClient; user: CurrentUs
     <PageHeader title="Suchindex" meta={overview ? `${formatNumber(overview.versions.length)} ${overview.versions.length === 1 ? "Version" : "Versionen"}` : undefined}
       actions={<button type="button" disabled={disabled} onClick={refresh}>Aktualisieren</button>} />
 
-    {error && <ErrorState action={error.kind === "unauthorized" ? <a className="button" href="/admin/">Erneut anmelden</a> : undefined} title={error.kind === "conflict" ? "Umschaltung abgelehnt" : "Aktion nicht möglich"} message={error.message} onRetry={refresh} />}
+    {error && <ErrorState action={error.kind === "unauthorized" ? <a className="button" href="/admin/">Erneut anmelden</a> : undefined} title={error.kind === "conflict" ? "Umschaltung abgelehnt" : overview ? "Aktion nicht möglich" : "Suchindex nicht geladen"} message={error.message} onRetry={refresh} />}
     {notice && <p className="notice" role="status">{notice}</p>}
     {busy === "load" && !overview && <LoadingState>Suchindex wird geladen …</LoadingState>}
     {busy === "reindex" && <p className="notice" role="status">Die neue Version wird aufgebaut. Bitte warten und die Seite offen lassen …</p>}
@@ -127,7 +127,7 @@ export function SearchIndexPage({ api, user }: { api: ApiClient; user: CurrentUs
             <td><code>{version.name}</code></td>
             <td className="cell-num">{formatCount(version.docCount)}</td>
             <td className="col-mid">{comparisonText(compareWithSource(version, overview.sourceCount), overview.sourceCount)}</td>
-            <td>{version.active ? <span className="status-pill ready">Aktiv</span> : "Nicht aktiv"}</td>
+            <td>{version.active ? <span className="status-pill ready">Aktiv</span> : <span className="status-pill neutral">Nicht aktiv</span>}</td>
             <td>{canActivate(version) && <RowActions primary={<button type="button" disabled={disabled} aria-label={`${version.name} aktivieren`} onClick={() => startActivate(version.name)}>Aktivieren</button>} />}</td>
           </tr>)}</tbody>
         </DataTable>}
