@@ -1,7 +1,7 @@
-/* Titles wrap between words and warnings stay short where the table has room. */
+/* Titles wrap between words; warnings stay short where the table has room. */
+.offers-page .offers-title { hyphens: manual; }
 @container (min-width: 900px) {
-  .offers-page .offers-title { hyphens: manual; }
   .offers-page .offers-state { min-width: 11rem; }
 }
 /* Linux fonts and browsers without German hyphenation: long product words may break, the table never scrolls. */
-.offers-page .data-table :is(.offers-title, td:nth-child(2)) { overflow-wrap: anywhere; }
+.offers-page .data-table td:nth-child(2) { overflow-wrap: anywhere; }
