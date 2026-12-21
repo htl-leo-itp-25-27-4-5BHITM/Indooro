@@ -16,4 +16,3 @@
 /* Long store names must not stretch the row menu or the assignment bar across the page. */
 .beacons-page .row-menu { max-width: min(20rem, calc(100vw - 8px)); }
 .beacons-page .selection-bar select { max-width: 22rem; }
-.beacons-page .data-table .copy-id code { color: var(--text); }

@@ -37,4 +37,4 @@
 @media (max-width: 560px) { .recipe-step { grid-template-columns: minmax(0, 1fr); } }
 /* Room for the slug; the archived state is not a warning. */
 .recipes-page .data-table th:first-child { width: 40%; }
-.recipes-page .status-pill.neutral { background: var(--surface-hover); color: var(--text-muted); }
+:is(.recipes-page, .search-index-page) .status-pill.neutral { background: var(--surface-hover); color: var(--text-muted); }

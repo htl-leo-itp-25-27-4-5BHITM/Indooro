@@ -11,12 +11,11 @@
 .products-page .filter-bar { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
 .products-page .data-table td code:not(.cell-wrap) { white-space: nowrap; }
 /* A table cell ignores min-width, its content does not. */
-@container (min-width: 1100px) { .products-page .data-table .cell-detail { min-width: 9.5rem; } }
 @container (min-width: 800px) { .products-page .data-table td.cell-name strong { display: block; min-width: 9.5rem; } }
 /* Both import panels. The page rules for label and input would turn a checkbox line into a full-width block. */
-.products-page .catalog-import > p { max-width: 80ch; }
-.products-page .catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
-.products-page .catalog-import .inline-action label { min-width: 0; flex: 1 1 auto; }
-.products-page .catalog-import p code { overflow-wrap: anywhere; }
-.products-page .catalog-import .confirm-overwrite input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; }
-.products-page .import-options input[inputmode="numeric"] { max-width: 16rem; }
+.catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
+.catalog-import .inline-action label { min-width: 0; flex: 1 1 auto; }
+.catalog-import p code { overflow-wrap: anywhere; }
+.catalog-import .confirm-overwrite input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; }
+/* "Bearbeiten" and the menu stay side by side; Linux fonts are wider than the 9rem of the shared rule. */
+.products-page .data-table .row-actions { flex-wrap: nowrap; }

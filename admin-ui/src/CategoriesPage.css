@@ -1,4 +1,3 @@
 /* Page rules of CategoriesPage. Scope every selector under the page's root class; shared rules live in style.css. */
 .categories-page .catalog-import form > label { color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); font-weight: 700; }
 .categories-page .catalog-import form > button { justify-self: start; }
-.categories-page #category-import-title { scroll-margin-top: var(--ind-space-1rem); }
