@@ -1,7 +1,9 @@
 /* Page rules of ProductsPage. Scope every selector under the page's root class; shared rules live in style.css. */
 .products-page .help-text { margin: 0; color: var(--text-muted); font-size: var(--ind-font-size-0-85rem); }
-.products-page .data-table .cell-num { white-space: nowrap; }
-@container (min-width: 616px) and (max-width: 720px) { .products-page .data-table .col-price { display: none; } }
+/* Columns leave before the table scrolls, measured with a wide fallback font and no hyphenation. */
+@container (min-width: 616px) and (max-width: 720px) { .products-page .col-price { display: none; } }
+@container (min-width: 616px) and (max-width: 1040px) { .products-page .col-cat { display: none; } }
+@container (min-width: 616px) and (max-width: 1500px) { .products-page .col-xwide { display: none; } }
 .products-page .page-section-heading span { color: var(--text-muted); font-size: var(--ind-font-size-0-85rem); }
 .products-page .page-section[hidden] { display: none; }
 /* "Schließen" sits in the import panel's header line instead of adding a row above it. */
@@ -10,9 +12,9 @@
 /* Seven short filters and the button fit one line on a normal desktop. */
 .products-page .filter-bar { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
 .products-page .data-table td code:not(.cell-wrap) { white-space: nowrap; }
-/* A long word must not widen the table (not every browser hyphenates German). A cell ignores min-width, its content does not. */
-@container (min-width: 616px) { .products-page .data-table td.cell-name strong { display: block; min-width: 8rem; overflow-wrap: anywhere; } }
-@container (min-width: 800px) { .products-page .data-table td.cell-name strong { min-width: 9.5rem; } }
+/* A long word must not widen the table: not every browser hyphenates German. */
+.products-page td.cell-name { min-width: 8.5rem; }
+.products-page td.cell-name strong { overflow-wrap: anywhere; }
 /* Both import panels. The page rules for label and input would turn a checkbox line into a full-width block. */
 .catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
 .catalog-import .inline-action label { min-width: 0; flex: 1 1 auto; }
