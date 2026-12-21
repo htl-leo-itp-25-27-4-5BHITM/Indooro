@@ -8,13 +8,15 @@
 .products-page .page-section[aria-label$="-Import"] { position: relative; }
 .products-page .page-section[aria-label$="-Import"] > .toolbar:first-child { position: absolute; top: calc(var(--ind-space-0-75rem) + var(--ind-space-1-2rem) - var(--ind-space-0-5rem)); right: var(--ind-space-1-2rem); }
 /* Seven short filters and the button fit one line on a normal desktop. */
-.products-page .filter-bar { grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr)); }
-.products-page .data-table td code { white-space: nowrap; }
-@container (min-width: 720px) { .products-page .data-table td.cell-name { min-width: 12rem; } }
+.products-page .filter-bar { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+.products-page .data-table td code:not(.cell-wrap) { white-space: nowrap; }
+/* A table cell ignores min-width, its content does not. */
+@container (min-width: 800px) { .products-page .data-table .cell-detail { min-width: 9.5rem; } }
+@container (min-width: 800px) { .products-page .data-table td.cell-name strong { display: block; min-width: 11rem; } }
 /* Both import panels. The page rules for label and input would turn a checkbox line into a full-width block. */
 .products-page .catalog-import > p { max-width: 80ch; }
 .products-page .catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
-.products-page .catalog-import .inline-action label { min-width: 0; flex: 1 1 18rem; }
+.products-page .catalog-import .inline-action label { min-width: 0; flex: 1 1 auto; }
 .products-page .catalog-import p code { overflow-wrap: anywhere; }
 .products-page .catalog-import .import-counters { display: flex; flex-wrap: wrap; gap: var(--ind-space-0-3rem) var(--ind-space-1rem); list-style: none; margin: var(--ind-space-0-5rem) 0; padding: 0; }
 .products-page .catalog-import .import-progress { height: 0.6rem; border-radius: var(--ind-radius-999px); background: var(--border-subtle); overflow: hidden; }
