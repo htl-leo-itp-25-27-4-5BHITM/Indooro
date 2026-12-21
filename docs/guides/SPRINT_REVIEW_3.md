@@ -1,6 +1,6 @@
 # Sprint-Review 3: Anleitung für das Team
 
-Stand 2026-12-18, online ausgerollt als Image `2e4fd7e`. Erik ist beim Review nicht da. Diese Seite reicht, um den Sprint vorzuführen, auch wenn ihr
+Stand 2026-12-21, online ausgerollt als Image `946e53c`. Erik ist beim Review nicht da. Diese Seite reicht, um den Sprint vorzuführen, auch wenn ihr
 lange nicht gepullt habt. Plant 30 Minuten Vorbereitung am Vortag ein (Teil 2), nicht erst im Review.
 
 Die Zugangsdaten für die Online-Version stehen **nicht** in diesem Repository. Erik gibt sie euch direkt.
