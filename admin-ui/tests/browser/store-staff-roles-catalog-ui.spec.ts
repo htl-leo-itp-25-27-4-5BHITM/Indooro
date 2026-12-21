@@ -9,7 +9,7 @@ const beacon = {
 const product = { id: 7, name: "Apfel", price: 1.5, layoutCode: "310/1/1/1", storeId: store.id, storeCode: store.storeCode };
 const me = (role: string) => ({ subject: `${role}-1`, username: role, email: null, role, scope: role === "admin" ? null : { regionId: null, regionName: null, storeId: store.id, storeName: store.name } });
 
-async function open(page: Page, role: string, path: "beacons" | "products"): Promise<string[]> {
+async function open(page: Page, role: string, path: "beacons" | "products", shown: object = product): Promise<string[]> {
   const writes: string[] = [];
   await page.route("**/api/**", (route) => {
     const request = route.request();
@@ -19,11 +19,11 @@ async function open(page: Page, role: string, path: "beacons" | "products"): Pro
     if (url.pathname === "/api/stores") return route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } });
     if (url.pathname === "/api/beacons") return route.fulfill({ json: [beacon] });
     if (url.pathname === "/api/categories") return route.fulfill({ json: [{ categoryCode: 310, categoryName: "Obst" }] });
-    if (url.pathname === "/api/admin/products") return route.fulfill({ json: { content: [product], page: 0, size: 20, totalElements: 1 } });
+    if (url.pathname === "/api/admin/products") return route.fulfill({ json: { content: [shown], page: 0, size: 20, totalElements: 1 } });
     return route.fulfill({ status: 404, json: { error: "unexpected" } });
   });
   await page.goto(`/admin/next/${path}/`);
-  await expect(page.getByRole("cell", { name: path === "beacons" ? "B-001" : "Apfel", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: path === "beacons" ? "B-001" : /^Apfel ID /, exact: true })).toBeVisible();
   return writes;
 }
 
@@ -67,6 +67,19 @@ test("store-viewer sees the product list but no write or import control", async 
   await expect(page.getByRole("columnheader", { name: "Aktionen" })).toHaveCount(0);
   await expect(page.getByRole("tablist", { name: "Importart" })).toHaveCount(0);
   expect(writes).toEqual([]);
+});
+
+// No value may get lost on a narrow table: a viewer has no edit form to look it up in.
+test("store-viewer reads every product value once at every width", async ({ page }) => {
+  await open(page, "store-viewer", "products", { ...product, productKey: "spar-leonding-00007", availability: "UNAVAILABLE", availabilityReason: "OUT_OF_STOCK" });
+  const row = page.getByRole("row").filter({ hasText: "Apfel" });
+  for (const width of [390, 700, 900, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    // innerText leaves out what CSS hides.
+    const text = await row.innerText();
+    for (const value of [/ID 7\b/g, /spar-leonding-00007/gi, /1,50/g, /Obst/g, /310\/1\/1\/1/g, /Nicht verfügbar – ausverkauft/g]) expect(text.match(value), `${value} at ${width}px`).toHaveLength(1);
+    expect(await page.locator(".table-scroll").evaluate((node) => node.scrollWidth - node.clientWidth), `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("store-editor creates, edits and deletes products but has no availability or import control", async ({ page }) => {
