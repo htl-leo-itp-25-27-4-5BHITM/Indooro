@@ -56,14 +56,18 @@ function FindingItem({ finding, storeId }: { finding: ReadinessFinding; storeId:
   const productHref = `/admin/next/products/?storeId=${encodeURIComponent(storeId)}${finding.productId != null ? `&q=${encodeURIComponent(String(finding.productId))}` : ""}`;
   // Registry problems are fixed on the beacon page (identity) or in the editor (layout element).
   const beaconHref = BEACON_CONSISTENCY_CODES.includes(finding.code) && finding.beaconCode ? "/admin/next/beacons/" : null;
+  // A registered beacon that is missing in the layout is placed in the editor.
+  const placeHref = finding.code === "BEACON_ASSIGNED_NOT_PLACED" ? `/admin/next/editor/?storeId=${encodeURIComponent(storeId)}` : null;
+  const label = findingLabel(finding.code);
+  const message = findingMessage(finding);
   return <li>
     <span>
-      <strong>{findingLabel(finding.code)}</strong>
-      <span className="finding-message">{findingMessage(finding)}</span>
+      <strong>{label}</strong>
+      {message.replace(/\.$/, "") !== label && <span className="finding-message">{message}</span>}
       <small>{details.map((detail) => <span key={detail}>{detail} · </span>)}<code>{finding.code}</code></small>
     </span>
     <span className="readiness-links">
-      {editorHref && <a href={editorHref}>Im Editor öffnen</a>}
+      {(editorHref ?? placeHref) && <a href={editorHref ?? placeHref!}>Im Editor öffnen</a>}
       {beaconHref && <a href={beaconHref}>Beacons verwalten</a>}
       {finding.productId != null && <a href={productHref}>Produkt suchen</a>}
     </span>

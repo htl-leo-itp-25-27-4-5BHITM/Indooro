@@ -1,5 +1,4 @@
-.anchor-print-page .anchor-print-actions { display: flex; gap: var(--ind-space-0-5rem); flex-wrap: wrap; }
-.anchor-print-page .anchor-print-notice { color: var(--text-muted); margin: 0 0 var(--ind-space-1rem); }
+.anchor-print-page .anchor-print-notice { color: var(--text-muted); margin: var(--ind-space-0-75rem) 0 var(--ind-space-1rem); }
 
 .anchor-print-page .anchor-sheet {
   display: grid;
@@ -13,7 +12,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   padding: var(--ind-space-0-75rem);
   border: 1px dashed var(--border-strong);
   border-radius: var(--ind-radius-0-5rem);
@@ -29,6 +28,9 @@
 .anchor-store, .anchor-hint { font-size: var(--ind-font-size-0-85rem); }
 .anchor-hint { color: var(--ind-color-admin-print-muted); }
 
+/* One card per row on phones; printing keeps its two columns. */
+@media screen and (max-width: 530px) { .anchor-print-page .anchor-sheet { grid-template-columns: minmax(0, 1fr); } }
+
 @media print {
   @page { size: A4; margin: 1cm; }
   body, .admin-shell, .workspace, .content { background: var(--ind-color-admin-on-brand) !important; }
@@ -42,5 +44,5 @@
     break-after: page;
   }
   .anchor-print-page .anchor-sheet:last-child { break-after: auto; }
-  .anchor-card { height: 8.9cm; border-color: transparent; }
+  .anchor-card { justify-content: center; height: 8.9cm; border-color: transparent; }
 }

@@ -215,7 +215,7 @@ export function OffersPage({ api }: { api: ApiClient }) {
               <small id="offer-product-hint">Zuerst oben suchen, dann das Produkt aus der Trefferliste wählen.</small>
             </label>}
         <label className="full">Titel<input value={draft.label} maxLength={80} onChange={(event) => update({ label: event.target.value })} aria-describedby="offer-label-hint" /><small id="offer-label-hint">1 bis 80 Zeichen, reiner Text.</small></label>
-        <label>Angebotspreis in €<input value={draft.offerPrice} inputMode="decimal" onChange={(event) => update({ offerPrice: event.target.value })} aria-describedby="offer-price-hint" /><small id="offer-price-hint">Größer als 0, höchstens 2 Nachkommastellen.</small></label>
+        <label className="full">Angebotspreis in €<input value={draft.offerPrice} inputMode="decimal" onChange={(event) => update({ offerPrice: event.target.value })} aria-describedby="offer-price-hint" /><small id="offer-price-hint">Größer als 0, höchstens 2 Nachkommastellen.</small></label>
         <label>Gültig von<input type="date" value={draft.validFrom} onChange={(event) => update({ validFrom: event.target.value })} /></label>
         <label>Gültig bis<input type="date" value={draft.validTo} onChange={(event) => update({ validTo: event.target.value })} /></label>
         <label className="full">Zweiter Platz (Layout-Code, optional)<input value={draft.placementLayoutCode} maxLength={40} placeholder="z. B. 520/2/1/1" onChange={(event) => update({ placementLayoutCode: event.target.value })} aria-describedby="offer-placement-hint" /><small id="offer-placement-hint">Leer lassen, wenn das Angebot am normalen Regal des Produkts liegt. Der Platz muss zu einem Regal des aktiven Layouts passen.</small></label>
@@ -234,16 +234,20 @@ export function OffersPage({ api }: { api: ApiClient }) {
     {data && data.content.length === 0 && <EmptyState announce action={<button className="primary" type="button" onClick={openNew}>Neues Angebot</button>}>{filter === "all" ? "Für diesen Store gibt es noch keine Angebote." : "Es gibt keine Angebote mit diesem Status."}</EmptyState>}
     {data && data.content.length > 0 && <DataTable label="Angebote">
       <caption className="visually-hidden">Angebote des Stores</caption>
-      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-low cell-num">Preis</th><th scope="col">Zeitraum</th><th scope="col" className="col-low">Platz</th><th scope="col">Status</th><th scope="col">Aktionen</th></tr></thead>
+      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-low cell-num">Preis</th><th scope="col" className="col-mid">Zeitraum</th><th scope="col" className="col-wide">Platz</th><th scope="col">Status</th><th scope="col">Aktionen</th></tr></thead>
       <tbody>{data.content.map((offer) => {
         const state = offer.state as OfferState;
+        const period = <><span className="cell-nowrap">{formatDay(offer.validFrom)} bis</span> <span className="cell-nowrap">{formatDay(offer.validTo)}</span></>;
+        const price = <>{formatPrice(offer.offerPrice)} {offer.regularPrice != null && <small>statt {formatPrice(offer.regularPrice)}</small>}</>;
+        const place = <>{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</>;
+        // Price, period and place repeat under the title while their columns are hidden: a withdrawn offer has no edit form to read them in.
         return <tr key={offer.id}>
-          <td>{offer.label}</td>
+          <td className="offers-title">{offer.label}<small className="offers-price">{price}</small><small className="offers-period">{period}</small>{(offer.placementLayoutCode || offer.routeStop) && <small className="offers-place">Platz: {place}</small>}</td>
           <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
-          <td className="col-low cell-num">{formatPrice(offer.offerPrice)} <small>statt {formatPrice(offer.regularPrice ?? null)}</small></td>
-          <td><span className="cell-nowrap">{formatDay(offer.validFrom)}</span> bis <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
-          <td className="col-low">{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</td>
-          <td><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
+          <td className="col-low cell-num">{price}</td>
+          <td className="col-mid">{period}</td>
+          <td className="col-wide">{place}</td>
+          <td className="offers-state"><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
           <td><RowActions primary={<button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => openEdit(offer)} aria-label={`Angebot ${offer.label} bearbeiten`}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${offer.label}`} menu={(close) => <button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => { close(); void withdraw(offer); }}>Zurückziehen</button>} /></td>
         </tr>;
       })}</tbody>

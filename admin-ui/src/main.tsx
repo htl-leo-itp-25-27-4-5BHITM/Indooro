@@ -22,6 +22,9 @@ import "./style.css";
 import "./ConfirmDialog.css";
 import "./Dashboard.css";
 import "./StoresPage.css";
+import "./StoreCreatePage.css";
+import "./OffersPage.css";
+import "./RegionsPage.css";
 import "./StoreDetailPage.css";
 import "./ReadinessPage.css";
 import "./ProductsPage.css";
@@ -61,6 +64,18 @@ function AdminCandidate() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
+  // On the document: focus is often still on the menu button, outside the navigation.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [menuOpen]);
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError(null);
@@ -98,7 +113,7 @@ function AdminCandidate() {
         </div>
       </header>
       <div className="workspace">
-        {user && <nav id="admin-navigation" aria-label="Admin Navigation" className={`sidebar ${menuOpen ? "open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButton.current?.focus(); } }}>
+        {user && <nav id="admin-navigation" aria-label="Admin Navigation" className={`sidebar ${menuOpen ? "open" : ""}`}>
           {navigationGroups.map((group) => <div className="sidebar-group" role="group" aria-labelledby={`nav-group-${group.id}`} key={group.id}>
             <p className="sidebar-title" id={`nav-group-${group.id}`}>{group.label}</p>
             {group.items.map(({ route, href }) => <a href={href} key={route.path} aria-current={route === currentNavigation ? "page" : undefined}>{route.label}</a>)}
