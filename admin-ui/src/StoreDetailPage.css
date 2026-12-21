@@ -1,17 +1,13 @@
 /* Page rules of StoreDetailPage. Scope every selector under the page's root class; shared rules live in style.css. */
 .store-detail-page .page-header-meta { flex-wrap: wrap; }
-/* A long store name gets the whole line; the actions then follow below it, left aligned. */
-.store-detail-page .page-header-title { flex-basis: auto; }
-.store-detail-page .page-header-actions { margin-left: 0; justify-content: flex-start; }
 .store-detail-page .page-section > h2 { margin: 0; }
 .store-detail-page .setup-summary { margin: 0; color: var(--text-muted); }
 .store-detail-page .detail-list li { padding: var(--ind-space-0-5rem) 0; }
 .store-detail-page .detail-list li:first-child { border-top: 0; }
 .store-detail-page .setup-done > summary { cursor: pointer; padding: var(--ind-space-0-3rem) 0; color: var(--link); font-weight: 650; }
 .store-detail-page .setup-done[open] > summary { margin-bottom: var(--ind-space-0-3rem); }
-.store-detail-page .inline-action { margin-top: 0; }
 .store-detail-page .inline-action select { min-height: 36px; }
-.store-detail-page .inline-action { flex: 1 1 100%; max-width: 100%; }
+.store-detail-page .inline-action { flex: 1 1 100%; flex-wrap: nowrap; max-width: 100%; margin-top: 0; }
 .store-detail-page .inline-action label { min-width: 0; flex: 0 1 32rem; }
 .store-detail-page .inline-action button { flex: none; }
 .store-detail-page .data-table td { padding-block: var(--ind-space-0-3rem); vertical-align: middle; }
@@ -39,3 +35,5 @@
   .store-detail-page .page-split-side .detail-list li { flex-direction: column; align-items: flex-start; gap: var(--ind-space-0-2rem); }
   .store-detail-page .page-split-side .detail-list li > span { flex: none; }
 }
+/* The pill may wrap: a space after the name separates it, a margin would indent the new line. */
+.store-detail-page .detail-list li .status-pill { margin: 0; }

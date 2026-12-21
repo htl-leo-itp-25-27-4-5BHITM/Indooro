@@ -1,4 +1,3 @@
-.anchor-print-page .anchor-print-actions { display: flex; gap: var(--ind-space-0-5rem); flex-wrap: wrap; }
 .anchor-print-page .anchor-print-notice { color: var(--text-muted); margin: var(--ind-space-0-75rem) 0 var(--ind-space-1rem); }
 
 .anchor-print-page .anchor-sheet {
