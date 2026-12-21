@@ -59,7 +59,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
       const saved = await api.put<LayoutUnderlay>(path, prepared);
       onChange(saved);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Bild konnte nicht hochgeladen werden.");
+      // The browser's own decoder message is English.
+      setError(cause instanceof DOMException ? "Das Bild konnte nicht gelesen werden. Bitte eine gültige PNG- oder JPEG-Datei wählen." : cause instanceof Error ? cause.message : "Bild konnte nicht hochgeladen werden.");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -207,8 +208,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
         </>}
         <div className="le-underlay-dialog-actions"><button type="button" onClick={() => dialog.current?.close()}>Abbrechen</button>
           {mode === "distance"
-            ? <button type="button" disabled={busy || locked} onClick={() => void calibrate()}>Maßstab speichern</button>
-            : <button type="button" disabled={busy || locked} onClick={() => void alignByReferences()}>Ausrichtung speichern</button>}</div>
+            ? <button type="button" className="le-button le-primary" disabled={busy || locked} onClick={() => void calibrate()}>Maßstab speichern</button>
+            : <button type="button" className="le-button le-primary" disabled={busy || locked} onClick={() => void alignByReferences()}>Ausrichtung speichern</button>}</div>
       </>}
     </dialog>
   </section>;

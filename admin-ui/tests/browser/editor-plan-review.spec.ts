@@ -49,7 +49,7 @@ test("the label comes first and a valid report shows simulated figures without t
   await expect(panel(page).getByRole("table")).toBeVisible();
   await expect(panel(page).locator("caption")).toContainText("Plan plan-a, Strategie trilateration – simuliert");
   const headline = panel(page).getByRole("row", { name: /Treffer im richtigen Gang, schlechtester Fall/ });
-  await expect(headline).toContainText("64 % (schlechtester Fall: pessimistic, Intervall 60 % bis 68 %, simuliert)");
+  await expect(headline).toContainText("64 % (schlechtester Fall: pessimistisch, Intervall 60 % bis 68 %, simuliert)");
   await expect(panel(page).getByRole("row", { name: /Treffer im richtigen Gang, nominal/ })).toContainText("82 %");
   await expect(panel(page).getByRole("row", { name: /Kritische Beacons/ })).toContainText("2, 3");
   await expect(panel(page).locator("details", { hasText: "Noch im Feld zu prüfen" })).toHaveAttribute("open", "");
