@@ -110,12 +110,14 @@ function AdminCandidate() {
           {error && <section role="alert" className="notice">
             <h1>{error.kind === "unauthorized" ? "Sitzung abgelaufen" : error.kind === "forbidden" ? "Zugriff verweigert" : "Profil nicht verfügbar"}</h1>
             <p>{describeError(error)}</p>
-            {error.kind !== "unauthorized" && <button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut versuchen</button>}
-            {error.kind === "unauthorized" && error.status === null && <SignInAgainButton />}
             {error.kind === "forbidden" && <ForbiddenIdentity api={api} />}
-            {!(error.kind === "unauthorized" && error.status === null) && <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
+            <p className="toolbar">
+              {error.kind !== "unauthorized" && <button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut versuchen</button>}
+              {error.kind === "unauthorized" && error.status === null && <SignInAgainButton />}
+              {!(error.kind === "unauthorized" && error.status === null) && <a className={error.kind === "unauthorized" ? "button primary" : undefined} href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
+            </p>
           </section>}
-          {user && access === "forbidden" && <section role="alert" className="notice"><PageHeader title="Zugriff verweigert" /><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
+          {user && access === "forbidden" && <section role="alert" className="notice"><PageHeader title="Zugriff verweigert" /><p>Für diesen Bereich fehlt die Berechtigung.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           {user && access === "missing" && <section role="alert" className="notice"><PageHeader title="Seite nicht gefunden" /><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           <Suspense fallback={<LoadingState>Seite wird geladen …</LoadingState>}>
           {user && access === "allowed" && (window.location.pathname.includes("/editor")
