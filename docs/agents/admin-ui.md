@@ -17,7 +17,7 @@ Verified against commit e62cf9cf (2026-12-18). If code moved, fix this page in t
 | `admin-ui/src/ConfirmDialog.tsx` | `confirmDialog()` and the shell host `ConfirmHost` (section 6b); styles `admin-ui/src/ConfirmDialog.css` |
 | `admin-ui/src/*Page.tsx`, `Dashboard.tsx` | one file per page, pure helpers beside it (`storeSetup.ts`, `productStore.ts`, `auditLog.ts`) |
 | `admin-ui/src/PageHeader.tsx`, `admin-ui/src/FilterBar.tsx`, `admin-ui/src/RowActions.tsx` | shared page patterns (section 6b), test `admin-ui/src/pagePatterns.test.ts` |
-| `admin-ui/src/style.css` | shell and shared rules only; page rules go to the page stylesheet beside the page file (`admin-ui/src/StoresPage.css`, section 6b) |
+| `admin-ui/src/style.css` | shell and shared rules only; page rules go to the page stylesheet beside the page file (`admin-ui/src/StoresPage.css`, `admin-ui/src/AccessAssignmentsPage.css`, section 6b) |
 | `admin-ui/src/api/` | `client.ts`, `errorMessages.ts`, `admin-ui/src/api/generated/schema.d.ts`, `types.ts`, wire helpers (`offers.ts`, `readiness.ts`, `searchIndex.ts`) |
 | `admin-ui/src/editor/` | layout editor (section 4 map) |
 | `admin-ui/scripts/` | `package-candidate.mjs`, `candidate-paths.mjs`, `bundle-budget.json`, `check-bundle-budget.mjs`, `serve-candidate.mjs`, `live-*.mjs` (manual) |

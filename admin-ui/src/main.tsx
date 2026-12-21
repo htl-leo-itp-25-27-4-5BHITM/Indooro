@@ -27,6 +27,7 @@ import "./ReadinessPage.css";
 import "./ProductsPage.css";
 import "./BeaconsPage.css";
 import "./EditorRoute.css";
+import "./AccessAssignmentsPage.css";
 import "./AuditLogPage.css";
 import "./DiagnosticsPage.css";
 
