@@ -215,7 +215,7 @@ export function OffersPage({ api }: { api: ApiClient }) {
               <small id="offer-product-hint">Zuerst oben suchen, dann das Produkt aus der Trefferliste wählen.</small>
             </label>}
         <label className="full">Titel<input value={draft.label} maxLength={80} onChange={(event) => update({ label: event.target.value })} aria-describedby="offer-label-hint" /><small id="offer-label-hint">1 bis 80 Zeichen, reiner Text.</small></label>
-        <label>Angebotspreis in €<input value={draft.offerPrice} inputMode="decimal" onChange={(event) => update({ offerPrice: event.target.value })} aria-describedby="offer-price-hint" /><small id="offer-price-hint">Größer als 0, höchstens 2 Nachkommastellen.</small></label>
+        <label className="full">Angebotspreis in €<input value={draft.offerPrice} inputMode="decimal" onChange={(event) => update({ offerPrice: event.target.value })} aria-describedby="offer-price-hint" /><small id="offer-price-hint">Größer als 0, höchstens 2 Nachkommastellen.</small></label>
         <label>Gültig von<input type="date" value={draft.validFrom} onChange={(event) => update({ validFrom: event.target.value })} /></label>
         <label>Gültig bis<input type="date" value={draft.validTo} onChange={(event) => update({ validTo: event.target.value })} /></label>
         <label className="full">Zweiter Platz (Layout-Code, optional)<input value={draft.placementLayoutCode} maxLength={40} placeholder="z. B. 520/2/1/1" onChange={(event) => update({ placementLayoutCode: event.target.value })} aria-describedby="offer-placement-hint" /><small id="offer-placement-hint">Leer lassen, wenn das Angebot am normalen Regal des Produkts liegt. Der Platz muss zu einem Regal des aktiven Layouts passen.</small></label>
