@@ -356,7 +356,7 @@ dd, .le-hint { text-wrap: pretty; }
   .data-table thead th:has(input)::after { content: "Alle auswählen"; }
   .data-table tbody tr { margin-top: var(--ind-space-0-6rem); padding: var(--ind-space-0-5rem) var(--ind-space-0-75rem); border: 1px solid var(--border); border-radius: var(--radius-panel); }
   /* Cards have room for every column, including those a narrow table hides. */
-  .data-table tbody td { display: grid; grid-template-columns: 6rem minmax(0, 1fr); column-gap: var(--ind-space-0-6rem); justify-items: start; padding: var(--ind-space-0-25rem) 0; border: 0; overflow-wrap: anywhere; }
+  .data-table tbody td { display: grid; grid-template-columns: 7.25rem minmax(0, 1fr); column-gap: var(--ind-space-0-6rem); justify-items: start; align-items: baseline; padding: var(--ind-space-0-25rem) 0; border: 0; overflow-wrap: anywhere; }
   .data-table tbody td::before { content: attr(data-label); grid-column: 1; grid-row: 1 / span 6; color: var(--text-muted); font-size: var(--ind-font-size-0-78rem); font-weight: 700; hyphens: auto; }
   .data-table tbody td:is(.cell-nowrap, .cell-num) { white-space: normal; text-align: left; }
   .data-table tbody td > * { grid-column: 2; min-width: 0; max-width: 100%; }
@@ -375,8 +375,9 @@ dd, .le-hint { text-wrap: pretty; }
   .data-table tbody td[data-actions] .row-actions { flex-wrap: wrap; justify-content: stretch; }
   .data-table tbody td[data-actions] .row-primary { flex: 1 1 7rem; }
   .data-table tbody td[data-actions] .row-primary > :is(a, button) { width: 100%; }
-  .data-table tbody .cell-code, .data-table tbody td code:not(.cell-wrap) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
   .data-table tbody td small.note-clamp { max-width: 100%; }
+  .data-table .copy-id { gap: var(--ind-space-0-35rem); }
+  .data-table .copy-id code { white-space: normal; overflow-wrap: anywhere; }
   .data-table tbody .status-pill { white-space: normal; border-radius: var(--radius-control); }
 }
 @media (max-width: 530px) { .page-intro .toolbar, .page-intro .form-actions { justify-content: flex-start; } }
@@ -443,6 +444,7 @@ dd, .le-hint { text-wrap: pretty; }
 }
 @media (max-width: 600px) {
   .masthead .account { font-size: 14px; flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .masthead .account > .scope { display: none; }
   .masthead .account > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .masthead { position: relative; }
