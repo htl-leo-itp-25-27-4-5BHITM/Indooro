@@ -83,8 +83,11 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   }, [api, storeId, user.role, revision]);
 
   if (!storeId) return <section className="notice" role="alert"><h1>Store auswählen</h1><a href="/admin/next/stores/">Zur Store-Liste</a></section>;
-  if (error) return <ErrorState headingLevel={1} title={error.forbidden ? "Zugriff verweigert" : "Store konnte nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />;
-  if (!data) return <><h1 className="visually-hidden">Store</h1><LoadingState>Store wird geladen …</LoadingState></>;
+  if (error || !data) return <div className="page">
+    <PageHeader title="Store" actions={<a className="button" href="/admin/next/stores/">Zurück zur Liste</a>} />
+    {error ? <ErrorState title={error.forbidden ? "Zugriff verweigert" : "Store konnte nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />
+      : <LoadingState>Store wird geladen …</LoadingState>}
+  </div>;
 
   const { store, regions, beacons, versions, audit, free } = data;
   const path = `/api/stores/${encodeURIComponent(store.id)}`;
