@@ -239,7 +239,7 @@ export function OffersPage({ api }: { api: ApiClient }) {
         const state = offer.state as OfferState;
         return <tr key={offer.id}>
           <td className="offers-title">{offer.label}</td>
-          <td className="offers-product">{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
+          <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
           <td className="col-low cell-num">{formatPrice(offer.offerPrice)} {offer.regularPrice != null && <small>statt {formatPrice(offer.regularPrice)}</small>}</td>
           <td><span className="cell-nowrap">{formatDay(offer.validFrom)} bis</span> <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
           <td className="col-low">{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</td>

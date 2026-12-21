@@ -1,13 +1,2 @@
-/* Page rules of StoreCreatePage. Scope every selector under the page's root class; shared rules live in style.css. */
-/* A form of short fields stays readable: fields are as wide as their content, not as the window. */
-.store-create-page > .help-text, .store-create-page .detail-form { max-width: 48rem; }
-@media (min-width: 601px) {
-  .store-create-page .detail-form { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .store-create-page .detail-form > * { grid-column: 1 / -1; }
-  .store-create-page .detail-form > :is(.field-half, .field-storeCode, .field-name, .field-street) { grid-column: span 3; }
-  .store-create-page .detail-form > .field-zipCode { grid-column: span 1; }
-  .store-create-page .detail-form > .field-city { grid-column: span 3; }
-  .store-create-page .detail-form > .field-country { grid-column: span 2; }
-}
-/* A field error reads as an error, not as a hint. */
-.store-create-page .detail-form [aria-invalid="true"] + small { color: var(--danger-text); }
+/* A form of short fields stays readable on wide windows. */
+.store-create-page :is(.help-text, .detail-form) { max-width: 48rem; }

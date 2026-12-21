@@ -1,4 +1,2 @@
-/* Page rules of RegionsPage. Scope every selector under the page's root class; shared rules live in style.css. */
-.regions-page td code { font-family: var(--ind-font-family-mono); font-size: var(--ind-font-size-0-9rem); }
 /* Beside the list, the details start level with the filter bar. */
-@media (min-width: 1101px) { .regions-page .page-split-side > .page-section:first-child { border-top: 0; padding-top: 0; } }
+@media (min-width: 1101px) { .regions-page .page-split-side > * { border-top: 0; padding-top: 0; } }
