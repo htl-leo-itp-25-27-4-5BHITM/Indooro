@@ -19,3 +19,8 @@
   .editor-route .editor-route-header { flex-wrap: nowrap; }
   .editor-route .editor-route-header .le-actions { flex: none; flex-wrap: nowrap; }
 }
+/* Below one header line the long store name and version wrap instead of shrinking to a few letters. */
+@media (max-width: 1379px) {
+  .editor-route .editor-route-title { flex-wrap: wrap; row-gap: 0; }
+  .editor-route .editor-route-title h1, .editor-route .le-meta { white-space: normal; overflow-wrap: anywhere; }
+}
