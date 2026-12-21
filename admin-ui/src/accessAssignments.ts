@@ -11,12 +11,13 @@ export type AccessStatusFilter = "ACTIVE" | "DISABLED" | "ALL";
 export const ACCESS_ASSIGNMENTS_PATH = "/api/admin/access-assignments";
 export const CURRENT_IDENTITY_PATH = "/api/admin/me/identity";
 
+/** `value` is the Keycloak realm role: the select shows it, the list does not. */
 export const accessRoles: ReadonlyArray<{ value: AccessRole; label: string }> = [
-  { value: "store-manager", label: "Store-Manager (store-manager)" },
-  { value: "store-editor", label: "Store-Mitarbeiter, Bearbeiten (store-editor)" },
-  { value: "store-viewer", label: "Store-Mitarbeiter, nur Lesen (store-viewer)" },
-  { value: "region-manager", label: "Regionsmanager (region-manager)" },
-  { value: "admin", label: "Administrator (admin)" }
+  { value: "store-manager", label: "Store-Manager" },
+  { value: "store-editor", label: "Store-Mitarbeiter (Bearbeiten)" },
+  { value: "store-viewer", label: "Store-Mitarbeiter (nur Lesen)" },
+  { value: "region-manager", label: "Regionsmanager" },
+  { value: "admin", label: "Administrator" }
 ];
 
 export interface AccessDraft {
