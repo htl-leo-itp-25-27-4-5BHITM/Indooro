@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 49 active changes, 929 open tasks in them; 99 archived changes with 278 unticked tasks.
+Totals: 49 active changes, 928 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -50,7 +50,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/indooro-premium-ad-v2` | 19 | 8 | human 8 |
 | `openspec/changes/keep-loaded-layout-clean-when-elements-have-no-id` (not started) | 0 | 14 | local 1, other 13 |
 | `openspec/changes/modernize-ios-client-architecture` | 52 | 12 | device 3, other 7, local 1, human 1 |
-| `openspec/changes/polish-admin-layout-at-every-width` | 6 | 2 | other 2 |
+| `openspec/changes/polish-admin-layout-at-every-width` | 7 | 1 | other 1 |
 | `openspec/changes/prepare-pilot-store-operations` | 19 | 5 | human 4, local 1 |
 | `openspec/changes/prove-late-store-card-recheck-with-ui-test-delay-hook` (not started) | 0 | 20 | other 16, device 1, human 2, local 1 |
 | `openspec/changes/return-envelope-for-malformed-shopper-input` (not started) | 0 | 24 | other 22, human 2 |
