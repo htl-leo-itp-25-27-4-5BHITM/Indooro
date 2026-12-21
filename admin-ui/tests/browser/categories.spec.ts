@@ -82,7 +82,7 @@ test("category import reports row errors, existing codes and does not call the b
   await expect(page.getByText("Der Kategorie-Code 310 kommt mehrfach in der Eingabe vor.")).toBeVisible();
   await expect(page.getByText("Der Kategorie-Code 420 ist schon vergeben und wird nicht überschrieben.")).toBeVisible();
   await expect(page.getByText("Der Kategoriename (categoryName) fehlt.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "1 Kategorien importieren" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "1 Kategorie importieren" })).toBeEnabled();
   expect(bulkCalls).toBe(0);
 });
 
@@ -104,9 +104,9 @@ test("category import sends only the valid rows to the bulk endpoint after confi
   await expect(page.getByText("2 von 2 Kategorien importiert.")).toBeVisible();
   await expect.poll(() => dialogs.length).toBe(1);
   expect(dialogs[0]).toContain("2 Kategorien anlegen");
-  expect(dialogs[0]).toContain("1 ungültige Zeilen werden übersprungen");
+  expect(dialogs[0]).toContain("1 ungültige Zeile wird übersprungen");
   expect(bodies).toEqual([[{ categoryCode: 310, categoryName: "Obst" }, { categoryCode: 320, categoryName: "Gemüse" }]]);
-  await expect(page.getByRole("button", { name: /Kategorien importieren/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Kategorie(n)? importieren/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Kategorieliste" })).toContainText("2 sichtbar");
 });
 
@@ -117,8 +117,8 @@ test("category import declined in the confirm dialog sends nothing", async ({ pa
   await openImport(page, []);
   await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"Obst"}]');
   await page.getByRole("button", { name: "Eingabe prüfen" }).click();
-  await page.getByRole("button", { name: "1 Kategorien importieren" }).click();
-  await expect(page.getByRole("button", { name: "1 Kategorien importieren" })).toBeEnabled();
+  await page.getByRole("button", { name: "1 Kategorie importieren" }).click();
+  await expect(page.getByRole("button", { name: "1 Kategorie importieren" })).toBeEnabled();
   expect(bulkCalls).toBe(0);
 });
 
@@ -141,7 +141,7 @@ test("category import shows a server failure as unknown outcome and keeps the in
   await openImport(page, []);
   await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"A"}]');
   await page.getByRole("button", { name: "Eingabe prüfen" }).click();
-  await page.getByRole("button", { name: "1 Kategorien importieren" }).click();
+  await page.getByRole("button", { name: "1 Kategorie importieren" }).click();
   await expect(page.getByRole("alert")).toContainText("Ob die Kategorien angelegt wurden, ist unklar");
   await expect(page.getByLabel("JSON-Array oder NDJSON")).toHaveValue(/310/);
 });
@@ -154,7 +154,11 @@ test("category import without records or with broken JSON sends nothing", async 
   await expect(page.getByRole("alert")).toContainText("keine Datensätze gefunden");
   await page.getByLabel("JSON-Array oder NDJSON").fill("[{bad json}]");
   await page.getByRole("button", { name: "Eingabe prüfen" }).click();
-  await expect(page.getByRole("alert")).toContainText("JSON-Array ist ungültig");
+  await expect(page.getByRole("alert")).toHaveText("Import konnte nicht geprüft werden: JSON-Array ist ungültig. Prüfen Sie Klammern, Kommas und Anführungszeichen.");
+  await page.getByLabel("JSON-Array oder NDJSON").fill("kein json");
+  await page.getByRole("button", { name: "Eingabe prüfen" }).click();
+  await expect(page.getByText("1 Zeile · 0 gültig · 1 ungültig")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "gültiges JSON" })).toHaveText("Zeile 1 ist kein gültiges JSON.");
   expect(bulkCalls).toBe(0);
 });
 

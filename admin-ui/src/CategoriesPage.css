@@ -1,0 +1,3 @@
+/* Page rules of CategoriesPage. Scope every selector under the page's root class; shared rules live in style.css. */
+.categories-page form > label { color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); font-weight: 700; }
+.categories-page form > button { justify-self: start; }

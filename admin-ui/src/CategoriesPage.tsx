@@ -59,11 +59,11 @@ export function CategoriesPage({ api }: { api: ApiClient }) {
     finally { setSaving(false); }
   };
   return <div className="page categories-page">
-    <PageHeader title="Kategorien" meta={categories && !error ? `${formatNumber(categories.length)} ${categories.length === 1 ? "Kategorie" : "Kategorien"}` : undefined} actions={<button className="primary" type="button" onClick={() => open(null)}>Kategorie anlegen</button>} />
+    <PageHeader title="Kategorien" meta={categories && !error ? `${formatNumber(categories.length)} ${categories.length === 1 ? "Kategorie" : "Kategorien"}` : undefined} actions={<><a className="button" href="#category-import-title">Importieren</a><button className="primary" type="button" onClick={() => open(null)}>Kategorie anlegen</button></>} />
     {notice && <p role="status" className="notice success-state">{notice}</p>}
     {error && <ErrorState message={error} title="Kategorien konnten nicht geladen werden" onRetry={() => setRevision((value) => value + 1)} />}
     {!categories && !error && <LoadingState>Kategorien werden geladen …</LoadingState>}
-    {selected !== false && <section className="page-section" aria-labelledby="category-form-title"><div className="page-section-heading"><h2 id="category-form-title">{selected ? "Kategorie bearbeiten" : "Kategorie anlegen"}</h2></div>{formError && <p role="alert" className="error-state">{formError}</p>}<form className="category-form" onSubmit={save}>
+    {selected !== false && <section className="page-section" aria-labelledby="category-form-title"><div className="page-section-heading"><h2 id="category-form-title">{selected ? "Kategorie bearbeiten" : "Kategorie anlegen"}</h2></div>{formError && <p role="alert" className="notice error">{formError}</p>}<form className="category-form" onSubmit={save}>
       <label>Kategorie-Code<input type="number" min="1" max="999" required value={code} disabled={Boolean(selected)} onChange={(event) => setCode(event.target.value)} /></label>
       <label>Name<input maxLength={180} required value={name} onChange={(event) => setName(event.target.value)} /></label>
       <div className="form-actions"><button className="primary" type="submit" disabled={saving}>{saving ? "Speichert …" : "Speichern"}</button><button type="button" disabled={saving} onClick={() => setSelected(false)}>Abbrechen</button></div>

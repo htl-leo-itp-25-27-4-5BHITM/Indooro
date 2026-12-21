@@ -49,12 +49,12 @@ export const reportCounters = (report: ParseReport) => ({
 export function reportWarnings(report: ParseReport): string[] {
   const dup = report.duplicateLayoutCodes;
   return ([
-    [report.unparsedItemLines, "Artikelzeilen konnten nicht gelesen werden und fehlen im Abgleich."],
-    [report.itemsOutsideHeader, "Artikel stehen vor der ersten Kopfzeile und werden abgelehnt."],
-    [report.inconsistentItems, "Artikel passen nicht zu Kopfzeile oder Positionsmarke und werden abgelehnt."],
-    [dup.length, `Layout-Codes kommen mehrfach vor: ${dup.map((entry) => `${entry.layoutCode} (${entry.count}×)`).join(", ")}.`],
-    [report.priceListIssues.length, "Zeilen der Preisliste wurden ignoriert."]
-  ] as const).filter(([count]) => count > 0).map(([count, text]) => `${count} ${text}`);
+    [report.unparsedItemLines, "Artikelzeile konnte nicht gelesen werden und fehlt im Abgleich.", "Artikelzeilen konnten nicht gelesen werden und fehlen im Abgleich."],
+    [report.itemsOutsideHeader, "Artikel steht vor der ersten Kopfzeile und wird abgelehnt.", "Artikel stehen vor der ersten Kopfzeile und werden abgelehnt."],
+    [report.inconsistentItems, "Artikel passt nicht zu Kopfzeile oder Positionsmarke und wird abgelehnt.", "Artikel passen nicht zu Kopfzeile oder Positionsmarke und werden abgelehnt."],
+    [dup.length, `Layout-Code kommt mehrfach vor: ${dup.map((entry) => `${entry.layoutCode} (${entry.count}×)`).join(", ")}.`, `Layout-Codes kommen mehrfach vor: ${dup.map((entry) => `${entry.layoutCode} (${entry.count}×)`).join(", ")}.`],
+    [report.priceListIssues.length, "Zeile der Preisliste wurde ignoriert.", "Zeilen der Preisliste wurden ignoriert."]
+  ] as const).filter(([count]) => count > 0).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
 }
 
 /** Ob das Entfernen fehlender Produkte gesperrt ist (Server und Bericht stimmen überein). */

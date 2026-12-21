@@ -125,7 +125,7 @@ export function reasonText(code: string | null | undefined): string {
 }
 
 export function summariseResult(result: Pick<InventoryResult, "total" | "newCount" | "unchangedCount" | "rejectedCount" | "applied" | "dryRun">): string {
-  const counts = `${result.total} Zeilen: ${result.newCount} neu, ${result.unchangedCount} unverändert, ${result.rejectedCount} abgelehnt.`;
+  const counts = `${result.total} ${result.total === 1 ? "Zeile" : "Zeilen"}: ${result.newCount} neu, ${result.unchangedCount} unverändert, ${result.rejectedCount} abgelehnt.`;
   if (result.rejectedCount > 0) return `${counts} Es wird nichts angelegt, solange Zeilen abgelehnt sind.`;
   return result.applied ? `${counts} Angelegt.` : counts;
 }

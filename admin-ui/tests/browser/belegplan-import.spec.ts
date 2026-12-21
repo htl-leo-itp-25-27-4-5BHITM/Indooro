@@ -66,7 +66,7 @@ test("upload shows the report with ignored lines and warnings, then continues to
   }
   await expect(page.getByRole("cell", { name: "310" }).first()).toBeVisible();
   const warnings = page.getByRole("list", { name: "Warnungen" });
-  await expect(warnings.getByText(/1 Artikelzeilen konnten nicht gelesen werden/)).toBeVisible();
+  await expect(warnings.getByText(/1 Artikelzeile konnte nicht gelesen werden/)).toBeVisible();
   await expect(warnings.getByText(/310\/2\/1\/2 \(2×\)/)).toBeVisible();
   await page.getByText(/Ignorierte Zeilen \(1\)/).click();
   await expect(page.getByRole("cell", { name: "B2-P1 3 Testprodukt 3" })).toBeVisible();

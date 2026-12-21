@@ -28,7 +28,7 @@ test("a clean report has no warnings, a damaged one names every problem", () => 
   const warnings = reportWarnings(report({ unparsedItemLines: 1, itemsOutsideHeader: 2, inconsistentItems: 3,
     duplicateLayoutCodes: [{ layoutCode: "310/2/1/2", count: 2 }], priceListIssues: [{ line: 2, text: "17;abc" }] }));
   assert.equal(warnings.length, 5);
-  assert.match(warnings[0], /1 Artikelzeilen konnten nicht gelesen werden/);
+  assert.match(warnings[0], /1 Artikelzeile konnte nicht gelesen werden/);
   assert.match(warnings[3], /310\/2\/1\/2 \(2×\)/);
 });
 
