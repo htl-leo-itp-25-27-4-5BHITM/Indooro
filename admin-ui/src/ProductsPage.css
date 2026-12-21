@@ -15,7 +15,7 @@
 .products-page td.cell-name { min-width: 8.5rem; }
 .products-page td.cell-name :is(strong, small) { overflow-wrap: anywhere; }
 /* Both import panels. The page rules for label and input would turn a checkbox line into a full-width block. */
-.catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; margin-top: 0; }
+.catalog-import .inline-action { flex-wrap: wrap; align-items: stretch; }
 .catalog-import .inline-action label { min-width: 0; flex: 1 1 auto; }
 /* Room for "Schließen" beside the heading, which wraps on phones. */
 .catalog-import .panel-header { padding-right: 7.5rem; }
