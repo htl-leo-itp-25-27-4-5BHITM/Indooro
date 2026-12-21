@@ -6,3 +6,11 @@
 .legacy-editor-route-actions button{border:1px solid var(--ind-color-admin-history-control-border);border-radius:var(--ind-radius-8px);background:var(--ind-color-admin-editor-surface);color:var(--ind-color-admin-history-link);padding:var(--ind-space-7px) var(--ind-space-11px);font:inherit;font-weight:700;cursor:pointer}
 .legacy-editor-route-actions button:hover{background:var(--ind-color-admin-history-button-hover)}
 @media(min-width:1051px) and (min-height:560px){.legacy-editor-route.editor-viewport{display:flex}.legacy-editor-route-intro{padding:var(--ind-space-8px) var(--ind-space-16px)}.legacy-editor-route-intro h2{font-size:var(--ind-font-size-18px);margin:0}.legacy-editor-route-intro p{font-size:var(--ind-font-size-13px)}.legacy-editor-route-kicker{display:none}}
+
+/* Two headers sit on top of each other here: both stay compact at every width. */
+.legacy-editor-route-intro{padding:var(--ind-space-8px) var(--ind-space-16px);border-radius:var(--ind-radius-18px)}
+.legacy-editor-route-intro h2{font-size:var(--ind-font-size-18px);margin:0}
+.legacy-editor-route-intro p{font-size:var(--ind-font-size-13px)}
+.legacy-editor-route-intro .legacy-editor-route-kicker,.legacy-editor-route .le-kicker{display:none}
+.legacy-editor-route .le-header{padding-block:var(--ind-space-8px)}
+.legacy-editor-route .le-heading h1{font-size:var(--ind-font-size-18px);letter-spacing:0}
