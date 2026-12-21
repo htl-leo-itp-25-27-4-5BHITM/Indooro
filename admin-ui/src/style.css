@@ -310,7 +310,7 @@ dd, .le-hint { text-wrap: pretty; }
 .data-table td.cell-name strong { overflow-wrap: break-word; }
 @container (max-width: 1000px) { .data-table .col-wide { display: none; } }
 @container (max-width: 820px) { .data-table .col-low { display: none; } }
-@container (max-width: 620px) { .data-table .col-mid, .data-table .col-id { display: none; } }
+@container (max-width: 700px) { .data-table .col-mid, .data-table .col-id { display: none; } }
 .long-id, .detail-facts dd, .detail-list li > span { min-width: 0; overflow-wrap: anywhere; }
 .danger-button { color: var(--danger-text); border-color: var(--danger-border); }
 .masthead .account { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
