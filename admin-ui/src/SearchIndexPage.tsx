@@ -105,7 +105,7 @@ export function SearchIndexPage({ api, user }: { api: ApiClient; user: CurrentUs
     <PageHeader title="Suchindex" meta={overview ? `${formatNumber(overview.versions.length)} ${overview.versions.length === 1 ? "Version" : "Versionen"}` : undefined}
       actions={<button type="button" disabled={disabled} onClick={refresh}>Aktualisieren</button>} />
 
-    {error && <ErrorState action={error.kind === "unauthorized" ? <a className="button" href="/admin/">Erneut anmelden</a> : undefined} title={error.kind === "conflict" ? "Umschaltung abgelehnt" : overview ? "Aktion nicht möglich" : "Suchindex nicht geladen"} message={error.message} onRetry={refresh} />}
+    {error && <ErrorState action={error.kind === "unauthorized" ? <a className="button" href="/admin/">Erneut anmelden</a> : undefined} title={error.title ?? (overview ? "Aktion nicht möglich" : "Suchindex nicht geladen")} message={error.message} onRetry={refresh} />}
     {notice && <p className="notice" role="status">{notice}</p>}
     {busy === "load" && !overview && <LoadingState>Suchindex wird geladen …</LoadingState>}
     {busy === "reindex" && <p className="notice" role="status">Die neue Version wird aufgebaut. Bitte warten und die Seite offen lassen …</p>}

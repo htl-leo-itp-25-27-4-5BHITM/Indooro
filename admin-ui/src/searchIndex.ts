@@ -61,7 +61,7 @@ export function reindexSummary(result: ReindexResult): string {
   return `Quelle ${result.source}: ${formatCount(result.sourceCount)} Dokumente, Ziel ${result.target}: ${formatCount(result.targetCount)} Dokumente.`;
 }
 
-export type IndexErrorView = { kind: "forbidden" | "unauthorized" | "conflict" | "failed"; message: string };
+export type IndexErrorView = { kind: "forbidden" | "unauthorized" | "conflict" | "failed"; message: string; title?: string };
 
 /** Maps request failures to a German text. A 409 keeps the server text, which names both counts. */
 export function describeIndexError(error: unknown, action: "load" | "reindex" | "activate"): IndexErrorView {
@@ -72,7 +72,7 @@ export function describeIndexError(error: unknown, action: "load" | "reindex" | 
     return { kind: "unauthorized", message: describeError(error) };
   }
   if (error instanceof ApiClientError && error.kind === "conflict") {
-    return { kind: "conflict", message: error.message };
+    return { kind: "conflict", message: error.message, title: action === "reindex" ? "Aufbau abgelehnt" : "Umschaltung abgelehnt" };
   }
   const base = action === "load" ? "Der Suchindex konnte nicht geladen werden."
     : action === "reindex" ? "Die neue Version konnte nicht aufgebaut werden. Ein halb gefüllter Zielindex kann bestehen bleiben, der Alias ist unverändert."

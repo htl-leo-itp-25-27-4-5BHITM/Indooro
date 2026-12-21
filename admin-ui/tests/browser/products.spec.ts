@@ -379,6 +379,8 @@ test("product CSV import shows row errors and keeps the comparison blocked", asy
   await expect(page.getByRole("button", { name: "Mit Store abgleichen" })).toBeDisabled();
   await expect(page.getByText("Beheben Sie vor dem Abgleich alle Fehler in der Datei.")).toBeVisible();
   expect(sessionCalls).toHaveLength(0);
+  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99"].join("\n"));
+  await expect(page.getByText("1 Zeile · 1 gültig · 0 ungültig")).toBeVisible();
 });
 
 test("CSV-Import opens the panel and the file chooser in one click, Schließen closes it and keeps the staged file", async ({ page }) => {
@@ -398,7 +400,7 @@ test("CSV-Import opens the panel and the file chooser in one click, Schließen c
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(input).toBeVisible();
   await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99"].join("\n"));
-  await expect(page.getByText("1 Zeilen · 1 gültig · 0 ungültig")).toBeVisible();
+  await expect(page.getByText("1 Zeile · 1 gültig · 0 ungültig")).toBeVisible();
   // Schließen closes the panel, moves focus back to the button and keeps the staged comparison for the next open.
   await page.getByRole("button", { name: "Schließen", exact: true }).click();
   await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -407,5 +409,5 @@ test("CSV-Import opens the panel and the file chooser in one click, Schließen c
   const reopened = page.waitForEvent("filechooser");
   await button.click();
   await reopened;
-  await expect(page.getByText("1 Zeilen · 1 gültig · 0 ungültig")).toBeVisible();
+  await expect(page.getByText("1 Zeile · 1 gültig · 0 ungültig")).toBeVisible();
 });

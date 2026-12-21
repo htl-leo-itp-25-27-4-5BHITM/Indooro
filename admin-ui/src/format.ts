@@ -14,6 +14,9 @@ export function formatNumber(value: number, digits: number | { min: number; max:
   return (numberFormats[`${min}-${max}`] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max })).format(value);
 }
 
+/** "1 Zeile", "2 Zeilen". */
+export const countNoun = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`;
+
 /** A value that is already a percentage (63.3 gives "63,3 %"). Trailing zeros are dropped. */
 export function formatPercent(percent: number, maxDigits = 1): string {
   return `${formatNumber(percent, { min: 0, max: maxDigits })}${NBSP}%`;

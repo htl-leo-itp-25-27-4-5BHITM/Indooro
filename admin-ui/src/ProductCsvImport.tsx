@@ -1,4 +1,4 @@
-import { formatNumber, LoadingState } from "./PageState";
+import { countNoun, formatNumber, LoadingState } from "./PageState";
 import { useRef, useState, type ChangeEvent } from "react";
 import type { ApiClient } from "./api/client";
 import { loadStoreLayout, newImportKey, reviewCsvImport, type CsvImportReview } from "./catalogCsvImport";
@@ -96,12 +96,12 @@ export function ProductCsvImport({ api, store, onImported, onBusyChange }: {
 
     {review && <div className="catalog-review" aria-live="polite">
       <h4>Prüfung</h4>
-      <p role="status">{formatNumber(review.counts.rows)} Zeilen · {formatNumber(review.counts.valid)} gültig · {formatNumber(review.counts.invalid)} ungültig</p>
+      <p role="status">{countNoun(review.counts.rows, "Zeile", "Zeilen")} · {formatNumber(review.counts.valid)} gültig · {formatNumber(review.counts.invalid)} ungültig</p>
       {review.errors.length > 0 && <DataTable label="Fehler-Tabelle"><thead><tr><th>Zeile</th><th>Feld</th><th>Meldung</th></tr></thead><tbody>
         {review.errors.map((error, index) => <tr key={`${error.line ?? "file"}-${index}`}><td>{error.line ?? "Datei"}</td><td>{error.field ?? "—"}</td><td>{error.message}</td></tr>)}
       </tbody></DataTable>}
       {review.blocking.length === 0 && review.errors.length > 0 && <p role="status" className="notice">
-        {formatNumber(review.errors.length)} Zeilen verweisen auf ein Regal oder eine Bezeichnung, die im Layout nicht passt. Der Abgleich zeigt sie unter „Abgelehnt“. Sie werden nicht geschrieben.
+        {review.errors.length === 1 ? "1 Zeile verweist auf ein Regal oder eine Bezeichnung, die im Layout nicht passt. Der Abgleich zeigt sie unter „Abgelehnt“. Sie wird nicht geschrieben." : `${formatNumber(review.errors.length)} Zeilen verweisen auf ein Regal oder eine Bezeichnung, die im Layout nicht passt. Der Abgleich zeigt sie unter „Abgelehnt“. Sie werden nicht geschrieben.`}
       </p>}
       <div className="toolbar">
         <button type="button" className="primary" disabled={!canMatch} onClick={() => void matchWithStore()}>{matching ? "Abgleich läuft …" : "Mit Store abgleichen"}</button>
