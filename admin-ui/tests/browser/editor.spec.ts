@@ -111,8 +111,9 @@ test("store templates require confirmation, clear elements and remain undoable u
   await mockEditor(page, "DRAFT", saved);
   await page.goto("/admin/next/editor/?storeId=store-1");
   const template = page.getByRole("button", { name: "Kleiner Laden 15 × 20 m" });
-  answerConfirms(page, "dismiss", { times: 1 });
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await template.click();
+  await declined.settled;
   await expect(page.locator(".le-layers button")).toHaveCount(layout.elements.length);
   await expect(page.locator(".le-canvas-toolbar")).toContainText("40 × 60");
 
@@ -138,8 +139,9 @@ test("editor repairs old string IDs before publication and saves numeric IDs for
   await page.locator(".le-file-input").setInputFiles({ name: "old-candidate.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported)) });
   await expect(page.locator(".le-validation")).toContainText("numerische Element-ID");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
-  answerConfirms(page, "dismiss", { times: 1 });
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "iOS-IDs reparieren" }).click();
+  await declined.settled;
   await expect(page.locator(".le-validation")).toContainText("numerische Element-ID");
   answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "iOS-IDs reparieren" }).click();

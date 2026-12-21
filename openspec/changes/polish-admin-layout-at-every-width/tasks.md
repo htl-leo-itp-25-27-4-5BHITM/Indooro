@@ -4,7 +4,7 @@
 - [x] 1.3 Every route passes the check
 
 ## 2. Stores pages
-- [ ] 2.1 Dashboard, stores, create, detail, readiness, offers, QR codes, regions reviewed by eye and corrected
+- [x] 2.1 Dashboard, stores, create, detail, readiness, offers, QR codes, regions reviewed by eye and corrected
 
 ## 3. Catalogue pages
 - [ ] 3.1 Beacons, products, categories, recipes, search index reviewed by eye and corrected

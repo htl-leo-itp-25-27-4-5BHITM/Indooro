@@ -18,3 +18,5 @@
 .readiness-page .readiness-findings strong, .readiness-page .readiness-findings .finding-message { display: block; }
 .readiness-page .readiness-findings .finding-message { color: var(--text); overflow-wrap: anywhere; }
 .readiness-page .readiness-findings small code { font-size: 1em; }
+/* In one column the verdict comes before the findings, not after them. */
+@media (max-width: 1100px) { .readiness-page .page-split-side:has(.readiness-summary) { order: -1; } }

@@ -6,13 +6,15 @@
 .store-detail-page .detail-list li:first-child { border-top: 0; }
 .store-detail-page .setup-done > summary { cursor: pointer; padding: var(--ind-space-0-3rem) 0; color: var(--link); font-weight: 650; }
 .store-detail-page .setup-done[open] > summary { margin-bottom: var(--ind-space-0-3rem); }
-.store-detail-page .inline-action { margin-top: 0; }
 .store-detail-page .inline-action select { min-height: 36px; }
-.store-detail-page .inline-action { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
-.store-detail-page .inline-action label { min-width: 0; flex: 1 1 14rem; }
+.store-detail-page .inline-action { flex: 1 1 100%; flex-wrap: nowrap; max-width: 100%; margin-top: 0; }
+.store-detail-page .inline-action label { min-width: 0; flex: 0 1 32rem; }
 .store-detail-page .inline-action button { flex: none; }
 .store-detail-page .data-table td { padding-block: var(--ind-space-0-3rem); vertical-align: middle; }
-.store-detail-page .data-table td.long-id { font-family: var(--ind-font-family-mono); font-size: var(--ind-font-size-0-82rem); overflow-wrap: anywhere; }
+.store-detail-page .data-table .identity-cell { width: 17rem; }
+.store-detail-page .data-table td.long-id { font-family: var(--ind-font-family-mono); font-size: var(--ind-font-size-0-78rem); overflow-wrap: anywhere; }
+/* Breaks before major and minor first, inside the UUID only when the UUID alone does not fit. */
+.store-detail-page .identity-part { display: inline-block; max-width: 100%; }
 .store-detail-page .detail-form { grid-template-columns: minmax(0, 1fr); gap: var(--ind-space-0-6rem); }
 .store-detail-page .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ind-space-0-5rem) var(--ind-space-0-75rem); }
 .store-detail-page .detail-facts .facts-wide { grid-column: 1 / -1; }
@@ -22,3 +24,16 @@
 .store-detail-page .release-warning strong { display: block; }
 .store-detail-page .button.warning { border-color: var(--warning-border); color: var(--warning-text); }
 .store-detail-page .page-section > .button { justify-self: start; }
+/* One column of equally wide step actions. */
+@media (min-width: 531px) { .store-detail-page .setup-steps li > :is(.button, small) { flex: 0 0 18rem; justify-content: center; text-align: center; } }
+@media (max-width: 530px) {
+  .store-detail-page .inline-action label { flex: none; }
+  .store-detail-page .detail-list li { gap: var(--ind-space-0-3rem); }
+}
+/* The side column is too narrow for a version and its link side by side. */
+@media (min-width: 1101px) {
+  .store-detail-page .page-split-side .detail-list li { flex-direction: column; align-items: flex-start; gap: var(--ind-space-0-2rem); }
+  .store-detail-page .page-split-side .detail-list li > span { flex: none; }
+}
+/* The pill may wrap: a space after the name separates it, a margin would indent the new line. */
+.store-detail-page .detail-list li .status-pill { margin: 0; }

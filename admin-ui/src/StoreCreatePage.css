@@ -1,0 +1,2 @@
+/* A form of short fields stays readable on wide windows. */
+.store-create-page :is(.help-text, .detail-form) { max-width: 48rem; }

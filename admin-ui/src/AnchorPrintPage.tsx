@@ -58,14 +58,18 @@ export function AnchorPrintPage({ api }: { api: ApiClient }) {
   }, [api, storeId, revision]);
 
   if (!storeId) return <section className="notice" role="alert"><h1>Store auswählen</h1><a href="/admin/next/stores/">Zur Store-Liste</a></section>;
-  if (error) return <ErrorState headingLevel={1} title={error.forbidden ? "Zugriff verweigert" : "QR-Codes konnten nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />;
-  if (!store || !layout) return <><h1 className="visually-hidden">QR-Codes drucken</h1><LoadingState>QR-Anker werden geladen …</LoadingState></>;
+  const backLink = <a className="button" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`}>Zurück zum Store</a>;
+  if (error || !store || !layout) return <div className="page">
+    <PageHeader title="QR-Codes drucken" actions={backLink} />
+    {error ? <ErrorState title={error.forbidden ? "Zugriff verweigert" : "QR-Codes konnten nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />
+      : <LoadingState>QR-Anker werden geladen …</LoadingState>}
+  </div>;
 
   const anchors = printableAnchors(layout, window.location.host, store.storeCode);
   const sheets = chunk(anchors, ANCHORS_PER_PAGE);
   return <div className="anchor-print-page">
     <div className="anchor-print-toolbar"><PageHeader title="QR-Codes drucken" meta={`${store.storeCode} · ${store.name}`} actions={<>
-        <a className="button" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(store.id)}`}>Zum Store</a>
+        {backLink}
         {anchors.length > 0 && <button className="primary" type="button" onClick={() => window.print()}>Drucken</button>}
       </>} /></div>
     {anchors.length === 0 ? <EmptyState announce action={<a className="button primary" href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Im Editor anlegen</a>}>Das aktive Layout hat noch keine QR-Anker. Legen Sie im Editor mit dem Werkzeug „QR-Anker“ welche an.</EmptyState> : <>

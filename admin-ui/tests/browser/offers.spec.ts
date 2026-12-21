@@ -111,8 +111,9 @@ test("withdraw needs confirmation: declining sends nothing, accepting withdraws"
     await page.getByRole("button", { name: "Zurückziehen" }).click();
   };
 
-  answerConfirms(page, "dismiss", { times: 1 });
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await withdraw();
+  await declined.settled;
   expect(calls.withdrawn).toEqual([]);
 
   const accepted = answerConfirms(page, "accept", { times: 1 });

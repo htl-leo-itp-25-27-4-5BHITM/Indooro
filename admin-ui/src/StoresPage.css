@@ -1,1 +1,3 @@
 /* Page rules of StoresPage. Scope every selector under the page's root class; shared rules live in style.css. */
+/* A store code is the second line of a card; cut off with "…" it cannot be told apart from its neighbour. */
+.stores-page .data-table tbody .cell-code { white-space: normal; }

@@ -77,7 +77,7 @@ export function Dashboard({ api, user }: { api: ApiClient; user: CurrentUser }) 
           </ul>}
         </section>
         {user.role === "admin" && <section className="page-section activity" aria-labelledby="activity-title"><div className="page-section-heading"><h2 id="activity-title">Letzte Aktivitäten</h2><a href="/admin/next/server-logs/">Diagnose öffnen</a></div>
-          {data.activity.length === 0 ? <EmptyState>Keine Aktivitäten vorhanden.</EmptyState> : <ul>{data.activity.map((entry) => <li key={entry.id}><span>{entry.summary || entry.action}</span><time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time></li>)}</ul>}
+          {data.activity.length === 0 ? <EmptyState action={<a className="button" href="/admin/next/stores/">Stores öffnen</a>}>Keine Aktivitäten vorhanden.</EmptyState> : <ul>{data.activity.map((entry) => <li key={entry.id}><span>{entry.summary || entry.action}</span><time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time></li>)}</ul>}
         </section>}
       </div>
       <div className="page-split-side">
