@@ -72,7 +72,7 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
   .workspace { display: block; }
   .sidebar { display: none; border-right: 0; border-bottom: 1px solid var(--border); padding: var(--ind-space-0-75rem); }
   .sidebar.open { display: flex; }
-  .sidebar-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .sidebar-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .sidebar-title { grid-column: 1 / -1; margin: var(--ind-space-0-25rem); }
   .sidebar a { min-height: 42px; }
   .content { width: 100%; padding: var(--ind-space-1rem); }
