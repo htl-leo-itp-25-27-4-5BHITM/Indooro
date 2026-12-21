@@ -2,7 +2,7 @@ import { describeError, ErrorState, formatNumber, LoadingState } from "./PageSta
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
 import type { CurrentUser } from "./routes";
@@ -85,6 +85,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   const [saving, setSaving] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [reload, setReload] = useState(0);
+  const sidePanel = useRef<HTMLDivElement>(null);
   const canRead = canReadRegions(user.role);
   const canManage = canManageRegions(user.role);
 
@@ -128,6 +129,13 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
       .finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
     return () => controller.abort();
   }, [api, canRead, selectedId, reload]);
+
+  // Below the two-column width the panel sits under the whole list, so opening it must bring it into view.
+  useEffect(() => {
+    if (!selectedId && !editing) return;
+    sidePanel.current?.focus({ preventScroll: true });
+    sidePanel.current?.scrollIntoView({ block: "nearest" });
+  }, [selectedId, editing, detail]);
 
   const visibleRegions = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -238,7 +246,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
         </DataTable>}
       </div>
 
-      <div className="page-split-side">
+      <div className="page-split-side" tabIndex={-1} ref={sidePanel}>
         {editing && canManage && <section className="page-section" aria-labelledby="region-form-title">
           <div className="page-section-heading"><h2 id="region-form-title">{detail ? "Region bearbeiten" : "Region anlegen"}</h2></div>
           {formError && <p role="alert" className="notice error">{formError}</p>}
