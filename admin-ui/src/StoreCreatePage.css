@@ -9,3 +9,5 @@
   .store-create-page .detail-form > .field-city { grid-column: span 3; }
   .store-create-page .detail-form > .field-country { grid-column: span 2; }
 }
+/* A field error reads as an error, not as a hint. */
+.store-create-page .detail-form [aria-invalid="true"] + small { color: var(--danger-text); }

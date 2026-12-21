@@ -39,3 +39,5 @@
   .store-detail-page .page-split-side .detail-list li { flex-direction: column; align-items: flex-start; gap: var(--ind-space-0-2rem); }
   .store-detail-page .page-split-side .detail-list li > span { flex: none; }
 }
+/* A field error reads as an error, not as a hint. */
+.store-detail-page .detail-form [aria-invalid="true"] + small { color: var(--danger-text); }
