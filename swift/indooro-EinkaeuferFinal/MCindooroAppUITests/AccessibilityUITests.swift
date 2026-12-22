@@ -71,9 +71,9 @@ final class AccessibilityUITests: XCTestCase {
         UITestSupport.openStoreLayout(in: app)
 
         UITestSupport.openTab("Einkauf", in: app)
-        let startTour = app.buttons["Tour starten"]
+        let startTour = app.buttons["Einkauf starten"]
         // Slow-runner stalls ended this wait before (run 47659425868): wait with the readiness waiter and keep a trace.
-        guard UITestSupport.requireExists(startTour, label: "xxl-tour-starten", failure: "„Tour starten“ fehlt", in: app) else { return }
+        guard UITestSupport.requireExists(startTour, label: "xxl-tour-starten", failure: "„Einkauf starten“ fehlt", in: app) else { return }
         startTour.tap()
 
         UITestSupport.openStoreIfOverviewShown(in: app)

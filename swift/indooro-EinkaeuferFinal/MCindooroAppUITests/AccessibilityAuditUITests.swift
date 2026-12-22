@@ -4,9 +4,8 @@ import XCTest
 /// Only reproduced, element-specific false positives may be excluded below.
 @available(iOS 17.0, *)
 final class AccessibilityAuditUITests: XCTestCase {
-    /// Header card of the shopping list tab in the deterministic UI-test fixture.
-    static let shoppingHeaderLabels = ["Meine Einkaufsliste", "1 offen, 0 erledigt",
-                                       "Prüfe kurz deine Artikel und starte dann deine Einkaufstour."]
+    /// Page header of the shopping list tab in the deterministic UI-test fixture.
+    static let shoppingHeaderLabels = ["Meine Einkaufsliste", "1 Artikel offen, 1 Stopp im Markt"]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -41,8 +40,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 UITestSupport.replaceText(in: field, with: "Butter")
                 UITestSupport.dismissKeyboardIfShown(in: app)
                 XCTAssertTrue(app.staticTexts["Butter 250g"].waitForExistence(timeout: UITestSupport.timeout))
-                for label in ["Schon geplant", "Noch keine Produkte",
-                              "Suche oben oder tippe auf eine Kategorie.", "Kategorien"] {
+                for label in ["Butter 250g"] {
                     captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                                category: category, baselineHeights: &baselineHeights,
                                                compareGrowth: category.contains("Accessibility"),
@@ -54,7 +52,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 let emptyTitle = app.staticTexts["Keine Treffer für „Milsch“"].firstMatch
                 revealForEvidence(emptyTitle, in: app, towardTop: true)
                 XCTAssertTrue(emptyTitle.waitForExistence(timeout: UITestSupport.timeout))
-                for label in ["Passt gut dazu", "Milch", "Brot", "Bananen", "Kaffee", "Kategorien"] {
+                for label in ["Probiere einen anderen Suchbegriff."] {
                     captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                                category: category, baselineHeights: &baselineHeights,
                                                compareGrowth: category.contains("Accessibility"),
@@ -70,7 +68,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkauf", in: app)
-        XCTAssertTrue(app.buttons["Tour starten"].waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.buttons["Einkauf starten"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
 
@@ -102,15 +100,14 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openStoreLayout(in: app)
         UITestSupport.openTab("Einkauf", in: app)
-        let start = app.buttons["Tour starten"]
+        let start = app.buttons["Einkauf starten"]
         XCTAssertTrue(start.waitForExistence(timeout: UITestSupport.timeout))
         start.tap()
         UITestSupport.openStoreIfOverviewShown(in: app)
         XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
         // Audit the active tour's list and next-stop controls after the route has been created.
         UITestSupport.openTab("Einkauf", in: app)
-        XCTAssertTrue(app.buttons["Tour fortsetzen"].waitForExistence(timeout: UITestSupport.timeout))
-        XCTAssertTrue(app.staticTexts["Nächster Stopp"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.buttons["Einkauf fortsetzen"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
 
@@ -119,7 +116,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkauf", in: app)
-        let actions = app.buttons["Listenaktionen"]
+        let actions = app.buttons["Mehr"]
         XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
         actions.tap()
         let share = app.buttons["Artikel teilen"]
@@ -199,7 +196,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkauf", in: app)
-        XCTAssertTrue(app.buttons["Tour starten"].waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.buttons["Einkauf starten"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
 
@@ -228,7 +225,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkauf", in: app)
-        let actions = app.buttons["Listenaktionen"]
+        let actions = app.buttons["Mehr"]
         XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
         actions.tap()
         let rename = app.buttons["Umbenennen"]
@@ -308,17 +305,17 @@ final class AccessibilityAuditUITests: XCTestCase {
                                            category: category, baselineHeights: &baselineHeights,
                                            compareGrowth: isMaximumSize, towardTop: true)
             }
-            captureDynamicTypeEvidence(app.buttons["Tour starten"].firstMatch, in: app,
+            captureDynamicTypeEvidence(app.buttons["Einkauf starten"].firstMatch, in: app,
                                        category: category, baselineHeights: &baselineHeights,
                                        compareGrowth: isMaximumSize, towardTop: true)
-            for label in ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
+            for label in ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"] {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                            category: category, baselineHeights: &baselineHeights,
                                            compareGrowth: isMaximumSize)
             }
             UITestSupport.openStoreLayout(in: app)
             UITestSupport.openTab("Einkauf", in: app)
-            let start = app.buttons["Tour starten"]
+            let start = app.buttons["Einkauf starten"]
             revealForEvidence(start, in: app, towardTop: true)
             XCTAssertTrue(start.isHittable)
             start.tap()
@@ -326,33 +323,18 @@ final class AccessibilityAuditUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
             UITestSupport.openTab("Einkauf", in: app)
             revealForEvidence(app.staticTexts["Meine Einkaufsliste"].firstMatch, in: app, towardTop: true)
-            for label in ["Meine Einkaufsliste", "1 offen, 0 erledigt",
-                          "Die Tour ist aktiv. Hake ab, was du erledigt hast, oder setze die Route fort."] {
+            for label in Self.shoppingHeaderLabels {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
                                            baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
                                            evidenceKey: "Active tour header - \(label)")
             }
-            for label in ["Tour fortsetzen", "Beenden"] {
-                captureDynamicTypeEvidence(app.buttons[label], in: app, category: category,
-                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
-                                           evidenceKey: "Active tour header - \(label)")
-            }
-            captureDynamicTypeEvidence(app.staticTexts["Nächster Stopp"].firstMatch, in: app, category: category,
+            captureDynamicTypeEvidence(app.buttons["Einkauf fortsetzen"], in: app, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
-                                       evidenceKey: "Active tour - Nächster Stopp")
-            for identifier in ["nextStopTitle", "nextStopItems", "nextStopRemaining"] {
-                captureDynamicTypeEvidence(app.staticTexts[identifier], in: app, category: category,
-                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
-                                           evidenceKey: "Active tour - \(identifier)")
-            }
-            for label in ["Auf deiner Liste", "Bio-Vollmilch 1L",
-                          "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
-                let element = app.staticTexts.matching(NSPredicate(
-                    format: "label == %@ AND identifier != %@ AND identifier != %@",
-                    label, "nextStopTitle", "nextStopItems")).firstMatch
-                captureDynamicTypeEvidence(element, in: app, category: category,
-                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
-                                           evidenceKey: "Active tour - \(label)")
+                                       evidenceKey: "Active tour header - Einkauf fortsetzen")
+            for label in ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"] {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
+                                           category: category, baselineHeights: &baselineHeights,
+                                           compareGrowth: isMaximumSize, evidenceKey: "Active tour - \(label)")
             }
             app.terminate()
             captureNewStateEvidence(category: category, baselineHeights: &baselineHeights,
@@ -374,8 +356,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         captureDynamicTypeEvidence(field, in: empty, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    towardTop: true, evidenceKey: "Empty search field - Milsch")
-        for label in ["Keine Treffer für „Milsch“", "Probiere einen anderen Suchbegriff.",
-                      "Noch keine Produkte", "Suche oben oder tippe auf eine Kategorie."] {
+        for label in ["Keine Treffer für „Milsch“", "Probiere einen anderen Suchbegriff."] {
             captureDynamicTypeEvidence(empty.staticTexts[label].firstMatch, in: empty, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: compareGrowth)
         }
@@ -388,7 +369,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(empty.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkauf", in: empty)
-        let actions = empty.buttons["Listenaktionen"]
+        let actions = empty.buttons["Mehr"]
         revealForEvidence(actions, in: empty, towardTop: true)
         actions.tap()
         empty.buttons["Artikel teilen"].tap()
@@ -466,7 +447,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.openTab("Einkauf", in: app)
         for (labels, towardTop) in [
             (Self.shoppingHeaderLabels, true),
-            (["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"], false)
+            (["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"], false)
         ] {
             // Later lazy rows may be absent from the tree; reveal them by moving
             // forward through the list rather than back toward its header.
@@ -476,7 +457,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                                            towardTop: towardTop, evidenceKey: "Dark shopping - \(label)")
             }
         }
-        captureDynamicTypeEvidence(app.buttons["Tour starten"], in: app, category: category,
+        captureDynamicTypeEvidence(app.buttons["Einkauf starten"], in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    towardTop: true, evidenceKey: "Dark shopping - Tour starten")
         UITestSupport.openStoreLayout(in: app)
@@ -620,7 +601,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             }
             if self.name.contains("testDarkShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element, element.elementType == .staticText,
-               ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"].contains(element.label) {
+               ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"].contains(element.label) {
                 // Run 46256438868: dark crops 5173F730, BC254695, D3F7772F, A010CD99
                 // show complete text and 52→155, 20→125, 18→175, 18→59 pt growth.
                 // testZDynamicTypeClippingEvidence keeps the exact dark states and assertions.
@@ -740,7 +721,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                let element = issue.element,
                (element.elementType == .staticText && ["Meine Einkaufsliste", "1 offen, 0 erledigt",
                 "Die Tour ist aktiv. Hake ab, was du erledigt hast, oder setze die Route fort."].contains(element.label))
-                || (element.elementType == .button && ["Tour fortsetzen", "Beenden"].contains(element.label)) {
+                || (element.elementType == .button && ["Einkauf fortsetzen", "Beenden"].contains(element.label)) {
                 // Run 46210516621 maximum-size PNGs 50B9CA79, AFB6F5AF, 14806BD1,
                 // 4E712CD2 and AADB2A55 show every glyph, including wrapped button titles.
                 // Heights grow 24→196, 18→117, 38→291 and 34→201 pt for each button.
@@ -864,7 +845,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element,
                (element.elementType == .staticText && Self.shoppingHeaderLabels.contains(element.label))
-                || (element.elementType == .button && element.label == "Tour starten") {
+                || (element.elementType == .button && element.label == "Einkauf starten") {
                 // Run 46190900690 flagged the list header card, which earlier runs did not.
                 // All four use semantic fonts (title3, subheadline, bordered button) without
                 // fixed sizes; testZDynamicTypeClippingEvidence asserts each grows by more
@@ -873,7 +854,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             }
             if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element, element.elementType == .staticText,
-               ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"].contains(element.label) {
+               ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"].contains(element.label) {
                 // Run 46182135974: maximum-size PNGs EA54693F, 0D1C9385, 67D57BDA,
                 // D52E6A1D show complete text; heights grow 52→155, 20→125, 18→175,
                 // 18→59 pt. Screen 7E662B02 confirms the stacked row and price fit.
