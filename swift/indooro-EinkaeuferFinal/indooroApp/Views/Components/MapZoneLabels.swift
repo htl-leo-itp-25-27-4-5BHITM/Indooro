@@ -1,9 +1,9 @@
-import CoreGraphics
 import IndooroModels
 import SwiftUI
+import UIKit
 
 /// Pure label layout for the store map: one label per zone, collision-free for a given zoom.
-/// No SwiftUI, so it is unit-testable. All zone geometry is in metres, label geometry in screen points.
+/// No view code, so it is unit-testable. All zone geometry is in metres, label geometry in screen points.
 enum MapZoneLabelLayout {
     struct Zone: Equatable {
         let title: String
@@ -16,14 +16,30 @@ enum MapZoneLabelLayout {
         let area: Double
         /// Non-shelf elements (entrance, checkout) win collisions against shelf zones.
         let isLandmark: Bool
+        /// Block the label belongs to, in metres: the whole zone, or the member at the anchor if the zone
+        /// is not a filled rectangle.
+        let host: CGRect
+        let category: String?
+    }
+
+    /// Where a zone title is drawn (on-screen points, origin = floor origin * zoom).
+    struct Placement: Equatable {
+        let zone: Zone
+        /// Title, possibly broken into two lines.
+        let text: String
+        let rect: CGRect
+        let isInside: Bool
     }
 
     /// Maximum distance in metres between two rectangles that still count as one zone.
     static let joinDistance: Double = 0.6
     static let labelGap: CGFloat = 4
-    static let maxLabelWidth: CGFloat = 110
-    static let labelPaddingX: CGFloat = 6
-    static let labelPaddingY: CGFloat = 3
+    static let labelPaddingX: CGFloat = 4
+    static let labelPaddingY: CGFloat = 1
+    /// Smallest on-screen size of a map label.
+    static let minimumFontSize: CGFloat = 13
+    /// Distance between a block and a label placed beside it.
+    static let besideGap: CGFloat = 2
 
     /// Titles that are too generic once the number is dropped ("Gang 1" -> "Gang").
     private static let genericWords: Set<String> = ["gang", "regal", "reihe", "zone", "bereich"]
@@ -49,8 +65,14 @@ enum MapZoneLabelLayout {
 
     // MARK: Zones
 
+    /// Axis-aligned bounds of an element as drawn (rotation around its centre), in metres.
     static func rect(of element: LayoutElement) -> CGRect {
-        CGRect(x: element.x, y: element.y, width: element.width ?? 1, height: element.height ?? 1)
+        let rect = CGRect(x: element.x, y: element.y, width: element.width ?? 1, height: element.height ?? 1)
+        guard let degrees = element.rotation, degrees != 0 else { return rect }
+        let radians = degrees * .pi / 180
+        let width = abs(rect.width * cos(radians)) + abs(rect.height * sin(radians))
+        let height = abs(rect.width * sin(radians)) + abs(rect.height * cos(radians))
+        return CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
     }
 
     static func zones(from elements: [LayoutElement]) -> [Zone] {
@@ -111,17 +133,20 @@ enum MapZoneLabelLayout {
         let bounds = rects.dropFirst().reduce(rects[0]) { $0.union($1) }
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
         var anchor = center
+        let nearest = rects.min { distanceSquared(center, to: $0) < distanceSquared(center, to: $1) } ?? rects[0]
         if !rects.contains(where: { $0.contains(center) }) {
-            let nearest = rects.min { distanceSquared(center, to: $0) < distanceSquared(center, to: $1) } ?? rects[0]
             anchor = CGPoint(x: nearest.midX, y: nearest.midY)
         }
+        let area = rects.reduce(0) { $0 + Double($1.width * $1.height) }
         return Zone(
             title: title,
             memberIDs: members.map(\.id),
             bounds: bounds,
             anchor: anchor,
-            area: rects.reduce(0) { $0 + Double($1.width * $1.height) },
-            isLandmark: members.contains { $0.type != "shelf" }
+            area: area,
+            isLandmark: members.contains { $0.type != "shelf" },
+            host: area >= 0.6 * Double(bounds.width * bounds.height) ? bounds : nearest,
+            category: members.first?.category
         )
     }
 
@@ -131,45 +156,50 @@ enum MapZoneLabelLayout {
         return dx * dx + dy * dy
     }
 
-    // MARK: Visibility
+    // MARK: Placement
 
-    /// Deterministic size estimate: chars * 0.58 * font, wrapped to at most two lines.
-    static func labelSize(for title: String, fontSize: CGFloat) -> CGSize {
-        let textWidth = CGFloat(title.count) * 0.58 * fontSize
-        let textMax = maxLabelWidth - 2 * labelPaddingX
-        let lines: CGFloat = textWidth <= textMax ? 1 : 2
-        let width = lines == 1 ? textWidth : textMax
-        return CGSize(
-            width: width + 2 * labelPaddingX,
-            height: lines * fontSize * 1.25 + 2 * labelPaddingY
+    /// Exact size of the drawn text, so the collision check matches the screen.
+    static func textSize(_ text: String, fontSize: CGFloat) -> CGSize {
+        let size = (text as NSString).size(
+            withAttributes: [.font: UIFont.systemFont(ofSize: fontSize, weight: .semibold)]
         )
+        return CGSize(width: ceil(size.width), height: ceil(size.height))
     }
 
-    /// Screen rectangle of a zone label (on-screen points, origin = floor origin * zoom).
-    /// With `floorSize` (metres) the label is moved inward so it never hangs over the floor edge.
-    static func screenRect(
-        for zone: Zone, pixelsPerMeter: Double, zoomScale: Double, fontSize: CGFloat, floorSize: CGSize? = nil
-    ) -> CGRect {
-        let size = labelSize(for: zone.title, fontSize: fontSize)
-        var cx = CGFloat(Double(zone.anchor.x) * pixelsPerMeter * zoomScale)
-        var cy = CGFloat(Double(zone.anchor.y) * pixelsPerMeter * zoomScale)
-        if let floorSize {
-            let floorWidth = floorSize.width * CGFloat(pixelsPerMeter * zoomScale)
-            let floorHeight = floorSize.height * CGFloat(pixelsPerMeter * zoomScale)
-            if floorWidth > size.width { cx = min(max(cx, size.width / 2 + 2), floorWidth - size.width / 2 - 2) }
-            if floorHeight > size.height { cy = min(max(cy, size.height / 2 + 2), floorHeight - size.height / 2 - 2) }
+    /// The title on one line and, if it has spaces, on the two most balanced lines.
+    static func lineVariants(of title: String) -> [String] {
+        let words = title.split(separator: " ").map(String.init)
+        guard words.count > 1 else { return [title] }
+        let splits = (1..<words.count).map {
+            [words[..<$0].joined(separator: " "), words[$0...].joined(separator: " ")]
         }
-        return CGRect(x: cx - size.width / 2, y: cy - size.height / 2, width: size.width, height: size.height)
+        let best = splits.min { max($0[0].count, $0[1].count) < max($1[0].count, $1[1].count) }!
+        return [title, best.joined(separator: "\n")]
     }
 
-    /// Greedy pick by priority (landmarks, then larger area); drops labels that would touch a chosen one.
-    static func visibleZones(
+    /// Greedy placement by priority (landmarks, then larger area). A title goes into its block if it fits,
+    /// otherwise beside it (above, below, right, left). A title without free space is left out, so labels
+    /// never overlap each other, a block or an obstacle. Zooming in shows the rest.
+    /// - Parameters:
+    ///   - blocks: all drawn blocks in metres.
+    ///   - obstacles: screen rects no label may touch (markers).
+    ///   - avoid: screen rects a label stays clear of if it can (route).
+    static func placements(
         _ zones: [Zone],
+        blocks: [CGRect] = [],
         pixelsPerMeter: Double,
         zoomScale: Double,
-        fontSize: CGFloat = 11,
-        floorSize: CGSize? = nil
-    ) -> [Zone] {
+        fontSize: CGFloat = minimumFontSize,
+        floorSize: CGSize? = nil,
+        obstacles: [CGRect] = [],
+        avoid: [CGRect] = []
+    ) -> [Placement] {
+        let scale = CGFloat(pixelsPerMeter * zoomScale)
+        func screen(_ rect: CGRect) -> CGRect {
+            rect.applying(CGAffineTransform(scaleX: scale, y: scale))
+        }
+        let floor = floorSize.map { screen(CGRect(origin: .zero, size: $0)) }
+        let screenBlocks = blocks.map(screen)
         let ranked = zones.enumerated().sorted { lhs, rhs in
             let a = lhs.element, b = rhs.element
             if a.isLandmark != b.isLandmark { return a.isLandmark }
@@ -178,40 +208,72 @@ enum MapZoneLabelLayout {
             return lhs.offset < rhs.offset
         }.map(\.element)
 
-        var chosen: [Zone] = []
-        var chosenRects: [CGRect] = []
+        var result: [Placement] = []
         for zone in ranked {
-            let rect = screenRect(for: zone, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, fontSize: fontSize, floorSize: floorSize)
-            // Inflating both rects by gap/2 keeps at least `labelGap` points between labels.
-            let padded = rect.insetBy(dx: -labelGap / 2, dy: -labelGap / 2)
-            if chosenRects.contains(where: { padded.intersects($0.insetBy(dx: -labelGap / 2, dy: -labelGap / 2)) }) {
-                continue
+            let host = screen(zone.host)
+            let variants = lineVariants(of: zone.title).map { text -> (String, CGSize) in
+                let size = textSize(text, fontSize: fontSize)
+                return (text, CGSize(width: size.width + 2 * labelPaddingX, height: size.height + 2 * labelPaddingY))
             }
-            chosen.append(zone)
-            chosenRects.append(rect)
+            func isFree(_ rect: CGRect, isInside: Bool, avoiding: [CGRect]) -> Bool {
+                if let floor, !floor.insetBy(dx: -0.5, dy: -0.5).contains(rect) { return false }
+                let spaced = rect.insetBy(dx: -labelGap + 0.01, dy: -labelGap + 0.01)
+                if result.contains(where: { spaced.intersects($0.rect) }) { return false }
+                if (obstacles + avoiding).contains(where: { rect.intersects($0) }) { return false }
+                return isInside || !screenBlocks.contains { rect.intersects($0.insetBy(dx: 0.5, dy: 0.5)) }
+            }
+            func candidates(_ size: CGSize) -> [CGRect] {
+                var x = host.midX - size.width / 2, y = host.midY - size.height / 2
+                if let floor {
+                    x = min(max(x, floor.minX), max(floor.minX, floor.maxX - size.width))
+                    y = min(max(y, floor.minY), max(floor.minY, floor.maxY - size.height))
+                }
+                return [
+                    CGPoint(x: x, y: host.minY - besideGap - size.height),
+                    CGPoint(x: x, y: host.maxY + besideGap),
+                    CGPoint(x: host.maxX + besideGap, y: y),
+                    CGPoint(x: host.minX - besideGap - size.width, y: y),
+                ].map { CGRect(origin: $0, size: size) }
+            }
+
+            var placed: Placement?
+            for (text, size) in variants where placed == nil {
+                let rect = CGRect(
+                    x: host.midX - size.width / 2, y: host.midY - size.height / 2,
+                    width: size.width, height: size.height
+                )
+                // The padding may touch the block's edge; the glyphs may not.
+                if host.insetBy(dx: -0.5, dy: -labelPaddingY - 0.5).contains(rect),
+                   isFree(rect, isInside: true, avoiding: []) {
+                    placed = Placement(zone: zone, text: text, rect: rect, isInside: true)
+                }
+            }
+            for avoiding in [avoid, []] where placed == nil {
+                for (text, size) in variants where placed == nil {
+                    if let rect = candidates(size).first(where: { isFree($0, isInside: false, avoiding: avoiding) }) {
+                        placed = Placement(zone: zone, text: text, rect: rect, isInside: false)
+                    }
+                }
+            }
+            if let placed { result.append(placed) }
         }
-        return chosen
+        return result
     }
 }
 
 /// One readable label per map zone at constant on-screen size. Place it in the floor ZStack (topLeading,
 /// floor coordinates) above the shelves; `zoomScale` is the scroll view zoom applied to the whole floor.
 struct MapZoneLabelLayer: View {
-    private let zones: [MapZoneLabelLayout.Zone]
-    private let pixelsPerMeter: Double
-    private let zoomScale: Double
-    private let floorSize: CGSize?
-
-    /// `floorSize` in metres keeps labels inside the floor.
-    init(elements: [LayoutElement], pixelsPerMeter: Double, zoomScale: Double, floorSize: CGSize? = nil) {
-        self.floorSize = floorSize
-        self.zones = MapZoneLabelLayout.zones(from: elements)
-        self.pixelsPerMeter = pixelsPerMeter
-        self.zoomScale = max(zoomScale, 0.01)
-    }
+    let elements: [LayoutElement]
+    let pixelsPerMeter: Double
+    let zoomScale: Double
+    /// In metres; keeps labels inside the floor.
+    var floorSize: CGSize?
+    var obstacles: [CGRect] = []
+    var avoid: [CGRect] = []
 
     var body: some View {
-        MapZoneLabelContent(zones: zones, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, floorSize: floorSize)
+        MapZoneLabelContent(layer: self)
             // Cap Dynamic Type so labels never outgrow the map.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .allowsHitTesting(false)
@@ -220,50 +282,44 @@ struct MapZoneLabelLayer: View {
 }
 
 private struct MapZoneLabelContent: View {
-    let zones: [MapZoneLabelLayout.Zone]
-    let pixelsPerMeter: Double
-    let zoomScale: Double
-    let floorSize: CGSize?
+    let layer: MapZoneLabelLayer
 
-    @ScaledMetric(relativeTo: .caption) private var fontSize: CGFloat = 11
+    @ScaledMetric(relativeTo: .caption) private var scaledSize = MapZoneLabelLayout.minimumFontSize
 
     var body: some View {
-        let visible = MapZoneLabelLayout.visibleZones(
-            zones, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, fontSize: fontSize, floorSize: floorSize
+        let fontSize = max(MapZoneLabelLayout.minimumFontSize, scaledSize)
+        let zoom = max(layer.zoomScale, 0.01)
+        let placements = MapZoneLabelLayout.placements(
+            MapZoneLabelLayout.zones(from: layer.elements),
+            blocks: layer.elements.filter { !$0.isAnchor && $0.type != "beacon" }.map(MapZoneLabelLayout.rect(of:)),
+            pixelsPerMeter: layer.pixelsPerMeter, zoomScale: zoom, fontSize: fontSize,
+            floorSize: layer.floorSize, obstacles: layer.obstacles, avoid: layer.avoid
         )
         ZStack(alignment: .topLeading) {
-            ForEach(visible, id: \.memberIDs) { zone in
-                // Same rectangle as the overlap check, so what is drawn is what was tested.
-                let rect = MapZoneLabelLayout.screenRect(
-                    for: zone, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale,
-                    fontSize: fontSize, floorSize: floorSize
-                )
-                label(zone, width: rect.width, singleLine: rect.height < fontSize * 2.5)
+            ForEach(placements, id: \.zone.memberIDs) { placement in
+                label(placement, fontSize: fontSize)
                     // Counter-scale the floor zoom, then centre on the label position (floor coordinates).
-                    .scaleEffect(1 / zoomScale)
-                    .position(x: rect.midX / zoomScale, y: rect.midY / zoomScale)
+                    .scaleEffect(1 / zoom)
+                    .position(x: placement.rect.midX / zoom, y: placement.rect.midY / zoom)
             }
         }
     }
 
-    private func label(_ zone: MapZoneLabelLayout.Zone, width: CGFloat, singleLine: Bool) -> some View {
-        Text(zone.title)
-            .font(.system(size: fontSize, weight: .semibold, design: .rounded))
-            .foregroundStyle(.primary)
+    private func label(_ placement: MapZoneLabelLayout.Placement, fontSize: CGFloat) -> some View {
+        let zone = placement.zone
+        let color = zone.isLandmark && zone.category == nil
+            ? Theme.Colors.brandText
+            : Theme.ShelfHue(category: zone.category).style.text
+        // In dark mode the beside label sits on the dark floor, where the hue text colour (a light tint) reads.
+        return Text(placement.text)
+            .font(.system(size: fontSize, weight: .semibold))
+            .foregroundStyle(color)
             .multilineTextAlignment(.center)
-            // A label sized for one line shrinks a little instead of wrapping a short word.
-            .lineLimit(singleLine ? 1 : 2)
-            .minimumScaleFactor(0.75)
-            .padding(.horizontal, MapZoneLabelLayout.labelPaddingX)
-            .padding(.vertical, MapZoneLabelLayout.labelPaddingY)
-            .frame(width: width)
+            .fixedSize()
+            .frame(width: placement.rect.width, height: placement.rect.height)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color(.systemBackground).opacity(0.82))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Color.primary.opacity(0.12), lineWidth: 0.5)
+                placement.isInside ? Color.clear : Theme.Colors.mapFloor.opacity(0.9),
+                in: RoundedRectangle(cornerRadius: Theme.Radius.shelf, style: .continuous)
             )
     }
 }
