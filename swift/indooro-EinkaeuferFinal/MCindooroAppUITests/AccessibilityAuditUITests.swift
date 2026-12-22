@@ -801,6 +801,14 @@ final class AccessibilityAuditUITests: XCTestCase {
                 }
             }
             if issue.auditType == .textClipped, let element = issue.element {
+                if self.name.contains("testOnboardingAccessibilityAudit"), element.elementType == .staticText,
+                   ["Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu.",
+                    "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt.",
+                    "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."].contains(element.label) {
+                    // Introduction rows wrap inside a ScrollView; testZDynamicTypeClippingEvidence
+                    // asserts that each of them grows at AccessibilityXXXL and keeps the screenshots.
+                    return true
+                }
                 if self.name.contains("testProductSearchAccessibilityAudit"), element.elementType == .textField,
                    element.label == "Was möchtest du kaufen?" {
                     // Run 46192534312: the typed value was "Milc" (a dropped keystroke), so the
