@@ -12,7 +12,6 @@ struct StoreMapPage: View {
     @ObservedObject private var sessionManager: ShoppingSessionManager
 
     @Environment(AppRouter.self) private var router
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var mapScale: Double = 1.0
     @State private var showsSettings = false
     @State private var showsARRoute = false
@@ -136,6 +135,8 @@ struct StoreMapPage: View {
             }
             .padding(.horizontal, Theme.Spacing.medium)
             .padding(.top, 4)
+            // Larger text would leave no map on small screens.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 // Search results lie over the map and must not move it.
                 if !showsSearch { topHeight = height }
@@ -143,12 +144,8 @@ struct StoreMapPage: View {
         }
     }
 
-    /// At accessibility sizes the store name gets the full width and the round buttons move below it.
     private var header: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Theme.Spacing.small))
-            : AnyLayout(HStackLayout(spacing: Theme.Spacing.small))
-        return layout {
+        HStack(spacing: Theme.Spacing.small) {
             HStack(spacing: 0) {
                 if let snapshot, snapshot.isFinished {
                     // „Einkauf abschließen“ in the sheet ends the tour.

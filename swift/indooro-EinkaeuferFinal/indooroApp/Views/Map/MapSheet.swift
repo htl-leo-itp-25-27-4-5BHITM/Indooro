@@ -1,34 +1,31 @@
 import SwiftUI
 
 /// Bottom sheet of the map: full width, rounded top, scrolls only if its content is higher than `maxHeight`.
-/// `actions` stay below the scrolling content, except at accessibility sizes, where everything scrolls.
+/// `actions` stay below the scrolling content at every text size.
 struct MapSheet<Content: View, Actions: View>: View {
     let maxHeight: CGFloat
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var contentHeight: CGFloat = 0
     @State private var actionsHeight: CGFloat = 0
 
     var body: some View {
-        let scrollsActions = dynamicTypeSize.isAccessibilitySize
         VStack(spacing: Theme.Spacing.large) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Spacing.large) {
                     content
-                    if scrollsActions { actions }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(contentHeight, max(88, maxHeight - (scrollsActions ? 0 : actionsHeight))))
+            .frame(height: min(contentHeight, max(88, maxHeight - actionsHeight)))
 
-            if !scrollsActions {
-                actions
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
-            }
+            actions
+                // Capped, so the pinned buttons leave room for content and map.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
         }
         .padding(.horizontal, Theme.Spacing.margin)
         .padding(.top, Theme.Spacing.margin)

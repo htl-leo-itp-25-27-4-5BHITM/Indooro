@@ -259,6 +259,16 @@ enum MapZoneLabelLayout {
                     placed = Placement(zone: zone, text: text, rect: rect, isInside: false)
                 }
             }
+            // No room beside the route: a label over the route beats a missing one. The target or current stop is
+            // always named, over another block if need be.
+            let isPriority = priorityID.map(zone.memberIDs.contains) ?? false
+            for relaxed in [false, true] where placed == nil && (!relaxed || isPriority) {
+                for (text, size) in variants where placed == nil {
+                    if let rect = candidates(size).first(where: { isFree($0, isInside: relaxed, avoiding: []) }) {
+                        placed = Placement(zone: zone, text: text, rect: rect, isInside: false)
+                    }
+                }
+            }
             if let placed { result.append(placed) }
         }
         return result

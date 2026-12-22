@@ -16,12 +16,14 @@ struct StoreFloorScene {
     /// Target of a searched product; not drawn during a tour.
     var target: CGPoint?
     var targetShelfID: Int64?
+    /// False once the route starts at a finished stop.
+    var startsAtEntrance = true
     var showsDiagnostics = false
     var beacons: [IndooroBeacon] = []
 
     /// Centre of the entrance, where a route starts while the position is unknown.
     var startFlagPoint: CGPoint? {
-        guard position == nil, let entrance = floor.elements.first(where: { $0.type == "entrance" }) else { return nil }
+        guard position == nil, startsAtEntrance, let entrance = floor.elements.first(where: { $0.type == "entrance" }) else { return nil }
         let rect = MapZoneLabelLayout.rect(of: entrance)
         return CGPoint(x: rect.midX, y: rect.midY)
     }
@@ -115,7 +117,7 @@ struct StoreFloorView: View {
             if let rect = flagFrame {
                 Label(LocalizedStringKey(Self.flagText), systemImage: "flag.fill")
                     .labelStyle(.titleAndIcon)
-                    .font(.system(size: flagFontSize, weight: .semibold))
+                    .font(.system(size: min(flagFontSize, 17), weight: .semibold))
                     .foregroundStyle(Theme.Colors.brandText)
                     .fixedSize()
                     .frame(width: rect.width, height: rect.height)
@@ -168,6 +170,7 @@ struct StoreFloorView: View {
     /// The flag sits below, above or beside the entrance: the first place that stays clear of every block and its
     /// label and, if possible, of the route. `nil`: there is no such place.
     private func flagRect(at point: CGPoint) -> CGRect? {
+        let flagFontSize = min(flagFontSize, 17)
         let text = MapZoneLabelLayout.textSize(Self.flagText, fontSize: flagFontSize)
         let size = CGSize(width: text.width + flagFontSize + 23, height: text.height + 12)
         let anchor = screen(point)
@@ -192,8 +195,9 @@ struct StoreFloorView: View {
         let labelBand = flagFontSize + 5
         let floor = CGRect(x: 0, y: 0, width: floorSize.x, height: floorSize.y)
         let route = routeRects
+        let markers = stopAndPinRects
         let free = candidates.filter { rect in
-            floor.contains(rect) && !blocks.contains { rect.intersects($0.insetBy(dx: -8, dy: -labelBand)) }
+            floor.contains(rect) && !markers.contains { rect.intersects($0) } && !blocks.contains { rect.intersects($0.insetBy(dx: -8, dy: -labelBand)) }
         }
         return free.first { rect in !route.contains { rect.intersects($0) } } ?? free.first
     }
@@ -202,16 +206,23 @@ struct StoreFloorView: View {
         CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
     }
 
-    /// Screen areas of the markers; labels never cover them.
-    private var markerRects: [CGRect] {
+    /// Screen areas of stop markers and pin.
+    private var stopAndPinRects: [CGRect] {
         // The markers are round, so their box is taken a little smaller.
         var rects = scene.stops.map {
-            square(screen($0.mapPoint), MapStopMarker.diameter(isActive: $0.id == scene.activeStopID) * markerUnit - 4)
+            square(screen($0.mapPoint), MapStopMarker.diameter(isActive: $0.id == scene.activeStopID)
+                * min(markerUnit, MapStopMarker.maximumUnit) - 4)
         }
         if let target = scene.target {
             let tip = screen(target), size = TargetMapMarker.size
             rects.append(CGRect(x: tip.x - size.width / 2, y: tip.y - size.height, width: size.width, height: size.height))
         }
+        return rects
+    }
+
+    /// Screen areas of the markers and the flag; labels never cover them.
+    private var markerRects: [CGRect] {
+        var rects = stopAndPinRects
         if let position = scene.position { rects.append(square(screen(position.point), 32)) }
         if let flag = scene.startFlagPoint { rects += [square(screen(flag), 16)] + [flagRect(at: flag)].compactMap(\.self) }
         return rects
