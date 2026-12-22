@@ -241,7 +241,7 @@ Totals: 116 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 44, P
 | Upcoming upsell opportunities can be preloaded | PROFILE full ONLY | 2026-12-12 | `UpsellModel.preloadPlan` returns early outside profile `full`. The backend cache hit scenario is met (plan cache by context hash). Tracked: none. |
 | Shopping-session upsells are planned per station | PROFILE full ONLY | 2026-12-12 | the backend plan endpoint exists and works; the app requests plans only in profile `full`. Tracked: none. |
 | Suggestion prompts are throttled | PROFILE full ONLY | 2026-12-12 | throttling is implemented in `UpsellModel`; no prompt is shown in the shipped `pilot` profile. Tracked: none. |
-| Customer can add or dismiss suggestions | PROFILE full ONLY | 2026-12-12 | `UpsellPromptSheet` and `ContentView.addUpsellSuggestion` exist; the prompt is never shown in the shipped `pilot` profile. Tracked: none. |
+| Customer can add or dismiss suggestions | PROFILE full ONLY | 2026-12-12 | `UpsellPromptSheet` and `AppModel.acceptSuggestion` exist; the prompt is never shown in the shipped `pilot` profile. Tracked: none. |
 
 ## pilot-study-mode
 

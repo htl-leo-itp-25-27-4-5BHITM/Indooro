@@ -1,6 +1,6 @@
 # Real state of Indooro — agent guide
 
-Verified against commit 57ba5533 (row for `mcp/indooro-mcp` and the write-control row checked against c1ccc1c3 on 2026-12-16) by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
+Verified against commit 57ba5533 (row for `mcp/indooro-mcp` and the write-control row checked against c1ccc1c3 on 2026-12-16) by code review and test runs on 2026-12-12. Section 4 rows about the rebuilt shopper flow were re-checked by code reading on 2026-12-22 (commit 0c309146); no tests were run for that. Update this page in the pull request that changes a row.
 
 Status words: WORKS (code + automated test proving the behaviour), UNVERIFIED (code wired, proof missing), PARTIAL, NOT WIRED (code exists, no user-reachable caller), PLANNED (spec or change only), LEGACY (superseded).
 
@@ -46,11 +46,12 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 
 | Feature | Status | Note |
 |---|---|---|
-| Store list, manual store choice | WORKS | UI tests against a mock API |
-| Product search, product card, shelf on map | WORKS | search quality is guarded by a regression set over a demo catalogue, not by a real catalogue |
+| Store picker (first screen, change from every tab, restore of the last store) | UNVERIFIED | unit tests and UI tests against a mock API exist; no run of the rebuilt flow is recorded (change `rebuild-ios-shopper-experience`, tasks 3.4 and 4.x). No store map any more. First start offline ends at the picker (KI-27) |
+| Three tabs „Einkauf“, „Suchen“, „Karte“; tour sheet with undo, „Nicht gefunden“ and finished state | UNVERIFIED | same test state; list items cannot be reordered or annotated (KI-29) |
+| Product search, product card, shelf on map | PARTIAL | search quality is guarded by a regression set over a demo catalogue, not by a real catalogue. Screens rebuilt 2026-12; their UI tests are not recorded as run |
 | Store map, whole-store view, zone labels | UNVERIFIED | no test for the camera; contrast and clipping findings in the nightly audit |
-| Route from entrance to product (A*) | WORKS | deterministic routing, heavily unit-tested |
-| Shopping lists, tour with several stops, share and import | WORKS | lists are local to the device |
+| Route from entrance to product (A*) | PARTIAL | deterministic routing, heavily unit-tested. Screens rebuilt 2026-12; their UI tests are not recorded as run |
+| Shopping lists, tour with several stops, share and import | PARTIAL | lists are local to the device. Screens rebuilt 2026-12; their UI tests are not recorded as run |
 | Beacon store detection | UNVERIFIED | suggests a store only; needs a device and beacons |
 | Live position from beacons ("Mit Ortung") | UNVERIFIED | off at app start; only trilateration in release builds; no real measurement |
 | Simulated walk along the route (mode "Simulation") | WORKS | DEBUG builds only, for demonstrations; no evidence about positioning |

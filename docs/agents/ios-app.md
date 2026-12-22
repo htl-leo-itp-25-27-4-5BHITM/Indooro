@@ -1,6 +1,6 @@
 # iOS app — agent guide
 
-Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in the same PR.
+Verified against commit 57ba5533 (2026-12-12); the shopper flow (stores, tabs, search, list, map, tour) against 0c309146 (2026-12-22) by code reading. If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Native SwiftUI shopper app `swift/indooro-EinkaeuferFinal` (bundle `at.ac.htl.leonding.indooroswift2`, iOS 18.5, iPhone + iPad). Built only with Xcode (`MCindooroApp.xcodeproj`); no SwiftPM target builds the app.
@@ -72,9 +72,9 @@ Status per template. Tests are names in `MCindooroAppTests`, `MCindooroAppUITest
 
 | Feature | Status | Key files and symbols | Spec capability | Tests |
 |---|---|---|---|---|
-| Shell, 3 tabs (pilot) / 4 (full) | PARTIAL (spec says 5) | `ContentView`, `AppRouter` | `ios-client-architecture` | `AppRouterTests`, `LaunchSmokeUITests` |
+| Shell, 3 tabs (pilot) / 4 (full) | UNVERIFIED (main specs still say 5; deltas in `rebuild-ios-shopper-experience`) | `ContentView`, `AppRouter` | `ios-client-architecture` | `AppRouterTests`, `LaunchSmokeUITests` |
 | API client, typed endpoints | WORKS | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/APIClient.swift`, `RetryPolicy.swift` (GET retry only) | `ios-backend-integration` | `APIClientRetryTests`, `EndpointRequestTests` (Kit) |
-| Store picker (first launch, change, restore) | WORKS (vs mock) | `StorePickerView`, `StoreSwitcher`, `AppModel.openStorePicker`, `AppRouter.isStorePickerPresented`, `StoreContext` | `ios-store-map-experience` | `StorePickerTests`, `StoreContextTests`, `LaunchSmokeUITests`, `OfflineStartUITests` |
+| Store picker (first launch, change, restore) | UNVERIFIED (UI tests not recorded as run) | `StorePickerView`, `StoreSwitcher`, `AppModel.openStorePicker`, `AppRouter.isStorePickerPresented`, `StoreContext` | `ios-store-map-experience` | `StorePickerTests`, `StoreContextTests`, `LaunchSmokeUITests`, `OfflineStartUITests` |
 | Beacon store detection | PARTIAL (pilot: alert only) | `BeaconManager.useDetectedStore` | `mobile-store-detection` | `StoreContextTests` (suggestion only) |
 | Product search (3+ chars) | WORKS (logic) | `ProductSearchStore` (stale-response `requestID`), `SearchPage` | `ios-product-planning` | `ProductSearchStoreTests`, `SearchCategoryTests`, `SearchUITests`, `ShoppingListUITests` |
 | Shopping lists CRUD, persistence | WORKS | `ShoppingListManager`, `ShoppingListRepository` | `mobile-shopping-lists` | `ShoppingListManagerTests`, `ShoppingListRepositoryTests` |
@@ -143,6 +143,7 @@ Use a literal in SwiftUI (`Text("…")`) and add the key to `swift/indooro-Einka
 - Keep UI free of backend field names; map in models.
 
 ## 7 Traps
+- At start a map tap sets a route target, although "Ohne Ortung" is meant to disable that (`tapSetsTarget`, KI-28).
 - Positioning is OFF at start: `BeaconManager.trackingMode = .debugNoBeacons` ("Ohne Ortung"). No blue dot, no beacon store detection until the user picks "Mit Ortung" in `SettingsSheet`.
 - Pilot profile hides recipes, upsell, AR and store auto-load. A feature "working" in `full` is invisible to pilot users. Check `Info.plist` before claiming it ships.
 - `xcodebuild` needs `-skipPackagePluginValidation` (OpenAPI generator plugin).
@@ -175,7 +176,7 @@ sh scripts/ios/run-ui-tests.sh
 ```
 - UI tests need a simulator, Python 3 and a free port 18090 (the script refuses a running mock). Runtime: minutes.
 - CI: `.github/workflows/ios.yaml` (PR), `ios-a11y-audit.yaml` (nightly), `swift-linux.yaml` (portable set).
-- Counts (approximate): about 94 unit test funcs, about 41 UI test funcs, 19 of them audits.
+- Counts (approximate): about 145 unit tests, about 41 UI test funcs, 18 of them audits.
 
 ## 9 Read next
 - `docs/agents/ios-positioning.md` (BeaconManager positioning glue, strategies, routing).
