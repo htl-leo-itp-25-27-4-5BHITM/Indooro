@@ -8,6 +8,7 @@ struct StoreFloorScene {
     /// Only set when the heading is reliable.
     var headingRadians: Float?
     var stops: [ShoppingStop] = []
+    var firstStopNumber = 1
     var activeStopID: String?
     /// Remaining route to the target or the active stop.
     var route: [CGPoint] = []
@@ -117,7 +118,7 @@ struct StoreFloorView: View {
 
             ForEach(Array(scene.stops.enumerated()), id: \.element.id) { index, stop in
                 let isActive = stop.id == scene.activeStopID
-                MapStopMarker(number: index + 1, isActive: isActive)
+                MapStopMarker(number: scene.firstStopNumber + index, isActive: isActive)
                     .scaleEffect(1 / zoom)
                     .position(floorPoint(stop.mapPoint))
                     .zIndex(isActive ? 2 : 1)

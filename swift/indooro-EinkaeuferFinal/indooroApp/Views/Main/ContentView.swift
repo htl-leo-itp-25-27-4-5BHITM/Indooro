@@ -59,6 +59,8 @@ struct ContentView: View {
                         }
                     }
                     .safeAreaInset(edge: .bottom) { studyControls }
+                    // A running tour takes the whole screen; „Mehr“ leads to list and search.
+                    .toolbarVisibility(sessionManager.isActive ? .hidden : .automatic, for: .tabBar)
             }
         }
         // Untere Tab-Leiste auch auf dem iPad (die Tab-API zeigt dort sonst eine obere Leiste).
