@@ -210,7 +210,7 @@ The mobile app SHALL limit how often upsell prompts are displayed in a shopping 
 ### Requirement: Customer can add or dismiss suggestions
 The mobile app SHALL let the customer add a suggested product to the current shopping list or dismiss the prompt without changing the completed checked product.
 
-> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellPromptSheet` and `ContentView.addUpsellSuggestion` exist; the prompt is never shown in the shipped `pilot` profile. Tracked: none.
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellPromptSheet` and `AppModel.acceptSuggestion` exist; the prompt is never shown in the shipped `pilot` profile. Tracked: none.
 
 #### Scenario: Customer adds suggestion
 - **GIVEN** an upsell prompt shows a suggested product

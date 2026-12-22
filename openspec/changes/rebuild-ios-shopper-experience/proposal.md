@@ -15,6 +15,6 @@ The app works, but the shopper has to assemble the flow: the store choice is hid
 
 ## Impact
 
-- Affected specs: `ios-client-architecture`, `ios-product-planning`, `ios-store-map-experience`, `mobile-shopping-lists`, `mobile-positioning-navigation`.
+- Affected specs: `ios-client-architecture`, `ios-product-planning`, `ios-store-map-experience`, `mobile-shopping-lists`, `mobile-positioning-navigation`, `mobile-store-detection`, `ios-backend-integration`, `swift-client`, `ios-recipe-experience`. The `## Purpose` texts of `ios-client-architecture`, `ios-product-planning` and `ios-store-map-experience` still name the old tabs and the MapKit overview; update them when archiving (deltas cannot change a purpose).
 - Affected code: `swift/indooro-EinkaeuferFinal/indooroApp`, `MCindooroAppTests`, `MCindooroAppUITests`. `IndooroKit`, backend, admin and API contract stay unchanged.
 - No claim about positioning accuracy: estimators and parameters are not touched.

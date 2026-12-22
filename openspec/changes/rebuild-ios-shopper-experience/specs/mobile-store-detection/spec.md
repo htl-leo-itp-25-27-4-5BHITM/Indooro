@@ -8,7 +8,7 @@ WHEN a store lookup returns HTTP 2xx with a decodable body, the behaviour depend
 #### Scenario: Beacon of a new store in profile full
 - **GIVEN** profile `full` and the active layout belongs to store A
 - **WHEN** a lookup resolves store B
-- **THEN** store B's current layout is loaded and the map tab switches to the indoor view
+- **THEN** store B's current layout is loaded and an open store picker closes
 
 #### Scenario: Beacon of a store in profile pilot
 - **GIVEN** profile `pilot` and no store is active
@@ -42,3 +42,34 @@ WHEN loading a detected or selected store layout fails and no offline copy exist
 - **GIVEN** store „EUROSPAR Leonding/Hart“ has an offline copy
 - **WHEN** its layout request fails
 - **THEN** the offline copy is shown with its date and the store is the active store
+
+### Requirement: Manual store selection remains possible
+The mobile experience SHALL support store search or selection flows that do not depend on BLE detection so customers can still search products and view maps when beacon detection fails. The iOS store picker SHALL list the stores by name and address without a map and SHALL NOT invent store positions. A store map, where one exists, SHALL use real persisted store coordinates only.
+
+#### Scenario: BLE signal is unavailable
+- **GIVEN** active store, beacon, and assignment data are available as described
+- **WHEN** a mobile device cannot detect a usable beacon signal
+- **THEN** the mobile client can still use public store listing or search flows to choose a store
+
+#### Scenario: Store is selected manually
+- **GIVEN** active store, beacon, and assignment data are available as described
+- **WHEN** a customer manually selects a store
+- **THEN** product search and current layout retrieval can proceed for that store
+
+#### Scenario: Many stores
+- **GIVEN** six or more stores are listed
+- **WHEN** the customer types into „Markt oder Ort suchen“
+- **THEN** the list is narrowed to the matching stores
+
+### Requirement: iOS store lookup is de-duplicated and throttled
+WHEN an iBeacon is ranged or its manufacturer data (Apple company id `0x004C`, type `0x02`, length `0x15`) is advertised with RSSI of at least −95 dBm, the iOS app SHALL look up the store with `GET /mobile/stores/by-beacon?uuid=<32 lowercase hex>&major=<n>&minor=<n>` unless a lookup for the same UUID is pending, the UUID is the one of the last successful lookup (also when profile `pilot` only suggested that store), or a lookup for the same UUID failed less than 15 seconds ago. Ranged beacons with non-negative RSSI SHALL be treated as −95 dBm for this decision.
+
+#### Scenario: Weak advertisement
+- **GIVEN** an iBeacon advertisement with RSSI −97 dBm
+- **WHEN** it is received
+- **THEN** no store lookup is sent
+
+#### Scenario: Repeated ranging of the active store beacon
+- **GIVEN** store S was detected through UUID U
+- **WHEN** U is ranged again
+- **THEN** no new lookup is sent
