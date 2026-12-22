@@ -107,6 +107,7 @@ struct SearchPage: View {
                             .foregroundStyle(Theme.Colors.controlOutline)
                             .accessibilityHidden(true)
                     }
+                    .padding(.vertical, Theme.Spacing.small)
                     .frame(minHeight: Theme.buttonHeight)
                     .contentShape(Rectangle())
                 }
