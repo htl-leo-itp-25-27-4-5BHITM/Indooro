@@ -120,7 +120,7 @@ flowchart LR
     Backend -- OIDC --> KC
 ```
 
-Die App ruft zusätzlich `/api/mobile/stores/{id}/offers`, `…/offline-package`, `…/route-order` und `/api/products/by-ids` nicht auf (siehe FR-123, FR-125, FR-129, FR-130).
+Die App ruft zusätzlich `/api/mobile/stores/{id}/offers`, `…/offline-package` und `…/route-order` nicht auf (siehe FR-123, FR-125, FR-129).
 
 ---
 
@@ -327,7 +327,7 @@ Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · St
 | FR-034 | Zielblatt | Bereich/Gang/Preis, „Weg zeigen“, „Zur Liste“ | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Map/TargetSheet.swift` |
 | FR-035 | Tourblatt | Alles gefunden, Nicht gefunden, Überspringen, Rückgängig, Modus, Ankunftsvorschlag, Abschluss | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Tour/TourSheet.swift`, `AppModelTests`, `TourFlowUITests` (Lauf nach dem Umbau nicht belegt) |
 | FR-036 | Einstellungen | Ortungsmodus, Kartengröße, „Tippen setzt Ziel“ (DEBUG), AR-Start | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Main/SettingsSheet.swift`; AR-Start nur `full`; Modus „Simulation“ nur DEBUG |
-| FR-037 | Karten-Tap | Ziel oder Position setzen (nur wenn freigeschaltet) | SHOULD | `teilweise` | ios-store-map-experience | `A/Views/Main/MapView.swift`. Beim App-Start setzt ein Tap trotz „Ohne Ortung“ ein Ziel (KI-28). |
+| FR-037 | Karten-Tap | Ziel oder Position setzen (nur wenn freigeschaltet) | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Main/MapView.swift`. |
 | FR-038 | Rezeptliste + Suche | Seite 0/20, Suche ab 2 Zeichen, Pull-to-Refresh | MUST | `nur Profil full` | ios-recipe-experience | `A/Managers/RecipeStore.swift`; ganzer Tab im Profil `pilot` ausgeblendet |
 | FR-039 | Umlaut-Normalisierung | Transliterationen → Umlaute | SHOULD | `nur Profil full` | ios-recipe-experience | `K/IndooroModels/RecipeModels.swift` (Test `RecipeDecodingTests`); erreichbar nur über den Rezepte-Tab |
 | FR-040 | Rezeptdetail + Mapping | store-bezogener Mapping-Status je Zutat | MUST | `nur Profil full` | ios-recipe-experience | `RecipeEndpoints.swift`; `MobileRecipeResource` |
@@ -493,7 +493,7 @@ Nicht-Ziele im Projektauftrag (`README.md`): (1) Live-Tracking der Nutzerbewegun
 | FR-127 | Verfügbarkeit und Umlagerung | Produkte bilden Verfügbarkeit und Umlagerung ab. Nicht verfügbare Produkte werden nicht geroutet. | SHOULD | `teilweise` | catalog-maintenance-operations | `AdminProductAvailabilityResource`, `B/service/ProductAvailability.java`, `U/ProductAvailabilityDialog.tsx`. Admin-Seite getestet (`AdminProductAvailabilityResourceTest`); die App setzt die Verfügbarkeit nie, der Filter in `ShoppingStopResolver` greift daher nicht. |
 | FR-128 | Suche mit Komposita und Produktschlüsseln | Die Suche versteht zusammengesetzte Wörter; Produkte haben stabile Schlüssel. | SHOULD | `erfüllt` | product-catalog-search | `CompoundQuerySplitter`, `ProductKeys`, `ProductKeyIndex`. Tests `CompoundQuerySplitterTest`, `ProductKeysTest`, `ProductKeyIndexTest`, `OpenSearchSearchQueryTest`. |
 | FR-129 | Serverseitige Stoppreihenfolge | Das Backend bietet eine optimierte Reihenfolge der Stopps. | COULD | `nicht verdrahtet` | shopping-route-order | `MobileRouteResource` (`/route-order`); die App plant selbst mit `TourPlanner` und ruft den Endpunkt nicht auf |
-| FR-130 | Listen-Aktualisierung per IDs | Die App aktualisiert Produktdaten einer Liste per `/api/products/by-ids`. | COULD | `nicht verdrahtet` | store-offers, shared-api | `ProductsByIdsEndpoint`, `ShoppingListRefreshCoordinator` (Tests vorhanden), kein Aufruf aus `A/`. Aktiver Change `add-shopper-list-refresh-by-ids`. |
+| FR-130 | Listen-Aktualisierung per IDs | Die App aktualisiert Produktdaten einer Liste per `/api/products/by-ids`. | COULD | `umgesetzt, ungeprüft` | store-offers, shared-api | `A/Managers/ShoppingListRefresher.swift`, `ShoppingListRefreshCoordinator`; bei Filialwechsel, Öffnen der Liste und Tourstart. Nicht beim Reaktivieren der App. Change `add-shopper-list-refresh-by-ids`. |
 
 ### 5.14 QR-Anker (FR-131 – FR-132)
 

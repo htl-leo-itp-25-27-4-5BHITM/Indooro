@@ -65,6 +65,8 @@ final class NavigationSession: ObservableObject {
     var remainingRoutePolyline: [SIMD2<Float>] { core.remainingRoutePolyline }
 
     private var core = NavigationSessionCore()
+    /// The session as it was before the last stop was left, so that „Rückgängig“ restores order and origin.
+    private var beforeLastStop: NavigationSessionCore?
     private var arrivalDetector: ArrivalSuggestionDetector
     /// Zeitstempel des letzten Positionsticks (gleiche Uhr wie der Detektor), fuer „Noch nicht“.
     private var lastTickTimestamp: TimeInterval = 0
@@ -137,12 +139,43 @@ final class NavigationSession: ObservableObject {
 
     // MARK: - Ereignisse (design.md D1)
 
-    func startTour(plan: [NavigationStop]) {
+    /// `left`: the stop finished before this plan, for a tour that goes on after an app start. Without a trusted
+    /// position the route starts there instead of at the entrance.
+    func startTour(plan: [NavigationStop], after left: NavigationStop? = nil) {
         #if DEBUG
         NavigationRecorder.shared.recordEvent(.startTour, plan: plan)
         #endif
         seedPosition()
-        core.startTour(plan: plan)
+        if let left, !plan.isEmpty {
+            core.startTour(plan: [left] + plan)
+            core.stopCompleted()
+        } else {
+            core.startTour(plan: plan)
+        }
+        publish()
+    }
+
+    /// „Rückgängig“: stop `id` is active again, the others keep the order they had before it was left. Without a
+    /// trusted position the route starts where it started then.
+    func stopReopened(id: String, stops: [NavigationStop]) {
+        seedPosition()
+        clearArrivalSuggestion()
+        let before = beforeLastStop
+        beforeLastStop = nil
+        let order = (before?.plan ?? plan).map(\.id)
+        let position = { (stop: NavigationStop) in stop.id == id ? -1 : order.firstIndex(of: stop.id) ?? order.count }
+        let restored = stops.sorted { position($0) < position($1) }
+        #if DEBUG
+        NavigationRecorder.shared.recordEvent(.replan, plan: restored)
+        #endif
+        if let before, !beaconManager.isPositionTrusted {
+            core = before
+            core.listChanged(plan: restored)
+        } else if core.mode == .tour {
+            core.replanRequested(plan: restored)
+        } else {
+            core.startTour(plan: restored)
+        }
         publish()
     }
 
@@ -165,6 +198,7 @@ final class NavigationSession: ObservableObject {
         #endif
         seedPosition()
         clearArrivalSuggestion()
+        beforeLastStop = core
         core.stopCompleted()
         publish()
     }
@@ -175,6 +209,7 @@ final class NavigationSession: ObservableObject {
         #endif
         seedPosition()
         clearArrivalSuggestion()
+        beforeLastStop = core
         core.stopSkipped()
         publish()
     }
@@ -257,6 +292,7 @@ final class NavigationSession: ObservableObject {
     /// position, progress and target mean nothing any more, so the core starts afresh; a running tour is planned again
     /// by `ShoppingSessionManager` right after this.
     func useActiveLayout(forgettingPosition: Bool) {
+        beforeLastStop = nil
         if forgettingPosition {
             core = NavigationSessionCore()
             appliedAisleConfidence = false
@@ -284,6 +320,7 @@ final class NavigationSession: ObservableObject {
         NavigationRecorder.shared.recordEvent(.stopTour)
         #endif
         clearArrivalSuggestion()
+        beforeLastStop = nil
         core.stopTour()
         publish()
     }

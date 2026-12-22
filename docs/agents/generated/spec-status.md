@@ -4,7 +4,7 @@
 
 Source: status notes inside `openspec/specs/*/spec.md`. A requirement without a note is believed to match the code as of the last review; it is not a guarantee. Convention and status words: `docs/agents/SPECS.md`.
 
-Totals: 116 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 44, PROFILE full ONLY: 44, UNVERIFIED: 9.
+Totals: 115 notes. NOT MET: 7, NOT WIRED: 5, OPEN DECISION: 6, PARTLY MET: 44, PROFILE full ONLY: 44, UNVERIFIED: 9.
 
 
 ## admin-authentication
@@ -116,7 +116,6 @@ Totals: 116 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 44, P
 | Upsell requests use bounded timeouts | PROFILE full ONLY | 2026-12-12 | `UpsellModel` makes no request when `AppEnvironment.allowsExtendedFeatures` is false (shipped profile `pilot`). Tracked: none. |
 | Upsell plan payload reflects local list state only | PROFILE full ONLY | 2026-12-12 | the plan is requested only in profile `full` (`UpsellModel`); the shipped profile `pilot` sends no upsell payload. `shoppingListId` is the stable local UUID of the list (`list.id.uuidString`), identical across plans of the same list. Tracked: none. |
 | Upsell events describe prompt interactions | PROFILE full ONLY | 2026-12-12 | no upsell event is sent in the shipped profile `pilot`. Tracked: none. |
-| By-ids request refuses more than 100 ids without crashing | NOT WIRED | 2026-12-12 | the limit holds in `IndooroKit` (`ProductsByIdsEndpoint`, `ShoppingListRefreshCoordinator`), but `indooroApp/` has no caller, so the app never requests by-ids. Tracked: none (EP-79 app wiring open). |
 | All iOS requests validate HTTP status | PARTLY MET | 2026-12-12 | networking is migrated halfway. Product, recipe and upsell calls go through the typed endpoints of `IndooroNetworking`; `BeaconManager` still builds store, layout and history URLs as strings and sends them through `LegacyGETEndpoint` (`indooroApp/Utilities/LegacyGETEndpoint.swift`), and generated OpenAPI types are used only by the upsell and recipe endpoints (feature profile `full`) and in contract tests. Both paths go through `APIClient`; the open part is the unfinished migration, not a known missing status check. Tracked: KI-20. |
 
 ## ios-client-architecture

@@ -206,8 +206,6 @@ The settings sheet SHALL be presented with the title „Einstellungen“ and SHA
 ### Requirement: Map taps set target or position only when enabled
 WHILE positioning is „Ohne Ortung“, WHILE „Tippen setzt Ziel“ is disabled (it SHALL be disabled in „Ohne Ortung“; the toggle is visible in Debug builds only), or after „Ich bin hier“, the indoor map SHALL accept taps and convert the tap location to meters. A tap after „Ich bin hier“ SHALL set the position; otherwise IF „Tippen setzt Ziel“ is enabled THEN the tap SHALL set the route target, else it SHALL set the manual position. The map SHALL show the hint „Tippen setzt Ziel“ or „Tippen setzt Position“ for 3 seconds, once per app run when the map opens and again when the setting changes, only while no tour and no product is shown.
 
-> **Status 2026-12-22 — PARTLY MET:** at app start positioning is „Ohne Ortung“ but `BeaconManager.tapSetsTarget` is still `true`; it becomes `false` only after switching to „Ohne Ortung“ (`turnRadioOff`), so until then a tap sets a target. Same behaviour as before this change. Tracked: KI-28.
-
 #### Scenario: Manual calibration by tap
 - **GIVEN** tracking mode is „Mit Ortung“ and „Tippen setzt Ziel“ is disabled
 - **WHEN** the customer taps at 4.2 m / 7.9 m

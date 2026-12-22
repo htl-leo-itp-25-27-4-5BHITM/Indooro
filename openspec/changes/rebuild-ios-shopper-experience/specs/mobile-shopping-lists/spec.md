@@ -31,7 +31,7 @@ The iOS app SHALL allow changing an item's status, setting its quantity to at le
 - **THEN** only the open item remains
 
 ### Requirement: Shopping tour lifecycle is explicit
-The iOS app SHALL start a tour only for a list with at least one open item („Einkauf starten“), SHALL offer „Einkauf fortsetzen“ WHILE the list is the active tour list, and SHALL end the tour through „Beenden“ on the map (with a confirmation), „Einkauf beenden“ in the list menu, or „Einkauf abschließen“ in the finished state. It SHALL stop the tour before deleting its list, and WHEN the tour stops SHALL clear the plan, the active stop, the snapshot, and the route target, persist the state, and clear any visible upsell prompt. WHILE a tour is active, the app SHALL rebuild the plan only on tour start, list change, route mode toggle, „Neu planen“, „Rückgängig“, and floor plan change, SHALL build the snapshot from the stored plan, and SHALL set the route target to the active stop or clear it WHEN no stop remains. Position changes SHALL NOT trigger a synchronization.
+The iOS app SHALL start a tour only for a list with at least one open item („Einkauf starten“), SHALL offer „Einkauf fortsetzen“ WHILE the list is the active tour list, and SHALL end the tour through „Beenden“ on the map (with a confirmation), „Einkauf beenden“ in the list menu, or „Einkauf abschließen“ in the finished state, and after each of the three SHALL show the „Einkauf“ tab. IF no open item of the list has a place in the active store, THEN „Einkauf starten“ SHALL be disabled with „Keiner deiner Artikel hat einen Standort in diesem Markt.“ above it, while items stay tickable in the list; a running tour SHALL NOT be affected. It SHALL stop the tour before deleting its list, and WHEN the tour stops SHALL clear the plan, the active stop, the snapshot, and the route target, persist the state, and clear any visible upsell prompt. WHILE a tour is active, the app SHALL rebuild the plan only on tour start, list change, route mode toggle, „Neu planen“, „Rückgängig“, and floor plan change, SHALL build the snapshot from the stored plan, and SHALL set the route target to the active stop or clear it WHEN no stop remains. Position changes SHALL NOT trigger a synchronization.
 
 #### Scenario: Tour list becomes empty
 - **GIVEN** a tour is active
@@ -85,12 +85,62 @@ The iOS app SHALL store the active stop of a tour by stop identifier. The active
 - **WHEN** the customer taps „Neu planen“ while standing next to stop B
 - **THEN** the remaining stops are re-planned from the projected position and B may become the active stop
 
+### Requirement: Imported packages can create or merge lists
+WHEN a transfer package is previewed, the iOS app SHALL show its name, kind, sender, note, export date, and items with their shelf of the active store in the shopper's words or „ohne Standort im Markt“, SHALL offer „Neue Liste erstellen und importieren“ with an editable name defaulting to the package list name or „Importierte Einkaufsliste“, and SHALL offer „In gewählte Liste zusammenführen“. Importing as a new list SHALL keep the package order as sort order and select the new list. Merging SHALL select the target list, SHALL add the quantity of an open package item to an existing open item with the same product id while merging notes, and SHALL otherwise append the item with the next sort order and the package item status. Packages that are not decodable, have a version other than 1, or contain no items SHALL be rejected with the localized errors „Die ausgewaehlte Datei ist keine gueltige Indooro-Einkaufsliste.“, „Diese Listen-Datei verwendet eine nicht unterstuetzte Version (<n>).“, or „Es wurden keine Artikel fuer den Transfer ausgewaehlt.“.
+
+#### Scenario: Merge into a list with the same product
+- **GIVEN** the target list has open „Milch“ quantity 1 and the package has „Milch“ quantity 2
+- **WHEN** the customer merges
+- **THEN** the target list has „Milch“ quantity 3
+
+#### Scenario: Package version is unsupported
+- **GIVEN** a package with `version` 2
+- **WHEN** it is opened
+- **THEN** the error „Diese Listen-Datei verwendet eine nicht unterstuetzte Version (2).“ is shown
+
 ## ADDED Requirements
 
 ### Requirement: The last left stop can be taken back
-WHEN a stop of a tour was completed, skipped or left because its last open item was marked, the tour sheet SHALL offer „Rückgängig“ for 5 seconds (with VoiceOver running until the next stop is left). „Rückgängig“ SHALL set the items of that stop to open again and SHALL make it the active stop while the other stops keep their order, also after the last stop of the tour. The offer SHALL NOT survive an app restart.
+WHEN a stop of a tour was completed, skipped or left because its last open item was marked, the tour sheet SHALL offer „Rückgängig“ for 5 seconds (with VoiceOver running until the next stop is left). „Rückgängig“ SHALL set the items of that stop to open again and SHALL make it the active stop while the other stops keep the order they had before it was left, also after the last stop of the tour. Without a trusted position the route SHALL start where it started before the stop was left. The offer SHALL NOT survive an app restart.
 
 #### Scenario: Stop completed by mistake
 - **GIVEN** the customer tapped „Alles gefunden“
 - **WHEN** they tap „Rückgängig“ within 5 seconds
 - **THEN** the items of that stop are open and it is the active stop again
+
+### Requirement: A place counts only in its store
+A list item added from a store's products SHALL keep the code of that store with its layout code. The app SHALL treat its layout code and availability as valid only while that store is active, in list rows, stop count, tour planning and tour sheet alike; otherwise the item SHALL be shown as „ohne Standort im Markt“ and SHALL NOT be a stop. An item without a store code (stored earlier or imported) SHALL count as belonging to the active store. The store code SHALL NOT be part of the transfer format.
+
+#### Scenario: Another store
+- **GIVEN** an item added in store A whose layout code also exists on a shelf of store B
+- **WHEN** store B is active and no answer for B is available
+- **THEN** the item is „ohne Standort im Markt“ and is not routed to that shelf
+
+### Requirement: Places are looked up again by product id
+The iOS app SHALL ask `GET /products/by-ids` for the open products of a list WHEN another store becomes active, the list is shown, a tour starts or an item is opened again, at most once per 300 seconds unless an open item belongs to another store. An answered item SHALL take the answered layout code and the active store code; an item that is not answered SHALL stay unchanged. A failed request and an answer for a store that is no longer active SHALL change nothing. A changed place during a tour SHALL plan the tour again.
+
+#### Scenario: Back to the first store
+- **GIVEN** a list planned in store A, then store B which does not sell one of the products
+- **WHEN** store A is active again and the request succeeds
+- **THEN** every item has its place of store A
+
+#### Scenario: A tour goes on after an app start
+- **GIVEN** a tour with one stop finished and no trusted position
+- **WHEN** the app is started again
+- **THEN** the route starts at the shelf finished last
+
+### Requirement: Adding a product again reopens its entry
+WHEN a product is added that the list already has, the app SHALL NOT create a second entry: an open entry SHALL get the added quantity, a done, missing or skipped entry SHALL become open with the newly added quantity. The entry SHALL take the place of the added product.
+
+#### Scenario: Skipped product is added again
+- **GIVEN** a skipped entry with quantity 3
+- **WHEN** the customer adds the product again
+- **THEN** the same entry is open with quantity 1
+
+### Requirement: Destructive list actions ask first
+The app SHALL ask before „Liste löschen“ (naming the list) and before „Erledigtes entfernen“ (naming the number of entries). Every list row SHALL offer a quantity control, also for quantity 1; a long press SHALL open it without changing the item status.
+
+#### Scenario: Delete is cancelled
+- **GIVEN** the question „Liste löschen?“ is shown
+- **WHEN** the customer chooses „Abbrechen“
+- **THEN** the list is unchanged

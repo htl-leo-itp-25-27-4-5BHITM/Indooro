@@ -247,7 +247,7 @@ struct ShoppingItemSelectionSheet: View {
                                             }
                                         }
 
-                                        Text(model.storeContext.floor.location(ofLayoutCode: item.layoutCode) ?? String(localized: "ohne Standort im Markt"))
+                                        Text(model.storeContext.floor.location(ofLayoutCode: item.seen(inStore: model.storeContext.activeStoreCode).layoutCode) ?? String(localized: "ohne Standort im Markt"))
                                             .font(.caption)
                                             .foregroundStyle(Color.a11ySecondaryText)
 

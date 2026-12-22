@@ -7,7 +7,10 @@ struct EndTourAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         content.alert("Einkauf beenden?", isPresented: $isPresented) {
-            Button("Beenden", role: .destructive) { model.stopTour() }
+            Button("Beenden", role: .destructive) {
+                model.stopTour()
+                model.router.open(.shopping)
+            }
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text("Abgehakte Artikel bleiben abgehakt.")

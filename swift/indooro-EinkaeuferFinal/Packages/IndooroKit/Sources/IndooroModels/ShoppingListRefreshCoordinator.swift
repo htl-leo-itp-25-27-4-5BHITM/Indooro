@@ -50,7 +50,7 @@ public final class ShoppingListRefreshCoordinator {
     public func refreshIfDue(listID: UUID, now: Date = Date()) async -> Outcome {
         guard let host, let list = host.refreshList(id: listID) else { return .noList }
         guard let storeKey = host.refreshStoreKey else { return .noStore }
-        guard ShoppingListRefresh.isDue(items: list.items, now: now) else { return .notDue }
+        guard ShoppingListRefresh.isDue(items: list.items, now: now, storeCode: storeKey) else { return .notDue }
 
         let ids = ShoppingListRefresh.productIDs(in: list)
         let generation = (generations[listID] ?? 0) + 1

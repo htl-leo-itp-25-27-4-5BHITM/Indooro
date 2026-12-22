@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    "Keiner deiner Artikel hat einen Standort in diesem Markt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner deiner Artikel hat einen Standort in diesem Markt."
+          }
+        }
+      }
+    },
+    "Liste löschen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste löschen?"
+          }
+        }
+      }
+    },
+    "„%@“ wird mit allen Artikeln gelöscht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird mit allen Artikeln gelöscht."
+          }
+        }
+      }
+    },
+    "Erledigtes entfernen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigtes entfernen?"
+          }
+        }
+      }
+    },
+    "Erledigte Artikel: %lld. Sie werden aus der Liste entfernt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigte Artikel: %lld. Sie werden aus der Liste entfernt."
+          }
+        }
+      }
+    },
+    "Suche oben nach einem Produkt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche oben nach einem Produkt."
+          }
+        }
+      }
+    },
+    "Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu."
+          }
+        }
+      }
+    },
+    "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt."
+          }
+        }
+      }
+    },
+    "Entfernen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "%@ (%lld)": {
       "localizations": {
         "de": {
@@ -577,16 +667,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debug"
-          }
-        }
-      }
-    },
-    "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal."
           }
         }
       }
@@ -2597,16 +2677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "So funktioniert Indooro"
-          }
-        }
-      }
-    },
-    "Suche unter „Suchen“ nach einem Produkt und öffne die Karte.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suche unter „Suchen“ nach einem Produkt und öffne die Karte."
           }
         }
       }

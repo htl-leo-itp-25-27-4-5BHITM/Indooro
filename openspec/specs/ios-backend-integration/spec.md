@@ -165,8 +165,6 @@ The iOS app SHALL report upsell events with `eventType` values `shown`, `accepte
 ### Requirement: By-ids request refuses more than 100 ids without crashing
 The iOS app's `ProductsByIdsEndpoint` SHALL accept at most 100 distinct product ids and SHALL report a larger number by throwing the typed error `ProductsByIdsEndpoint.IDLimitError.tooManyIDs(count:max:)` from its initialiser, where `count` is the number of distinct ids and `max` is 100. It SHALL NOT terminate the process, SHALL NOT silently drop ids and SHALL NOT build a request for such input. Ids SHALL be counted after removal of duplicates, so that input with more than 100 entries but at most 100 distinct ids is accepted.
 
-> **Status 2026-12-12 — NOT WIRED:** the limit holds in `IndooroKit` (`ProductsByIdsEndpoint`, `ShoppingListRefreshCoordinator`), but `indooroApp/` has no caller, so the app never requests by-ids. Tracked: none (EP-79 app wiring open).
-
 #### Scenario: 101 distinct ids
 - **GIVEN** the ids 1 to 101
 - **WHEN** a by-ids endpoint is created

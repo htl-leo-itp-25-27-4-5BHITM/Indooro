@@ -13,6 +13,8 @@ struct ShoppingListDialog {
 
     var isCreating = false
     var renaming: ShoppingList?
+    var deleting: ShoppingList?
+    var clearing: ShoppingList?
     var name = ""
     var isImporting = false
     var selecting: ShoppingList?
@@ -61,12 +63,12 @@ struct ShoppingListMenu: View {
                 Button { dialog.selecting = list } label: { Label("Artikel teilen", systemImage: "person.2") }
             }
             if finishedCount > 0 {
-                Button(role: .destructive) { listManager.clearCompletedItems(in: list.id) } label: {
+                Button(role: .destructive) { dialog.clearing = list } label: {
                     Label("Erledigtes entfernen", systemImage: "trash")
                 }
             }
             if listManager.lists.count > 1 {
-                Button(role: .destructive) { model.deleteList(list.id) } label: {
+                Button(role: .destructive) { dialog.deleting = list } label: {
                     Label("Liste löschen", systemImage: "trash")
                 }
             }
@@ -106,6 +108,7 @@ struct ShoppingListDialogs: ViewModifier {
     @ObservedObject var listManager: ShoppingListManager
     @Binding var dialog: ShoppingListDialog
 
+    @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
 
     func body(content: Content) -> some View {
@@ -126,6 +129,18 @@ struct ShoppingListDialogs: ViewModifier {
                 }
             } message: {
                 Text("Passe den Namen der Liste an.")
+            }
+            .alert("Liste löschen?", isPresented: isPresent($dialog.deleting), presenting: dialog.deleting) { list in
+                Button("Löschen", role: .destructive) { model.deleteList(list.id) }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { list in
+                Text("„\(list.name)“ wird mit allen Artikeln gelöscht.")
+            }
+            .alert("Erledigtes entfernen?", isPresented: isPresent($dialog.clearing), presenting: dialog.clearing) { list in
+                Button("Entfernen", role: .destructive) { listManager.clearCompletedItems(in: list.id) }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { list in
+                Text("Erledigte Artikel: \(list.items.count { $0.status.isCompleted }). Sie werden aus der Liste entfernt.")
             }
             .fileImporter(isPresented: $dialog.isImporting, allowedContentTypes: [.indooroShoppingList]) { result in
                 do {

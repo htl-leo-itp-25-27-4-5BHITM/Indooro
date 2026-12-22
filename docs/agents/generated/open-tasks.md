@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 49 active changes, 932 open tasks in them; 99 archived changes with 278 unticked tasks.
+Totals: 49 active changes, 931 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -32,7 +32,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/add-positioning-outlier-and-stale-beacon-handling` (not started) | 0 | 30 | other 24, local 3, device 1, human 2 |
 | `openspec/changes/add-positioning-quality-indicator` (not started) | 0 | 28 | other 21, local 6, device 1 |
 | `openspec/changes/add-reroute-on-deviation` (not started) | 0 | 29 | other 23, human 2, local 3, device 1 |
-| `openspec/changes/add-shopper-list-refresh-by-ids` | 19 | 13 | local 12, human 1 |
+| `openspec/changes/add-shopper-list-refresh-by-ids` | 20 | 12 | local 11, human 1 |
 | `openspec/changes/add-shopping-list-sync-api` (not started) | 0 | 30 | other 28, human 2 |
 | `openspec/changes/add-staged-store-readiness` (not started) | 0 | 42 | other 37, human 3, local 2 |
 | `openspec/changes/add-store-commissioning-walk` (not started) | 0 | 53 | other 43, device 4, local 2, human 4 |

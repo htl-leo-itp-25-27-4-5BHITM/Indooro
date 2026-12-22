@@ -19,7 +19,11 @@ struct ShoppingPage: View {
         let open = list.map { listManager.openItems(in: $0.id) } ?? []
         let finished = (list?.items ?? []).filter { $0.status.isCompleted }.sorted { $0.updatedAt > $1.updatedAt }
         // The same resolution the tour is planned from: one stop per shelf, items without a shelf are no stop.
-        let resolved = list.map { ShoppingStopResolver.resolve(for: $0, layoutElements: storeContext.floor.elements) }
+        let resolved = list.map {
+            ShoppingStopResolver.resolve(
+                for: $0, layoutElements: storeContext.floor.elements, storeCode: storeContext.activeStoreCode
+            )
+        }
 
         List {
             header(openCount: open.count, stopCount: resolved?.stops.count ?? 0, finishedCount: finished.count)
@@ -49,10 +53,14 @@ struct ShoppingPage: View {
             }
         }
         .tabScreen(storeContext: storeContext)
-        .safeAreaInset(edge: .bottom, spacing: 0) { dock(hasOpenItems: !open.isEmpty) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Without a floor plan nothing is known about places; starting then leads to the store picker.
+            let nothingHere = !open.isEmpty && resolved?.stops.isEmpty == true && !storeContext.floor.elements.isEmpty
+            dock(hasOpenItems: !open.isEmpty, nothingHere: nothingHere && !isOnTour)
+        }
         .modifier(ShoppingListDialogs(listManager: listManager, dialog: $dialog))
-        .onAppear { preloadSuggestions() }
-        .onChange(of: list?.id) { preloadSuggestions() }
+        .onAppear { listOpened() }
+        .onChange(of: list?.id) { listOpened() }
         .onChange(of: open.compactMap(\.productID)) { preloadSuggestions() }
         .onChange(of: storeContext.activeStore?.id) { preloadSuggestions() }
     }
@@ -87,8 +95,9 @@ struct ShoppingPage: View {
         return String(localized: "\(items), \(stops) im Markt")
     }
 
-    private func row(_ item: ShoppingListItem) -> some View {
-        ShoppingItemRow(
+    private func row(_ stored: ShoppingListItem) -> some View {
+        let item = stored.seen(inStore: storeContext.activeStoreCode)
+        return ShoppingItemRow(
             item: item,
             shelfText: storeContext.floor.location(ofLayoutCode: item.layoutCode),
             hasFloor: !storeContext.floor.elements.isEmpty,
@@ -99,10 +108,18 @@ struct ShoppingPage: View {
         )
     }
 
-    private func dock(hasOpenItems: Bool) -> some View {
-        Group {
+    private func dock(hasOpenItems: Bool, nothingHere: Bool) -> some View {
+        VStack(spacing: Theme.Spacing.small) {
+            if nothingHere {
+                Text("Keiner deiner Artikel hat einen Standort in diesem Markt.")
+                    .font(Theme.Fonts.secondary)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let list, isOnTour || hasOpenItems {
                 Button(isOnTour ? "Einkauf fortsetzen" : "Einkauf starten") { model.startTour(listID: list.id) }
+                    .disabled(nothingHere)
             } else {
                 Button("Artikel suchen") { router.open(.search) }
             }
@@ -111,6 +128,11 @@ struct ShoppingPage: View {
         .padding(.horizontal, Theme.Spacing.margin)
         .padding(.vertical, Theme.Spacing.medium)
         .background(Theme.Colors.page)
+    }
+
+    private func listOpened() {
+        if let list { model.listOpened(list.id) }
+        preloadSuggestions()
     }
 
     private func preloadSuggestions() {

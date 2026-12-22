@@ -29,6 +29,7 @@ final class AppModel {
     let recipeStore: RecipeStore
     let studyStore: StudySessionStore
     let upsellModel: UpsellModel
+    @ObservationIgnored private let listRefresher: ShoppingListRefresher
 
     #if DEBUG
     @ObservationIgnored let simulatedWalk: SimulatedWalk
@@ -55,6 +56,9 @@ final class AppModel {
         recipeStore = RecipeStore(client: client)
         self.studyStore = studyStore ?? StudySessionStore(enabled: AppEnvironment.isStudyModeEnabled)
         upsellModel = UpsellModel(client: client)
+        listRefresher = ShoppingListRefresher(
+            listManager: listManager, storeContext: storeContext, sessionManager: sessionManager, client: client
+        )
         #if DEBUG
         simulatedWalk = SimulatedWalk(beaconManager: beaconManager, navigationSession: navigationSession)
         #endif
@@ -155,6 +159,11 @@ final class AppModel {
         _ = listManager.addProduct(product, to: listManager.selectedList?.id)
     }
 
+    /// A list is on screen: its places are looked up again if that is due.
+    func listOpened(_ listID: UUID) {
+        listRefresher.refresh(listID: listID)
+    }
+
     /// Open item becomes done, every other item becomes open again. Without `listID`: list on tour, else selected list.
     func toggleItem(_ item: ShoppingListItem, in listID: UUID? = nil) {
         setStatus(item.status == .open ? .done : .open, of: item, in: listID)
@@ -179,6 +188,7 @@ final class AppModel {
         mapSearch.clearSearch()
         planningSearch.clearSearch()
         sessionManager.startSession(for: listID)
+        listRefresher.refresh(listID: listID)
         openMapIfRequested()
         presentStorePickerIfNoStore()
     }
@@ -291,6 +301,7 @@ final class AppModel {
     // MARK: - Wiring
 
     private func connect() {
+        listManager.activeStoreCode = { [weak storeContext] in storeContext?.activeStoreCode }
         storeContext.layoutChanges
             .sink { [weak self] previous in self?.activeLayoutChanged(from: previous) }
             .store(in: &subscriptions)
@@ -347,6 +358,11 @@ final class AppModel {
             upsellModel.authorizePlanPreloading(for: store, reason: "manual_store_tap")
         }
         planFromTheFloor(forgettingPosition: isOtherStore)
+        if isOtherStore {
+            for listID in Set([sessionManager.activeListID, listManager.selectedList?.id].compactMap(\.self)) {
+                listRefresher.refresh(listID: listID)
+            }
+        }
         if sessionManager.isActive { preloadTourSuggestions() }
 
         openMapIfRequested()
@@ -414,6 +430,8 @@ final class AppModel {
             return
         }
         listManager.updateItemStatus(item.id, in: listID, status: status)
+        // An item opened again may still carry the place of another store.
+        if status == .open { listRefresher.refresh(listID: listID) }
         guard status != .open, item.productID != nil, let list = listManager.list(with: listID) else { return }
         upsellModel.showOpportunity(
             opportunityId: UpsellModel.itemOpportunityId(for: item), checkedItems: [item], list: list,

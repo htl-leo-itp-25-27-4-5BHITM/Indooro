@@ -11,7 +11,7 @@ Datensaetze (Umgebungsvariable MOCK_DATASET):
   Alles andere liefert 404.
 - ui-test-store: Stores "UITEST-001" (UI-Testmarkt) und "UITEST-002" (UI-Testmarkt 2) mit den Layouts und den
   30 Produkten aus swift/indooro-EinkaeuferFinal/Fixtures/ui-test-store/. Dazu die Produktsuche
-  (/products/search?q=&size= und /products?size=) und /layout/current als Default-Layout.
+  (/products/search?q=&size=, /products?size= und /products/by-ids?ids=) und /layout/current als Default-Layout.
   Fuer scripts/ios/run-ui-tests.sh und die CI.
 
 App im Simulator gegen den Mock starten (nur DEBUG-Builds lesen die Variable):
@@ -158,6 +158,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/products/search":
                 query = query_params.get("q", [""])[0]
                 return self._send(200, _search_products(query, self._size(query_params, 50)))
+            if path == "/api/products/by-ids":
+                wanted = query_params.get("ids", [""])[0].split(",")
+                return self._send(200, [p for p in CONFIG["products"] if str(p["id"]) in wanted])
             if path == "/api/products":
                 return self._send(200, CONFIG["products"][: self._size(query_params, 500)])
 

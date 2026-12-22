@@ -113,6 +113,23 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(tour.snapshot?.currentStop?.id, first.id)
     }
 
+    func testUndoRestoresTheOrderAndTheRouteOrigin() throws {
+        try startTour([bread, milk, water])
+        for completions in 0...1 {
+            for _ in 0..<completions { model.completeCurrentStop() }
+            let order = tour.snapshot?.orderedStops.map(\.id)
+            let origin = model.navigationSession.routeOriginKind
+            let route = model.navigationSession.remainingRoute
+            model.completeCurrentStop()
+            model.undoLastStopCompletion()
+            XCTAssertEqual(tour.snapshot?.orderedStops.map(\.id), order)
+            XCTAssertEqual(model.navigationSession.plan.map(\.id), order)
+            XCTAssertEqual(model.navigationSession.routeOriginKind, origin)
+            XCTAssertEqual(model.navigationSession.remainingRoute, route)
+        }
+        XCTAssertNotEqual(model.navigationSession.routeOriginKind, .entrance)
+    }
+
     func testUndoAfterTheLastStopResumesTheTour() throws {
         try startTour([bread])
         model.skipCurrentStop()
@@ -195,13 +212,40 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(tour.snapshot?.tourSummary.found, 1)
     }
 
+    func testARestartMidTourKeepsTheRouteOrigin() async throws {
+        let suite = "tour-origin-\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        func launch() async -> AppModel {
+            var dependencies = AppDependencies.preview
+            dependencies.apiClient = client
+            dependencies.defaults = UserDefaults(suiteName: suite)!
+            dependencies.shoppingRepository = ShoppingListRepository(directory: directory, defaults: dependencies.defaults)
+            let launched = AppModel(dependencies: dependencies)
+            await launched.selectStore(StoreFixtures.storeA).value
+            return launched
+        }
+        model = await launch()
+        try startTour([bread, milk, water])
+        model.completeCurrentStop()
+        let origin = model.navigationSession.routeOriginKind
+        let order = tour.snapshot?.orderedStops.map(\.id)
+        XCTAssertNotEqual(origin, .entrance)
+        await model.saveNow()
+
+        model = await launch()
+        XCTAssertEqual(model.navigationSession.routeOriginKind, origin)
+        XCTAssertEqual(tour.snapshot?.orderedStops.map(\.id), order)
+    }
+
     func testAnotherStoreDuringATourPlansTheOpenItemsAgain() async throws {
         try startTour([bread, milk, water])
         model.beaconManager.setManualUserPosition(CGPoint(x: 10, y: 10))
+        client.answers["/products/by-ids"] = .success(ListRefreshAnswer.json([milk]))
         await model.selectStore(StoreFixtures.storeB).value
 
         XCTAssertTrue(tour.isActive)
-        XCTAssertEqual(tour.snapshot?.orderedStops.count, 1)
+        let replanned = await eventually { self.tour.snapshot?.orderedStops.count == 1 }
+        XCTAssertTrue(replanned)
         XCTAssertEqual(tour.snapshot?.currentStop?.items.map(\.productID), [2])
         XCTAssertEqual(tour.snapshot?.tourSummary.withoutShelf, 2)
         XCTAssertEqual(model.navigationSession.activeStopID, tour.snapshot?.currentStop?.id)

@@ -183,7 +183,8 @@ struct SearchPage: View {
                 Text(category == nil ? "Keine Treffer für „\(query)“" : "Keine Produkte in diesem Bereich")
                     .font(Theme.Fonts.row)
                     .foregroundStyle(Theme.Colors.ink)
-                Text(category == nil ? "Probiere einen anderen Suchbegriff." : "Wähle „Alle“ oder suche oben nach einem Produkt.")
+                Text(category == nil ? "Probiere einen anderen Suchbegriff."
+                     : label == .all ? "Suche oben nach einem Produkt." : "Wähle „Alle“ oder suche oben nach einem Produkt.")
                     .font(Theme.Fonts.secondary)
                     .foregroundStyle(Theme.Colors.secondaryText)
             }
@@ -191,9 +192,7 @@ struct SearchPage: View {
         } else {
             RowGroupTitle(text: products.count == 1 ? String(localized: "1 Treffer") : String(localized: "\(products.count) Treffer"))
             ForEach(products, id: \.self) { product in
-                let item = listManager.selectedList?.items.first {
-                    $0.productID == product.id && $0.layoutCode == product.layoutCode && $0.status == .open
-                }
+                let item = listManager.openItem(for: product)
                 SearchResultRow(
                     product: product,
                     shelfText: storeContext.floor.location(ofLayoutCode: product.layoutCode),
