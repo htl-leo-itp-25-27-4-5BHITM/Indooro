@@ -24,11 +24,12 @@ extension StoreFloor {
         return elements.first { $0.matchesProductLayoutCode(code) }
     }
 
-    /// Where a product stands, in the shopper's words: product area, else „Regal 2“. `nil`: not on this floor.
+    /// Where a product stands, in the shopper's words: „Obst & Gemüse, Gang 1“, else „Regal 2“. `nil`: not on this floor.
     /// List, search, map search and target card all show this text.
     func location(ofLayoutCode code: String?) -> String? {
         guard let code, let shelf = shelf(forLayoutCode: code) else { return nil }
-        return shelf.productArea ?? ShelfLocationDescriptor.make(layoutCode: code, shelf: shelf)?.primary
+        if let (area, aisle) = shelf.areaAndAisle { return [area, aisle].compactMap(\.self).joined(separator: ", ") }
+        return ShelfLocationDescriptor.make(layoutCode: code, shelf: shelf)?.primary
     }
 
     /// Product area of a tour stop; the planner's title where the fixture has none.

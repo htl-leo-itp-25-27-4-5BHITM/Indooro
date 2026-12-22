@@ -15,7 +15,7 @@ final class ShoppingListUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Einkauf starten"].exists)
         findProducts.tap()
 
-        let category = app.buttons[UITestSupport.milkShelfLabel]
+        let category = app.buttons["Molkereiprodukte"]
         XCTAssertTrue(category.waitForExistence(timeout: UITestSupport.timeout), "Kategorie des Markts fehlt")
         category.tap()
         let add = app.buttons["Einplanen"].firstMatch

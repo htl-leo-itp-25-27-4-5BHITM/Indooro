@@ -20,7 +20,7 @@ enum UITestSupport {
 
     static let pickerTitle = "Wo kaufst du ein?"
     static let searchPlaceholder = "Was möchtest du kaufen?"
-    static let milkShelfLabel = "Gang 2 – Molkereiprodukte"
+    static let milkShelfLabel = "Molkereiprodukte, Gang 2"
     /// Alle Regalbeschriftungen des ui-test-store-Layouts (fuer Stoppnamen).
     static let shelfLabels: Set<String> = [
         "Gang 1 – Obst & Gemüse",

@@ -403,7 +403,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         captureDynamicTypeEvidence(empty.staticTexts["Offene Artikel"].firstMatch, in: empty, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    evidenceKey: "Share sheet - Offene Artikel")
-        for label in ["1 von 1 Positionen, 1 Artikel ausgewählt", "Bio-Vollmilch 1L", "Regal: 520/2/1/1"] {
+        for label in ["1 von 1 Positionen, 1 Artikel ausgewählt", "Bio-Vollmilch 1L", UITestSupport.milkShelfLabel] {
             captureDynamicTypeEvidence(empty.staticTexts[label].firstMatch, in: empty, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                        evidenceKey: "Share sheet - \(label)")
@@ -809,7 +809,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 if issue.auditType == .dynamicType,
                    (element.elementType == .staticText
                     && ["1 von 1 Positionen, 1 Artikel ausgewählt", "Offene Artikel", "Bio-Vollmilch 1L",
-                        "Regal: 520/2/1/1"].contains(element.label))
+                        UITestSupport.milkShelfLabel].contains(element.label))
                     || (element.elementType == .button
                         && ["Abbrechen", "Alle", "Keine", "Kopie teilen", "Aus Liste senden"].contains(element.label)) {
                     // Run 46260856904 reported exactly these sheet elements, all semantic

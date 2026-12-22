@@ -7,6 +7,8 @@ struct TargetSheet: View {
     let product: Product
     /// Fixture that carries the product; nil = not on this floor plan.
     let shelf: LayoutElement?
+    /// Shelf in the shopper's words.
+    let location: String?
     let distance: String?
     let isRouteShown: Bool
     let isInList: Bool
@@ -88,8 +90,7 @@ struct TargetSheet: View {
 
     private var subtitle: String {
         let price = product.price > 0 ? PriceText.format(product.price) : nil
-        guard let shelf else { return [ShelfLocationDescriptor.notInTestAreaText, price].compactMap(\.self).joined(separator: ", ") }
-        return [shelf.areaAndAisle?.area, shelf.areaAndAisle?.aisle, price].compactMap(\.self).joined(separator: ", ")
+        return [location ?? ShelfLocationDescriptor.notInTestAreaText, price].compactMap(\.self).joined(separator: ", ")
     }
 
     /// „2. Boden von unten · Position 3“.

@@ -226,6 +226,7 @@ struct StoreMapPage: View {
         } else if let target = targetProduct {
             TargetSheet(
                 model: model, product: target, shelf: storeContext.floor.shelf(forLayoutCode: target.layoutCode),
+                location: storeContext.floor.location(ofLayoutCode: target.layoutCode),
                 distance: distanceText, isRouteShown: router.targetGuidance.isActive(for: target),
                 isInList: listManager.containsProduct(target), maxHeight: maxHeight
             )
