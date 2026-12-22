@@ -2,6 +2,7 @@ import IndooroModels
 import XCTest
 @testable import MCindooroApp
 
+@MainActor
 final class SearchCategoryTests: XCTestCase {
     func testCategoriesComeFromNamedShelvesAndMergeSameNames() throws {
         let elements = try JSONDecoder.indooro.decode([LayoutElement].self, from: Data("""
