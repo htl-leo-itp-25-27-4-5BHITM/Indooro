@@ -195,4 +195,26 @@ final class ShoppingListRefreshTests: XCTestCase {
         let free = ShoppingListItem(freeIngredientName: "Salz", sourceRecipeId: nil, sourceRecipeName: nil, ingredientQuantity: nil, ingredientUnit: nil)
         XCTAssertFalse(ShoppingListRefresh.isDue(items: [done, free], now: now))
     }
+
+    // MARK: store of the place
+
+    func testPlaceAndAvailabilityHoldOnlyInTheirStore() {
+        var i = item(1); i.storeCode = "A"; i.availability = .unavailable
+        XCTAssertEqual(i.seen(inStore: "A"), i)
+        XCTAssertEqual(i.seen(inStore: nil), i)
+        XCTAssertNil(i.seen(inStore: "B").layoutCode)
+        XCTAssertNil(i.seen(inStore: "B").availability)
+        XCTAssertNotNil(item(1).seen(inStore: "B").layoutCode, "stored before storeCode existed")
+    }
+
+    func testAnotherStoreIsDueAndTheAnswerTakesItOver() {
+        var i = item(1); i.storeCode = "A"; i.availabilityCheckedAt = now
+        XCTAssertFalse(ShoppingListRefresh.isDue(items: [i], now: now, storeCode: "A"))
+        XCTAssertTrue(ShoppingListRefresh.isDue(items: [i], now: now, storeCode: "B"))
+        let same = ShoppingListRefresh.apply([product(1, "310/1/1/1")], to: list([i]), now: now, storeCode: "B")
+        XCTAssertEqual(same.list.items[0].storeCode, "B")
+        XCTAssertEqual(same.changedItemIDs, [i.id], "the item gets its place back although the code is equal")
+        let blank = ShoppingListRefresh.apply([product(1, "")], to: list([i]), now: now, storeCode: "B")
+        XCTAssertEqual(blank.list.items[0].layoutCode, "", "the code of the other store is not carried over")
+    }
 }

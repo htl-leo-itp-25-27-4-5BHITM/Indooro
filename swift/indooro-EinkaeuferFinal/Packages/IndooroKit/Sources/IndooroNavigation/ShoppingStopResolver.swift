@@ -59,7 +59,10 @@ public enum ShoppingStopResolver {
     /// Loest die offenen Artikel zu Stopps auf, ohne zu ordnen oder zu planen.
     /// `accessCells`: Zugangszellen der Regale (`ShelfAccessCells`); ein Regal mit Zugangszelle bekommt sie als Routenziel,
     /// der Regalmittelpunkt bleibt der Kartenpunkt. Ohne Angabe zielt die Route wie bisher auf den Mittelpunkt.
-    public static func resolve(for list: ShoppingList, layoutElements: [LayoutElement], accessCells: ShelfAccessCells? = nil) -> ResolvedShoppingList {
+    /// `storeCode`: store of `layoutElements`; items of another store have no place there (`seen(inStore:)`).
+    public static func resolve(for list: ShoppingList, layoutElements: [LayoutElement], accessCells: ShelfAccessCells? = nil, storeCode: String? = nil) -> ResolvedShoppingList {
+        var list = list
+        list.items = list.items.map { $0.seen(inStore: storeCode) }
         let completedItems = list.items
             .filter { $0.status.isCompleted }
             .sorted { $0.updatedAt > $1.updatedAt }
@@ -188,9 +191,10 @@ public enum ShoppingStopResolver {
         routeMode: ShoppingRouteMode,
         userPosition: CGPoint?,
         graph: IndoorGraph?,
-        layoutElements: [LayoutElement]
+        layoutElements: [LayoutElement],
+        storeCode: String? = nil
     ) -> ShoppingRouteSnapshot {
-        let resolved = resolve(for: list, layoutElements: layoutElements)
+        let resolved = resolve(for: list, layoutElements: layoutElements, storeCode: storeCode)
         let ordered = orderedStops(
             resolved.stops,
             start: planningStart(position: userPosition, layoutElements: layoutElements),
