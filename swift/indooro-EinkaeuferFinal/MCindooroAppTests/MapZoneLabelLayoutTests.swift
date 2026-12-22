@@ -18,7 +18,7 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(1, "Wurst SB 1", 0, 0)), "Wurst SB")
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(2, "Kassa 2", 0, 0, type: "wall")), "Kassa")
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(3, "Gang 1", 0, 0)), "Gang 1")
-        XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(4, "Gang 3 – Obst & Gemüse", 0, 0)), "Gang 3")
+        XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(4, "Gang 3 – Obst & Gemüse", 0, 0)), "Obst & Gemüse")
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(5, "Drogerie & Körperpflege", 0, 0)), "Drogerie & Körperpflege")
         XCTAssertNil(MapZoneLabelLayout.zoneTitle(for: try element(6, "Leer", 0, 0)))
         XCTAssertNil(MapZoneLabelLayout.zoneTitle(for: try element(7, "Beacon 1", 0, 0, type: "beacon")))

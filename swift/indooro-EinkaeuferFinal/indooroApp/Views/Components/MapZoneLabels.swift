@@ -48,11 +48,8 @@ enum MapZoneLabelLayout {
 
     static func zoneTitle(for element: LayoutElement) -> String? {
         guard !element.isEmptyMapZone, !element.isAnchor, element.type != "beacon",
-              let full = element.displayMapTitle else { return nil }
-        let head = (full.components(separatedBy: " – ").first ?? full)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !head.isEmpty else { return nil }
-        return normalizedTitle(head)
+              let area = element.productArea else { return nil }
+        return normalizedTitle(area)
     }
 
     static func normalizedTitle(_ title: String) -> String {
