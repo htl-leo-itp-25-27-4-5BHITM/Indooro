@@ -100,6 +100,7 @@ final class NavigationSession: ObservableObject {
         usesSnapshotStream = false
         isArrivalPositioningEnabled = { [weak beaconManager] in beaconManager?.trackingMode == .beacon }
 
+        layoutStoreID = storeContext.activeStore?.id
         core.layoutChanged(graph: storeContext.navigationGraph, entrance: storeContext.layout?.graph.entrance)
         publish()
 
@@ -145,7 +146,7 @@ final class NavigationSession: ObservableObject {
             .dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                MainActor.assumeIsolated { self?.layoutChanged() }
+                MainActor.assumeIsolated { self?.applyActiveLayout() }
             }
             .store(in: &cancellables)
     }
@@ -269,6 +270,23 @@ final class NavigationSession: ObservableObject {
         }
         core.configureQuality(config, aisleLookup: lookup)
     }
+
+    /// Another store: position, progress and target of the old floor mean nothing on the new one, so the core starts
+    /// afresh; a running tour is planned again by `ShoppingSessionManager` on the same layout event.
+    private func applyActiveLayout() {
+        let storeID = storeContext?.activeStore?.id
+        if storeID != layoutStoreID {
+            layoutStoreID = storeID
+            core = NavigationSessionCore()
+            appliedAisleConfidence = false
+            snapshotPosition = nil
+            snapshotTrusted = false
+            clearArrivalSuggestion()
+        }
+        layoutChanged()
+    }
+
+    private var layoutStoreID: UUID?
 
     func layoutChanged(plan: [NavigationStop]? = nil) {
         applyQualityConfigurationIfNeeded()

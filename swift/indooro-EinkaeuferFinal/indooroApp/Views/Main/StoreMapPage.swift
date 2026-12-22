@@ -73,7 +73,7 @@ struct StoreMapPage: View {
     }
 
     private var displayUserPosition: CGPoint? {
-        beaconManager.userPosition ?? beaconManager.rawUserPosition
+        beaconManager.userPosition
     }
 
     private var showsDebugMapElements: Bool {
@@ -321,7 +321,7 @@ struct StoreMapPage: View {
         case .setPosition(_, let point):
             anchorScanStatusMessage = nil
             nextTapSetsPosition = false
-            beaconManager.setManualUserPosition(CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)))
+            beaconManager.setManualUserPosition(CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)), source: .anchor)
             showAnchorScanner = false
         case .storeMismatch:
             anchorScanStatusMessage = nil
@@ -352,7 +352,7 @@ struct StoreMapPage: View {
         case .setPosition(_, let point):
             anchorScanStatusMessage = nil
             nextTapSetsPosition = false
-            beaconManager.setManualUserPosition(CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)))
+            beaconManager.setManualUserPosition(CGPoint(x: CGFloat(point.x), y: CGFloat(point.y)), source: .anchor)
             showAnchorScanner = false
         case .unknownAnchor, .invalid, .storeMismatch:
             anchorScanStatusMessage = "Unbekannter Code – bitte anderen Code scannen"

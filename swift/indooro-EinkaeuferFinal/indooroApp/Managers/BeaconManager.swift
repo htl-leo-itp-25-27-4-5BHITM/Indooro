@@ -113,10 +113,12 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     var gridWidth: Double { storeContext.floor.width }
     var gridHeight: Double { storeContext.floor.height }
 
-    @Published var rawUserPosition: CGPoint?
-    @Published var userPosition: CGPoint?
-    /// Vertrauenswuerdigkeit von `userPosition` (Solver-Tick oder manuell gesetzte Position).
-    @Published private(set) var isPositionTrusted = false
+    /// The one position of the shopper, with its source and trust; `nil` = unknown.
+    @Published private(set) var position: ShopperPosition?
+    var userPosition: CGPoint? { position?.point }
+    var isPositionTrusted: Bool { position?.isTrusted ?? false }
+    /// For `MapView`. Removed with the screen rebuild.
+    var rawUserPosition: CGPoint? { position?.point }
     @Published var userHeadingRadians: Float?
     @Published var isUserHeadingReliable = false
 
@@ -210,6 +212,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     private let headingReliabilityTimeout: TimeInterval = 1.4
 
     private var manualCalibrationRevision: Int = 0
+    private var storeOfPosition: UUID?
     /// Manuelle Kalibrierung gilt als vertraut, bis ein sicherer Solver-Tick eintrifft.
     private var manualPositionHolds = false
     /// Nicht zugeordnete iBeacon-Identitaeten (Anzahl Sichtungen) fuer das Debug-Log; wird mit dem Layout geleert.
@@ -333,7 +336,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             clearBeaconMeasurements()
             tapSetsTarget = false
             // Ohne Beacons gibt es keine Solver-Position; nur eine manuelle Position bleibt vertraut.
-            setPositionTrusted(manualPositionHolds)
+            if !manualPositionHolds { distrustPosition() }
             navigationSamples.send(
                 NavigationSample(
                     projectedPosition: nil,
@@ -342,22 +345,19 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                     isTrusted: false
                 )
             )
-            DispatchQueue.main.async {
-                self.navigationStatusMessage = nil
-            }
+            navigationStatusMessage = nil
         }
     }
 
-    func setManualUserPosition(_ point: CGPoint) {
-        let mapPoint = SIMD2<Float>(Float(point.x), Float(point.y))
-        performManualCalibration(to: mapPoint)
+    /// Position set by the shopper: `.manual` for a tap on the map, `.anchor` for a scanned QR code.
+    /// It counts as trusted until a trusted beacon tick arrives or another store is opened.
+    func setManualUserPosition(_ point: CGPoint, source: PositionSource = .manual) {
+        runManualCalibration(SIMD2<Float>(Float(point.x), Float(point.y)), source: source)
     }
 
     func calibrateAtCurrentEstimate() {
-        guard let current = userPosition ?? rawUserPosition else {
-            return
-        }
-        setManualUserPosition(current)
+        guard let userPosition else { return }
+        setManualUserPosition(userPosition)
     }
 
     // MARK: - BLE update loop
@@ -438,10 +438,10 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     /// Veroeffentlicht das Ergebnis eines Ticks: Rohposition und Blickrichtung aus dem geloesten Punkt,
     /// projizierte Position bei jedem Tick (die Glaettung fuer die Darstellung uebernimmt die Marker-Animation).
-    private func publish(_ estimate: PositionEstimate) {
+    /// Nur im Modus „Mit Ortung“ gerufen. Nicht privat: Tests speisen Ticks ohne Funk ein.
+    func publish(_ estimate: PositionEstimate) {
         // `lastKnown` und `unknown` sind nie vertraut (kein Punkt in diesen Ticks).
-        let isTrusted = trackingMode == .beacon
-            && estimate.point != nil
+        let isTrusted = estimate.point != nil
             && estimate.confidence >= navigationConfig.confidence.lowThreshold
         // Strategien ohne Anzeigemodell (`display == nil`): ohne Punkt gilt die Position als unbekannt.
         let isUnknown: Bool
@@ -458,7 +458,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         if isTrusted {
             manualPositionHolds = false
         }
-        setPositionTrusted(isTrusted || manualPositionHolds)
 
         if let solvedPoint = estimate.rawPoint {
             let movementHeading = estimateHeading(currentPoint: solvedPoint, timestamp: estimate.t)
@@ -467,10 +466,16 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                 movementHeading: reliableHeading,
                 movementHeadingIsFresh: movementHeading != nil
             )
+        }
 
-            DispatchQueue.main.async {
-                self.publishRawUserPosition(CGPoint(solvedPoint))
-            }
+        if manualPositionHolds {
+            // The point the shopper set stays until a trusted tick replaces it (same rule as the route origin).
+        } else if let point = estimate.point {
+            setPosition(ShopperPosition(point: CGPoint(point), source: .beacon, isTrusted: isTrusted))
+        } else if isUnknown {
+            setPosition(nil)
+        } else {
+            distrustPosition()
         }
 
         // Qualitaetseingang nur mit DEBUG-Schalter; ohne Schalter bleibt der Tick wie bisher.
@@ -489,56 +494,21 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                 display: qualityInput?.display
             )
         )
-
-        if let projectedPoint = estimate.point {
-            DispatchQueue.main.async {
-                self.publishUserPosition(CGPoint(projectedPoint))
-            }
-        } else if isUnknown, !manualPositionHolds {
-            // MapView zeichnet `userPosition ?? rawUserPosition`: beide leeren, sonst bleibt der alte Rohpunkt stehen.
-            DispatchQueue.main.async {
-                self.clearUserPositions()
-            }
-        }
     }
 
-    /// Setzt `isPositionTrusted` nur bei Aenderung und immer auf dem Main-Thread.
-    private func setPositionTrusted(_ trusted: Bool) {
-        guard Thread.isMainThread else {
-            DispatchQueue.main.async { self.setPositionTrusted(trusted) }
-            return
-        }
-        if isPositionTrusted != trusted {
-            isPositionTrusted = trusted
-        }
+    /// Publishes only changes, so that unchanged ticks do not redraw any view.
+    private func setPosition(_ new: ShopperPosition?) {
+        if position != new { position = new }
     }
 
-    /// Veroeffentlicht Positionen nur bei Aenderung, damit unveraenderte Ticks keine Views neu auswerten.
-    private func publishUserPosition(_ point: CGPoint) {
-        if userPosition != point {
-            userPosition = point
-        }
-    }
-
-    /// Zustand `unknown`: kein Marker (Main-Thread).
-    private func clearUserPositions() {
-        if userPosition != nil { userPosition = nil }
-        if rawUserPosition != nil { rawUserPosition = nil }
-    }
-
-    private func publishRawUserPosition(_ point: CGPoint) {
-        if rawUserPosition != point {
-            rawUserPosition = point
-        }
+    /// The point stays visible but no longer starts a route.
+    private func distrustPosition() {
+        setPosition(position.map { ShopperPosition(point: $0.point, source: $0.source, isTrusted: false) })
     }
 
     // MARK: - Manual calibration
 
-    private func performManualCalibration(to mapPoint: SIMD2<Float>) {
-        runManualCalibration(mapPoint)
-    }
-
-    private func runManualCalibration(_ mapPoint: SIMD2<Float>) {
+    private func runManualCalibration(_ mapPoint: SIMD2<Float>, source: PositionSource) {
         let timestamp = Date().timeIntervalSince1970
         #if DEBUG
         NavigationRecorder.shared.recordEvent(.calibrate, x: mapPoint.x, y: mapPoint.y)
@@ -562,18 +532,14 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
         // Manuelle Position gilt als vertraut, bis ein sicherer Solver-Tick eintrifft.
         manualPositionHolds = true
-        setPositionTrusted(true)
+        setPosition(ShopperPosition(point: event.mapPoint, source: source, isTrusted: true))
 
         // Die Session baut nur die Route zum aktiven Stopp von hier neu (Plan bleibt).
         manualCalibrations.send(event)
 
-        DispatchQueue.main.async {
-            self.publishUserPosition(CGPoint(effectivePoint))
-            self.publishRawUserPosition(CGPoint(effectivePoint))
-            self.publishUserHeading(nil)
-            self.isUserHeadingReliable = false
-            self.manualCalibrationEvent = event
-        }
+        publishUserHeading(nil)
+        isUserHeadingReliable = false
+        manualCalibrationEvent = event
     }
 
     // MARK: - Confidence + heading
@@ -938,6 +904,12 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     // MARK: - Floor plan from StoreContext
 
     private func use(_ layout: ActiveLayout) {
+        if layout.store?.id != storeOfPosition {
+            // Metres on the old floor mean nothing on the new one.
+            storeOfPosition = layout.store?.id
+            manualPositionHolds = false
+            setPosition(nil)
+        }
         beacons = buildBeacons(from: layout.data.elements)
         appendDebugLog(
             "Layout shop=\(layout.data.shopName) grid=\(layout.floor.width)x\(layout.floor.height) shelves=\(layout.floor.elements.count) beacons=\(beacons.count) source=\(layout.source)"
