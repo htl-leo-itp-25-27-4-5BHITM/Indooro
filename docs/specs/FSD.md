@@ -3,7 +3,7 @@
 | Feld | Wert |
 | --- | --- |
 | Version | 3.0 (Gesamtsystem inkl. iOS-App, mit Ist-Stand je Anforderung) |
-| Stand | 2026-12-12, geprüft gegen Commit `57ba5533`; 40 `Stand`-Werte nach Prüfung am Code korrigiert (siehe `openspec/CONSOLIDATION-2026-12-12.md`) |
+| Stand | 2026-12-12, geprüft gegen Commit `57ba5533`; 40 `Stand`-Werte nach Prüfung am Code korrigiert (siehe `openspec/CONSOLIDATION-2026-12-12.md`). Die iOS-Abläufe (Abschnitt 4, FR-003 bis FR-037) wurden am 2026-12-22 per Code-Lektüre an den Umbau `rebuild-ios-shopper-experience` (Commit `0c309146`) angepasst; dabei liefen keine Tests |
 | Normative Quelle | `openspec/specs/**` (Single Source of Truth). Dieses FSD erklärt das fachliche Bild; bei Widerspruch gilt OpenSpec. |
 | Verwandte Dokumente | [AUDIT](AUDIT.md) · [TSD](TSD.md) · [Architecture Blueprint](ARCHITECTURE_BLUEPRINT.md) · [ROADMAP](ROADMAP.md) (Stand 2026-09, teils überholt) |
 
@@ -45,7 +45,7 @@ Indooro hilft anonymen Supermarkt-Kundinnen und -Kunden, Produkte in einer besti
 
 | Funktion | `pilot` (ausgeliefert) | `full` |
 | --- | --- | --- |
-| Tabs | Start, Planung, Einkaufen, Karte | zusätzlich Rezepte |
+| Tabs | Einkauf, Suchen, Karte | zusätzlich Rezepte |
 | Upsell-Vorschläge | aus | an |
 | AR-Routenvorschau | kein Einstieg | an |
 | Beacon erkennt Filiale | Hinweis „Filiale erkannt – öffnen?“, Nutzer bestätigt | Layout lädt automatisch |
@@ -128,57 +128,57 @@ Die App ruft zusätzlich `/api/mobile/stores/{id}/offers`, `…/offline-package`
 
 ### 4.1 App-Shell
 
-Vier Tabs im Profil `pilot`: **Start** · **Planung** · **Einkaufen** · **Karte**. Im Profil `full` kommt **Rezepte** (zwischen Planung und Einkaufen) dazu (Specs `ios-client-architecture`, `ios-store-map-experience`). Der Karte-Tab trägt den Studienmodus-Einstieg. Querschnittsaktionen:
+Drei Tabs im Profil `pilot`: **Einkauf** · **Suchen** · **Karte**. Im Profil `full` kommt **Rezepte** (vor Karte) dazu. Beim ersten Start wählt die Kundin zuerst eine Filiale; später öffnet der Filialname im Kopf jedes Tabs dieselbe Auswahl. Während einer Tour ist die Tab-Leiste auf der Karte ausgeblendet. Die Specs stehen als Deltas im offenen Change `rebuild-ios-shopper-experience`. Stand: umgesetzt, ungeprüft. Querschnittsaktionen:
 
 | Aktion | Auslöser | Wirkung |
 | --- | --- | --- |
-| Produkt auf Karte zeigen | Pfeil-Button in Suchzeile | aktive Tour stoppen → Ziel setzen → Tab Karte → Kartensuche leeren |
-| Produkt einplanen | „+“ in Suchzeile / Zielkarte | Produkt zur ausgewählten Liste (Menge +1 bei offenem Duplikat) |
-| Tour starten | „Tour starten“ / „Tour fortsetzen“ | Liste wählen → Upsell-Session reset → Tab Karte → letzte Filiale öffnen |
-| Tour beenden | „Beenden“ / Listenlöschung | Snapshot + Routenziel löschen, Upsell-Prompt schließen |
-| Datei öffnen | `.indoorolist` via Dateien/AirDrop | Import-Vorschau im Tab Einkaufen |
+| Produkt auf Karte zeigen | Tipp auf ein Suchergebnis | aktive Tour stoppen → Ziel setzen → Tab Karte |
+| Produkt einplanen | „+“ in der Suche / „Zur Liste“ im Zielblatt | Produkt zur ausgewählten Liste (Menge +1 bei offenem Duplikat) |
+| Einkauf starten | „Einkauf starten“ / „Einkauf fortsetzen“ | Liste wählen → Upsell-Session reset → Tab Karte mit Tourblatt |
+| Einkauf beenden | „Beenden“ (mit Rückfrage), „Einkauf abschließen“, Listenmenü, Listenlöschung | Snapshot + Routenziel löschen |
+| Datei öffnen | `.indoorolist` via Dateien/AirDrop | Import-Vorschau im Tab Einkauf |
 | Filiale erkannt | Beacon-Treffer im Profil `pilot` | Alert „Filiale erkannt – öffnen?“; Layout lädt erst nach Bestätigung |
-| QR-Anker scannen | Karte: Anker-Scan | Position setzen (FR-131) |
-| Ankunftsvorschlag | Tour: nahe am Stopp | Banner schlägt „Erledigt“ vor |
+| QR-Anker scannen | Karte: Positions-Menü | Position setzen (FR-131) |
+| Ankunftsvorschlag | Tour: nahe am Stopp | „Bist du bei …?“ mit „Ja, erledigt“ |
 | Upsell-Vorschlag annehmen | Sheet „Hinzufügen“ (nur `full`) | Produkt mit `addedFromUpsell` zur Tour-Liste, Event `accepted` |
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Start
-    Start --> Planung: Karte "Planung"
-    Start --> Rezepte: Karte "Rezepte" (nur full)
-    Start --> Einkaufen: "Einkaufen öffnen"
-    Start --> Karte: Karte "Shop-Karte"
-    Planung --> Karte: Produkt auf Karte zeigen
-    Rezepte --> Einkaufen: Rezept hinzugefügt (Änderungen > 0)
-    Einkaufen --> Karte: Tour starten
-    Karte --> Einkaufen: "Einkaufen öffnen" / "Liste"
+    [*] --> Filialauswahl: kein gespeicherter Markt
+    [*] --> Einkauf: gespeicherter Markt
+    Filialauswahl --> Einkauf: Markt geladen
+    Einkauf --> Suchen: "Artikel hinzufügen" / "Artikel suchen"
+    Einkauf --> Karte: "Einkauf starten"
+    Suchen --> Karte: Ergebnis antippen
+    Rezepte --> Einkauf: Rezept hinzugefügt (Änderungen > 0, nur full)
+    Karte --> Einkauf: "Liste" / "Einkauf abschließen"
     state "Beliebiger Tab" as Any
-    Any --> Einkaufen: onOpenURL(.indoorolist)
+    Any --> Einkauf: onOpenURL(.indoorolist)
+    Any --> Filialauswahl: Filialname antippen
 ```
 
-### 4.2 Karte: Filial-Übersicht ↔ Indoor-Ansicht
+### 4.2 Filialauswahl und Karte
 
-Die Karte ist „map-first“: die ganze Filiale ist sichtbar, Zonenbeschriftungen stehen auf der Karte, die Filialkarte bleibt offen (Spec `ios-store-map-experience`).
+Die Filialauswahl ist eine Liste ohne Landkarte (Suche ab sechs Filialen). Der Tab Karte zeigt nur den Marktplan: ganzer Markt sichtbar, Bereichsbeschriftungen, schwebende Bedienelemente oben, Zielblatt oder Tourblatt unten. Stand: umgesetzt, ungeprüft.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Overview: Tab erscheint, kein Layout aktiv
-    [*] --> Indoor: Layout aktiv / Tour-Start mit aktivem Filial-Layout
-    Overview --> Selecting: Pin/Karte getippt (keine Auswahl offen)
-    Selecting --> Indoor: Layout der gewählten Filiale geladen
-    Selecting --> Overview: Laden fehlgeschlagen / andere Filiale geladen
-    Overview --> Indoor: Beacon erkennt Filiale (full: automatisch, pilot: nach Bestätigung)
-    Indoor --> Overview: Zurück-Button (Ziel + Suche leeren)
-    state Indoor {
+    [*] --> Auswahl: kein aktiver Markt
+    Auswahl --> Laden: Filiale angetippt
+    Laden --> Auswahl: Laden fehlgeschlagen (Grund + Wiederholen)
+    Laden --> Karte: Plan geladen (Server oder Offline-Kopie)
+    Karte --> Auswahl: Filialname antippen (Einzelziel wird verworfen)
+    state Karte {
         [*] --> Idle
-        Idle --> Searching: > 2 Zeichen
-        Searching --> Idle: Ergebnis gewählt / Text gelöscht
-        Idle --> Target: Zielprodukt gesetzt
-        Target --> Idle: Ziel geschlossen
-        Idle --> Tour: Snapshot vorhanden
-        Target --> Tour: Tour gestartet
-        Tour --> Idle: Tour beendet
+        Idle --> Suche: "Produkt suchen"
+        Suche --> Ziel: Ergebnis gewählt
+        Ziel --> Route: "Weg zeigen"
+        Route --> Ziel: "Weg ausblenden"
+        Ziel --> Idle: "Ziel entfernen"
+        Idle --> Tour: "Einkauf starten"
+        Tour --> Geschafft: kein Stopp mehr
+        Geschafft --> Idle: "Einkauf abschließen"
+        Tour --> Idle: "Beenden"
     }
 ```
 
@@ -187,25 +187,22 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     A[App-Start] --> B[Bundle layout.json anwenden]
-    B --> C{Gespeicherte Auswahl}
-    C -- Version --> V[GET /layout/versions/id]
-    C -- Aktueller Server --> D{Filiale gewählt oder erkannt?}
-    D -- ja --> S[GET /mobile/stores/id/layout/current, ETag]
-    D -- nein --> G[GET /layout/current]
-    V -- Fehler --> G
+    B --> C{Gespeicherter Markt?}
+    C -- ja --> S[GET /mobile/stores/id/layout/current, ETag]
+    C -- nein --> G[GET /layout/current, Filialauswahl offen]
     G -- Fehler --> GC{default.json im Cache?}
     GC -- ja --> GCA[Offline-Kopie anwenden]
     GC -- nein --> H[GET /layout/history?limit=1 → Version laden]
-    H -- Fehler --> B2[Bundle-Layout + Grund]
+    H -- Fehler --> B2[Bundle-Layout bleibt]
     S -- ok --> SF{fallback == true?}
-    SF -- ja --> SW[Hinweis Standard-Layout, fallback-Kennzeichnung]
+    SF -- ja --> SW[Hinweis Ersatzplan]
     SF -- nein --> OK[Filial-Layout aktiv, Cache je Filiale schreiben]
     S -- Fehler --> SC{Cache für Filiale?}
-    SC -- ja --> SCA[Offline-Kopie + Cooldown]
-    SC -- nein --> SE["Filiale erkannt • Layout nicht geladen + Cooldown 15 s"]
+    SC -- ja --> SCA[Offline-Kopie mit Datum]
+    SC -- nein --> SE[bisheriger Markt bleibt, Fehler mit Wiederholen]
 ```
 
-Jede Ladeoperation erhöht eine **Generation**; veraltete Antworten werden verworfen. Die Kaskade ist in `BeaconManager` umgesetzt. `K/IndooroPositioning/LayoutRepository.swift` bildet dieselbe Kette ab und wird von der App nicht aufgerufen.
+Jede Ladeoperation erhöht eine **Generation**; veraltete Antworten werden verworfen. Die Kaskade ist in `StoreContext` umgesetzt. Eine Versionsauswahl gibt es nicht mehr. Bekannte Lücke: beim ersten Start ohne Netz verdeckt die Filialauswahl den Bundle-Plan (KI-27). `K/IndooroPositioning/LayoutRepository.swift` wird von der App nicht aufgerufen.
 
 ### 4.4 Ortung und Navigation
 
@@ -226,8 +223,8 @@ stateDiagram-v2
     Tracking --> OhneOrtung: Nutzer wählt "Ohne Ortung"
     note right of LowConfidence
         Route eingefroren
-        Blue Dot gedämpft + Unsicherheitsring
-        Banner "Position ungenau" / "Position setzen"
+        Positionsmarke grau mit gestricheltem Ring
+        Hinweis "Standort ungenau" / "Festlegen"
     end note
 ```
 
@@ -235,18 +232,19 @@ stateDiagram-v2
 
 ### 4.5 Einkaufstour
 
-Reihenfolge: `TourPlanner` (nächster Nachbar + 2-opt, `PlanningConfig`). Die Backend-Reihenfolge `route-order` nutzt die App nicht.
+Reihenfolge: `TourPlanner` (nächster Nachbar + 2-opt, `PlanningConfig`). Die Backend-Reihenfolge `route-order` nutzt die App nicht. „Nicht gefunden“ nimmt einen Artikel aus der Tour (Status `missing`). Die Tour zählt nur Artikel, die beim Start offen waren. Am Ende zeigt das Tourblatt „Geschafft“ mit der Zahl der Einträge je Ergebnis. Stand: umgesetzt, ungeprüft.
 
 ```mermaid
 stateDiagram-v2
     [*] --> NoTour
-    NoTour --> Active: Tour starten (≥ 1 offener Artikel)
-    Active --> Active: Erledigt / Überspringen → nächster Stopp
+    NoTour --> Active: Einkauf starten (≥ 1 offener Artikel)
+    Active --> Active: Alles gefunden / Stopp überspringen → nächster Stopp
+    Active --> Active: Rückgängig (5 s) → vorheriger Stopp
     Active --> Active: Modus Optimiert ↔ Listenreihenfolge
     Active --> Completed: kein Stopp mehr
     Completed --> Active: neue offene Artikel
     Active --> NoTour: Beenden / Liste gelöscht / Produkt auf Karte zeigen
-    Completed --> NoTour: Beenden
+    Completed --> NoTour: Einkauf abschließen
 ```
 
 ### 4.6 Upsell-Prompt (nur Profil `full`)
@@ -254,7 +252,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> Unauthorized
-    Unauthorized --> Authorized: Filiale manuell auf Karte getippt
+    Unauthorized --> Authorized: Filiale in der Auswahl gewählt
     Authorized --> Loading: preloadPlan (Tour aktiv, uncached Opportunities)
     Loading --> Cached: 2xx + decodierbar
     Loading --> Authorized: Fehler (Event "failed")
@@ -273,7 +271,7 @@ Grenzen: max. 3 Vorschläge je Prompt, max. 10 Prompts je Session, 8 s Abstand a
 | Daten | Speicherort | Offline-Verhalten |
 | --- | --- | --- |
 | Einkaufslisten, Tour-Zustand | `Application Support/ShoppingLists/lists.json` (Schema v2, `ShoppingPersistence`; Migration aus altem UserDefaults-Schlüssel) | vollständig offline nutzbar |
-| Layout-Auswahl | `UserDefaults["selectedLayoutMode"/"selectedLayoutId"]` | wird wiederhergestellt |
+| Letzter Markt | `UserDefaults["lastSelectedStoreID"/"lastSelectedStoreSummary"]` | wird beim Start wieder geöffnet |
 | Indoor-Layout | `Application Support/LayoutCache` je Filiale + `default.json`, dazu Bundle-Layout | Offline → Cache, sonst Bundle-Layout |
 | Filialliste | nur im Speicher | Offline → Fehlerpanel mit Retry |
 | Produktsuche | – | Offline → Fehlerzustand mit Retry; keine Offline-Suche |
@@ -295,13 +293,13 @@ Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · St
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-001 | Kanonisches Projekt | Nur `swift/indooro-EinkaeuferFinal` ist Produkt-App | MUST | `erfüllt` | ios-client-architecture | `MCindooroApp.xcodeproj`; alte Ordner `swift/indooro-`, `swift/indooroApp` liegen noch im Repo |
 | FR-002 | Build-Baseline | iOS 18.5, iPhone+iPad, SwiftUI | MUST | `erfüllt` | ios-client-architecture | `IPHONEOS_DEPLOYMENT_TARGET = 18.5` im pbxproj |
-| FR-003 | Fünf-Tab-Shell | Start/Planung/Rezepte/Einkaufen/Karte, Light Mode, Tint | MUST | `teilweise` | ios-client-architecture | `A/Views/Main/ContentView.swift`. Rezepte-Tab nur im Profil `full`; `pilot` hat vier Tabs. Light-Mode-Zwang ungeprüft. |
-| FR-004 | Start-Dashboard | Liste mit Offen/Erledigt, aktive Tour, Einstiege, Tutorial | SHOULD | `umgesetzt, ungeprüft` | ios-client-architecture | `HomeDashboardView`, `PilotIntroduction`; Rezepte-Karte nur `full`. Kein Test prüft den Inhalt des Dashboards, nur ein Start-Smoke-Test. |
-| FR-005 | Zentrale Store-Instanzen | genau eine Instanz je Manager, zwei Suchstores, `@Observable` | MUST | `teilweise` | ios-client-architecture | `AppRouter`, `UpsellModel` sind `@Observable`; acht Klassen (u. a. `BeaconManager`, `ShoppingListManager`) bleiben `ObservableObject` |
-| FR-006 | Querschnittsaktionen | Produkt fokussieren, Tour starten/stoppen, Vorschlag übernehmen | MUST | `teilweise` | ios-client-architecture | `ContentView.swift` (`focusProductOnMap`, `startShoppingSession`, getestet in `AppRouterTests`, `TourFlowUITests`). „Vorschlag übernehmen“ endet in `UpsellModel.accept` und ist im Profil `pilot` ohne Wirkung. |
+| FR-003 | Tab-Shell | Einkauf/Suchen/(Rezepte)/Karte, Light Mode, Tint | MUST | `umgesetzt, ungeprüft` | ios-client-architecture | `A/Views/Main/ContentView.swift`, `A/App/AppRouter.swift`. Rezepte-Tab nur im Profil `full`. Ersetzt die frühere Fünf-Tab-Shell. |
+| FR-004 | Start-Dashboard | Liste mit Offen/Erledigt, aktive Tour, Einstiege, Tutorial | SHOULD | `überholt` | ios-client-architecture | Bewusst entfernt. Ersatz: Tab „Einkauf“ (FR-056, FR-057), Hilfe im Menü „Mehr“. |
+| FR-005 | Zentrale Store-Instanzen | genau eine Instanz je Manager, zwei Suchstores, `AppModel` als Besitzer | MUST | `teilweise` | ios-client-architecture | `A/App/AppModel.swift`. `AppModel`, `AppRouter`, `UpsellModel` sind `@Observable`; die übrigen Stores bleiben `ObservableObject`. |
+| FR-006 | Querschnittsaktionen | Produkt zeigen, Tour starten/stoppen, Vorschlag übernehmen | MUST | `teilweise` | ios-client-architecture | `A/App/AppModel.swift` (`AppModelTests`, `AppRouterTests`). „Vorschlag übernehmen“ ist im Profil `pilot` ohne Wirkung. |
 | FR-007 | Berechtigungen | Bluetooth, Standort (When In Use), Kamera, Bewegung mit deutschen Texten | MUST | `umgesetzt, ungeprüft` | ios-client-architecture | `INFOPLIST_KEY_NS…UsageDescription` im pbxproj; kein Test und keine CI-Prüfung der Texte |
 | FR-008 | Dokumenttyp `.indoorolist` | UTI-Export, Öffnen aus Dateien/AirDrop | MUST | `umgesetzt, ungeprüft` | ios-client-architecture | `A/Info.plist`, `A/Utilities/ShoppingTransferService.swift`; Tests nur für den Paket-Roundtrip (`TransferPackageTests`), nicht für UTI und Öffnen aus Dateien |
-| FR-009 | Bundle-Layout | erste Karte immer verfügbar | MUST | `erfüllt` | ios-client-architecture | `layout.json` im Bundle; `K/IndooroPositioning/LayoutRepository.swift` |
+| FR-009 | Bundle-Layout | erste Karte immer verfügbar | MUST | `teilweise` | ios-client-architecture | `A/Managers/StoreContext.swift`. Beim ersten Start ohne Netz verdeckt die Filialauswahl den Plan (KI-27). |
 | FR-010 | Debug-Log | ≤ 80 Zeilen, rate-limitiert, nur DEBUG | COULD | `umgesetzt, ungeprüft` | ios-client-architecture | `BeaconManager.appendDebugLog` |
 | FR-011 | API-Basis-URL | LeoCloud HTTPS, konfigurierbar, keine Identitäten | MUST | `umgesetzt, ungeprüft` | ios-backend-integration | `A/Info.plist` ← `swift/indooro-EinkaeuferFinal/Config/*.xcconfig`; Debug-Local erlaubt HTTP nur zu localhost. `AppEnvironmentTests` prüft URL und HTTPS; „keine Identitäten“ ist ungeprüft (OD-7). |
 | FR-012 | Routenkatalog | feste Liste anonymer Routen | MUST | `erfüllt` | ios-backend-integration | `K/IndooroNetworking/*Endpoints.swift`; enthält auch Offers, `/products/by-ids`, `/layout/versions/{id}` |
@@ -313,23 +311,23 @@ Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · St
 | FR-018 | Upsell-Events | shown/accepted/dismissed/suppressed/failed | SHOULD | `nur Profil full` | ios-backend-integration | `MobileUpsellResource` `/events`; `UpsellModel` |
 | FR-019 | Dismissal 24 h | „Nicht mehr für dieses Produkt“ wird serverseitig gespeichert | MUST | `nur Profil full` | ios-backend-integration | `/dismiss` → 202; früherer HTTP 400 im Code behoben; `UpsellModel.dismissCurrentPrompt` hinter `allowsExtendedFeatures`; kein Test |
 | FR-020 | Store-gefilterte Suche | `storeId`/`storeCode` mitsenden | MUST | `erfüllt` | product-catalog-search | `ProductEndpoints.swift`, `ProductSearchStore` |
-| FR-021 | Freitextsuche Planung | ab 3 Zeichen, `size=80`, sortiert | MUST | `erfüllt` | ios-product-planning | `ShoppingFeatureViews.swift` |
-| FR-022 | Kategorie-Browse | 13 Kategorien über Layout-Code-Präfix | SHOULD | `umgesetzt, ungeprüft` | ios-product-planning | `ProductSearchStore.searchProducts(layoutCodePrefixes:)`; Zahl 13 ungeprüft |
-| FR-023 | Kennzeichnungsfilter | Ohne/Bio/Demeter im Kategorie-Modus | COULD | `erfüllt` | ios-product-planning | `ShoppingFeatureViews.swift` |
-| FR-024 | Schnellsuche-Chips | kategorieabhängig, ohne Kaufdaten | COULD | `umgesetzt, ungeprüft` | ios-product-planning | `ShoppingFeatureViews.swift`; Titel-Korrektur ungeprüft |
-| FR-025 | Geplante Artikel | max. 7 Vorschau, Swipe-Löschen, Link zu allen | SHOULD | `umgesetzt, ungeprüft` | ios-product-planning | `ShoppingFeatureViews.swift` |
+| FR-021 | Freitextsuche | Tab „Suchen“, ab 3 Zeichen, `size=80`, sortiert | MUST | `erfüllt` | ios-product-planning | `A/Views/Search/SearchPage.swift`, `ProductSearchStoreTests` |
+| FR-022 | Kategorie-Browse | Kategorien aus den Regalen des aktiven Marktplans | SHOULD | `erfüllt` | ios-product-planning | `A/Views/Search/SearchCategory.swift`, `SearchCategoryTests`. Keine feste Kategorienliste mehr. |
+| FR-023 | Kennzeichnungsfilter | Alle (Standard)/Bio/Demeter im Kategorie-Modus | COULD | `umgesetzt, ungeprüft` | ios-product-planning | `A/Views/Search/SearchPage.swift` |
+| FR-024 | Schnellsuche-Chips | kategorieabhängig, ohne Kaufdaten | COULD | `überholt` | ios-product-planning | Bewusst entfernt. Ersatz: Suche und Kategorien (FR-021, FR-022). |
+| FR-025 | Geplante Artikel | Vorschau der geplanten Artikel in der Suche | SHOULD | `überholt` | ios-product-planning | Bewusst entfernt. Ersatz: Tab „Einkauf“ (FR-056); die Suche zeigt die geplante Menge je Produkt. |
 | FR-026 | Duplikat-Merge | gleicher Artikel+Code offen → Menge +1 | MUST | `erfüllt` | ios-product-planning | `A/Managers/ShoppingListManager.swift` `addProduct` |
-| FR-027 | Filial-Übersicht | MapKit, Pins nur mit echten Koordinaten | MUST | `erfüllt` | mobile-store-detection, ios-store-map-experience | `StoreMapPage.swift`; Filialen ohne Koordinaten stehen getrennt in der Liste; Fake-Koordinaten entfernt |
-| FR-028 | Manuelle Filialwahl | Tap lädt Layout, Doppel-Tap gesperrt | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `StoreMapPage.swift`, `BeaconManager.loadStoreLayout`; Doppel-Tap-Sperre ungeprüft |
-| FR-029 | Indoor-Karte maßstäblich | Fit-to-screen, Zoom 0,65–2,5, Z-Order, Zonenbeschriftung | MUST | `teilweise` | ios-store-map-experience | `A/Views/Main/MapView.swift`, `MapZoneLabels.swift`. Nightly „iOS Accessibility Audit“ schlägt seit 2026-12-05 fehl (Kontrast, abgeschnittener Text bei Zonenbeschriftungen). |
+| FR-027 | Filialauswahl | Liste ohne Landkarte, erster Bildschirm, von jedem Tab erreichbar | MUST | `umgesetzt, ungeprüft` | mobile-store-detection, ios-store-map-experience | `A/Views/Main/StorePickerView.swift`, `StorePickerTests`. Ersetzt die MapKit-Übersicht. |
+| FR-028 | Manuelle Filialwahl | Tipp lädt den Plan; Tipp auf eine andere Filiale ersetzt die laufende Ladung | MUST | `erfüllt` | ios-store-map-experience | `A/Managers/StoreContext.swift`, `StoreContextTests` |
+| FR-029 | Indoor-Karte maßstäblich | ganzer Markt sichtbar, Zoom bis 2,5, Z-Order, Bereichsbeschriftung | MUST | `teilweise` | ios-store-map-experience | `A/Views/Main/MapView.swift`, `A/Views/Map/StoreFloorView.swift`, `MapZoneLabels.swift`. Nightly „iOS Accessibility Audit“ war zuletzt rot; nach dem Umbau nicht erneut geprüft. |
 | FR-030 | Rotierte Elemente | Darstellung und Routing berücksichtigen Rotation | MUST | `erfüllt` | ios-store-map-experience | `K/IndooroNavigation/IndoorGraph.swift` (`footprintCells`); Routing-Lücke geschlossen |
-| FR-031 | Blue Dot mit Heading | Pfeil nur bei zuverlässigem Kompass | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Components/UserLocationMarker.swift`; Kompass nur am Gerät prüfbar |
-| FR-032 | Unsichere Position kennzeichnen | < 3 Beacons / Low Confidence sichtbar (Ring, Banner) | MUST | `erfüllt` | mobile-positioning-navigation | `StoreMapPage.swift` (`positionBanner`, `isPositionTrusted`), `UserLocationMarker.swift`; gilt jetzt auch ohne AR |
-| FR-033 | Routenlinie + Restdistanz | „Noch ca. n m“ | MUST | `erfüllt` | ios-store-map-experience | `StoreMapPage.swift` |
-| FR-034 | Zielkarte | Gang/Regal, Route starten, Einplanen | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `StoreMapPage.swift`, `ShelfView.swift`; Text ungeprüft |
-| FR-035 | Tour-Panel | Erledigt, Überspringen, Modus, offene/ungelöste Artikel, Ankunftsvorschlag | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `StoreMapPage.swift` (`skipCurrentStop`), `ShoppingFeatureViews.swift`. Getestet sind nur „Erledigt“ (`TourFlowUITests`) und der Ankunftsvorschlag; Überspringen, Modus und ungelöste Artikel ohne Test. |
-| FR-036 | Einstellungen | Tracking-Modus, Zoom, Tap setzt Ziel, AR-Start | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Main/SettingsSheet.swift`; AR-Start nur `full`; kein Test des Einstellungsverhaltens |
-| FR-037 | Karten-Tap | Ziel oder Position setzen (nur wenn freigeschaltet) | SHOULD | `erfüllt` | ios-store-map-experience | `StoreMapPage.swift` (`.setPosition`) |
+| FR-031 | Positionsmarke mit Blickrichtung | Pfeil nur an vertrauter Beacon-Position mit zuverlässigem Kompass; Aussehen je Quelle | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Components/UserLocationMarker.swift`; Kompass nur am Gerät prüfbar |
+| FR-032 | Unsichere Position kennzeichnen | < 3 Beacons / Low Confidence sichtbar (grauer Punkt, Ring, Hinweis) | MUST | `umgesetzt, ungeprüft` | mobile-positioning-navigation | `A/Views/Map/MapChrome.swift` (`MapPositionChip`), `UserLocationMarker.swift`. Statustext „Position unbekannt“ wird nicht gezeigt (KI-30). |
+| FR-033 | Routenlinie + Restdistanz | „noch ca. n m“, „ab Eingang ca. n m“, „ab <Stopp> …“, „(simuliert)“ | MUST | `erfüllt` | ios-store-map-experience | `A/Views/Map/MapTexts.swift` (`RouteDistanceText`, `RouteDistanceTextTests`) |
+| FR-034 | Zielblatt | Bereich/Gang/Preis, „Weg zeigen“, „Zur Liste“ | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Map/TargetSheet.swift` |
+| FR-035 | Tourblatt | Alles gefunden, Nicht gefunden, Überspringen, Rückgängig, Modus, Ankunftsvorschlag, Abschluss | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Tour/TourSheet.swift`, `AppModelTests`, `TourFlowUITests` (Lauf nach dem Umbau nicht belegt) |
+| FR-036 | Einstellungen | Ortungsmodus, Kartengröße, „Tippen setzt Ziel“ (DEBUG), AR-Start | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Main/SettingsSheet.swift`; AR-Start nur `full`; Modus „Simulation“ nur DEBUG |
+| FR-037 | Karten-Tap | Ziel oder Position setzen (nur wenn freigeschaltet) | SHOULD | `teilweise` | ios-store-map-experience | `A/Views/Main/MapView.swift`. Beim App-Start setzt ein Tap trotz „Ohne Ortung“ ein Ziel (KI-28). |
 | FR-038 | Rezeptliste + Suche | Seite 0/20, Suche ab 2 Zeichen, Pull-to-Refresh | MUST | `nur Profil full` | ios-recipe-experience | `A/Managers/RecipeStore.swift`; ganzer Tab im Profil `pilot` ausgeblendet |
 | FR-039 | Umlaut-Normalisierung | Transliterationen → Umlaute | SHOULD | `nur Profil full` | ios-recipe-experience | `K/IndooroModels/RecipeModels.swift` (Test `RecipeDecodingTests`); erreichbar nur über den Rezepte-Tab |
 | FR-040 | Rezeptdetail + Mapping | store-bezogener Mapping-Status je Zutat | MUST | `nur Profil full` | ios-recipe-experience | `RecipeEndpoints.swift`; `MobileRecipeResource` |
@@ -340,7 +338,7 @@ Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · St
 | FR-045 | Filialwechsel per Beacon | Layout der erkannten Filiale automatisch laden | MUST | `nur Profil full` | mobile-store-detection | Im Profil `pilot` nur Hinweis mit Bestätigung; Ersatz dort: FR-139 |
 | FR-046 | Layout-Fehler sichtbar | „erkannt • Layout nicht geladen“ | MUST | `umgesetzt, ungeprüft` | mobile-store-detection | `BeaconManager`-Statustext; Wortlaut ungeprüft |
 | FR-047 | Offline-Layout-Cache | letzte Filial-/Default-Layouts | SHOULD | `erfüllt` | mobile-positioning-navigation | `K/IndooroPersistence/LayoutCacheStore.swift` |
-| FR-048 | Server-Fallback-Kennzeichnung | `fallback: true` sichtbar | SHOULD | `erfüllt` | mobile-positioning-navigation | `BeaconManager`, `StoreMapPage.swift` |
+| FR-048 | Server-Fallback-Kennzeichnung | `fallback: true` sichtbar | SHOULD | `erfüllt` | mobile-positioning-navigation | `StoreContext.layoutNotice`, `StoreContextTests` |
 | FR-049 | Positionierungs-Pipeline | dokumentierte Parameter, RSSI-Filter, Ranging-Glättung | MUST | `erfüllt` | mobile-positioning-navigation | `K/IndooroNavigation/PositioningPipeline.swift`, `StabilizedNavigationConfig.swift` |
 | FR-050 | Zustandsmaschine | Low Confidence friert Route ein | MUST | `erfüllt` | mobile-positioning-navigation | `NavigationSessionCore.isLowConfidence`; Schwellen 0,35 / 0,55 |
 | FR-051 | Sprungunterdrückung | 3 Bestätigungen, ≤ 1 Hz | MUST | `erfüllt` | mobile-positioning-navigation | `StabilizedNavigationConfig.swift`; Werte `provisional`; ≤ 1 Hz nicht einzeln geprüft |
@@ -501,7 +499,7 @@ Nicht-Ziele im Projektauftrag (`README.md`): (1) Live-Tracking der Nutzerbewegun
 
 | ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-131 | QR-Anker setzt Position | Ein gescannter QR-Anker setzt die Position und kalibriert. | SHOULD | `umgesetzt, ungeprüft` | qr-anchor-positioning | `A/Views/Scan/AnchorScannerView.swift`, `StoreMapPage.swift`; Kamera nur am Gerät prüfbar |
+| FR-131 | QR-Anker setzt Position | Ein gescannter QR-Anker setzt die Position und kalibriert. | SHOULD | `umgesetzt, ungeprüft` | qr-anchor-positioning | `A/Views/Scan/AnchorScannerView.swift`, `A/Views/Main/StoreMapPage.swift`; Kamera nur am Gerät prüfbar |
 | FR-132 | Anker im Admin druckbar | Anker lassen sich im Admin drucken. | COULD | `erfüllt` | qr-anchor-positioning | `U/AnchorPrintPage.tsx`, `U/anchors.ts` (Tests `U/anchors.test.ts`). Browser-Test `tests/browser/anchor-print.spec.ts`. |
 
 ### 5.15 Ortungsstrategien und Guidance (FR-133 – FR-137)
@@ -554,7 +552,7 @@ sequenceDiagram
     participant API as Quarkus /api/mobile/stores
     participant SVC as MobileStoreService
     participant PG as PostgreSQL
-    participant UI as ContentView / StoreMapPage
+    participant UI as ContentView / StoreContext
     BM->>API: GET /beacon-identities (Start, alle 60 s)
     API->>SVC: listBeaconIdentities()
     SVC->>PG: aktive Beacons mit aktiver Zuordnung
@@ -592,30 +590,32 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor K as Kundin
-    participant Map as StoreMapPage
-    participant BM as BeaconManager
+    participant UI as Filialauswahl / Suchen / Karte
+    participant AM as AppModel
+    participant SC as StoreContext
     participant PS as ProductSearchStore
     participant API as Quarkus
     participant OS as OpenSearch
-    K->>Map: Tippt Filial-Pin
-    Map->>BM: loadStoreLayout(storeId)
-    BM->>API: GET /mobile/stores/{id}/layout/current
-    API-->>BM: Layout
-    BM-->>Map: isLoadingLayout=false, activeLayoutStore
-    Map->>Map: Indoor-Ansicht (im Profil full: Upsell-Preload freigeben)
-    K->>Map: tippt "butter"
-    Map->>PS: searchProducts("butter", size 50)
-    PS->>API: GET /products/search?q=butter&size=50&storeId/storeCode
+    participant NS as NavigationSession
+    K->>UI: tippt Filiale an
+    UI->>AM: selectStore(store)
+    AM->>SC: select(store)
+    SC->>API: GET /mobile/stores/{id}/layout/current
+    API-->>SC: Layout
+    SC-->>AM: layoutChanges
+    AM->>UI: Auswahl schließen (im Profil full: Upsell-Preload freigeben)
+    K->>UI: sucht "butter"
+    UI->>PS: searchProducts("butter", size 80)
+    PS->>API: GET /products/search?q=butter&size=80&storeId/storeCode
     API->>OS: multi_match fuzzy + Kompositazerlegung + term storeId
     OS-->>API: Treffer
     API-->>PS: [Product]
-    PS-->>Map: searchResults
-    K->>Map: "Auf Karte zeigen"
-    Map->>BM: setTargetProduct(product)
-    BM->>BM: Layout-Code → Regal → Mittelpunkt
-    BM->>BM: RouteManager.setDestination (A* auf Rastergraph)
-    BM-->>Map: targetPosition, navigationRoute
-    Map->>K: Zielkarte + Routenlinie + "Noch ca. n m"
+    K->>UI: tippt Ergebnis an
+    UI->>AM: show(product)
+    AM->>NS: setSingleTarget(Regal-Mittelpunkt)
+    NS-->>UI: Zielblatt + Distanz
+    K->>UI: "Weg zeigen"
+    UI->>K: Routenlinie
 ```
 
 ### 6.3 Tour-Stopp erledigt → Upsell (nur Profil full, Backend-KI standardmäßig aus)
@@ -624,7 +624,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor K as Kundin
-    participant Map as StoreMapPage
+    participant Map as Tourblatt
     participant SM as ShoppingSessionManager
     participant LM as ShoppingListManager
     participant Up as UpsellModel
@@ -650,8 +650,8 @@ sequenceDiagram
     end
     US-->>Up: {opportunities, source, expiresAt, debug}
     Up->>Up: cachedOpportunities[key]
-    K->>Map: "Erledigt"
-    Map->>SM: markCurrentStopDone
+    K->>Map: "Alles gefunden"
+    Map->>SM: AppModel.completeCurrentStop → markCurrentStopDone
     SM->>LM: markItems(stop.items, .done)
     SM->>SM: sync → nächster Stopp als Routenziel
     Map->>Up: showOpportunity("station:shelf-…")
@@ -697,7 +697,7 @@ sequenceDiagram
     RV->>LM: addRecipeIngredients(recipe, mapping, includeFree, selected, listId)
     LM->>LM: gemappte → Produkt (Merge +1), sonst freier Eintrag
     LM->>LM: persist (lists.json)
-    RV->>RV: Tab "Einkaufen" (wenn Änderungen)
+    RV->>RV: Tab "Einkauf" (wenn Änderungen)
 ```
 
 ### 6.5 Liste teilen und importieren
