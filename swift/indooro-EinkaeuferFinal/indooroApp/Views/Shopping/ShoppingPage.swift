@@ -1,0 +1,121 @@
+import IndooroModels
+import IndooroNavigation
+import SwiftUI
+
+/// Tab „Einkauf“: the selected list, its open and finished items and the one button into the store.
+struct ShoppingPage: View {
+    @ObservedObject var listManager: ShoppingListManager
+    @ObservedObject var sessionManager: ShoppingSessionManager
+    @ObservedObject var storeContext: StoreContext
+
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    @State private var dialog = ShoppingListDialog()
+
+    private var list: ShoppingList? { listManager.selectedList }
+    private var isOnTour: Bool { list != nil && list?.id == sessionManager.activeListID }
+
+    var body: some View {
+        let open = list.map { listManager.openItems(in: $0.id) } ?? []
+        let finished = (list?.items ?? []).filter { $0.status.isCompleted }.sorted { $0.updatedAt > $1.updatedAt }
+        // The same resolution the tour is planned from: one stop per shelf, items without a shelf are no stop.
+        let resolved = list.map { ShoppingStopResolver.resolve(for: $0, layoutElements: storeContext.floor.elements) }
+
+        List {
+            header(openCount: open.count, stopCount: resolved?.stops.count ?? 0, finishedCount: finished.count)
+
+            if open.isEmpty && finished.isEmpty {
+                Text("Deine Liste ist leer. Suche die Artikel, die du heute brauchst.")
+                    .font(.body)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+                    .screenRow(vertical: Theme.Spacing.large)
+            } else {
+                Button { router.open(.search) } label: {
+                    Label("Artikel hinzufügen", systemImage: "plus")
+                        .font(Theme.Fonts.row)
+                        .foregroundStyle(Theme.Colors.brandText)
+                        .frame(maxWidth: .infinity, minHeight: Theme.buttonHeight, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .screenRow(separator: true)
+            }
+
+            ForEach(open) { row($0) }
+
+            if !finished.isEmpty {
+                RowGroupTitle(text: String(localized: "Erledigt"))
+                ForEach(finished) { row($0) }
+            }
+        }
+        .tabScreen(storeContext: storeContext)
+        .safeAreaInset(edge: .bottom, spacing: 0) { dock(hasOpenItems: !open.isEmpty) }
+        .modifier(ShoppingListDialogs(listManager: listManager, dialog: $dialog))
+        .onAppear { preloadSuggestions() }
+        .onChange(of: list?.id) { preloadSuggestions() }
+        .onChange(of: open.compactMap(\.productID)) { preloadSuggestions() }
+        .onChange(of: storeContext.activeStore?.id) { preloadSuggestions() }
+    }
+
+    private func header(openCount: Int, stopCount: Int, finishedCount: Int) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+            HStack(alignment: .top, spacing: Theme.Spacing.small) {
+                ScreenTitle(text: list?.name ?? String(localized: "Einkauf"))
+                if let list {
+                    ShoppingListMenu(
+                        listManager: listManager, list: list, isOnTour: isOnTour,
+                        openCount: openCount, finishedCount: finishedCount, dialog: $dialog
+                    )
+                }
+            }
+            if openCount > 0 || finishedCount > 0 {
+                Text(summary(openCount: openCount, stopCount: stopCount))
+                    .font(.body)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("listSummary")
+            }
+        }
+        .screenRow(vertical: Theme.Spacing.small)
+    }
+
+    private func summary(openCount: Int, stopCount: Int) -> String {
+        guard openCount > 0 else { return String(localized: "Alles erledigt") }
+        let items = String(localized: "\(openCount) Artikel offen")
+        guard stopCount > 0 else { return items }
+        let stops = stopCount == 1 ? String(localized: "1 Stopp") : String(localized: "\(stopCount) Stopps")
+        return String(localized: "\(items), \(stops) im Markt")
+    }
+
+    private func row(_ item: ShoppingListItem) -> some View {
+        ShoppingItemRow(
+            item: item,
+            shelfText: item.layoutCode.flatMap {
+                ShelfLocationDescriptor.make(layoutCode: $0, shelves: storeContext.floor.elements)?.primary
+            },
+            hasFloor: !storeContext.floor.elements.isEmpty,
+            onToggle: { model.toggleItem(item, in: list?.id) },
+            onQuantity: { quantity in
+                if let list { listManager.updateItemQuantity(item.id, in: list.id, quantity: quantity) }
+            }
+        )
+    }
+
+    private func dock(hasOpenItems: Bool) -> some View {
+        Group {
+            if let list, isOnTour || hasOpenItems {
+                Button(isOnTour ? "Einkauf fortsetzen" : "Einkauf starten") { model.startTour(listID: list.id) }
+            } else {
+                Button("Artikel suchen") { router.open(.search) }
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .padding(.horizontal, Theme.Spacing.margin)
+        .padding(.vertical, Theme.Spacing.medium)
+        .background(Theme.Colors.page)
+    }
+
+    private func preloadSuggestions() {
+        if let list { model.preloadSuggestions(for: list) }
+    }
+}

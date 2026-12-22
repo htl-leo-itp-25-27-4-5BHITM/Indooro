@@ -29,19 +29,11 @@ struct ContentView: View {
         @Bindable var router = model.router
         TabView(selection: $router.selectedSection) {
             Tab("Einkauf", systemImage: "bag", value: AppSection.shopping) {
-                ShoppingListsPage(
-                    listManager: listManager,
-                    sessionManager: sessionManager,
-                    storeContext: storeContext,
-                    pendingImportPackage: $router.pendingShoppingImportPackage,
-                    importErrorMessage: $router.shoppingImportErrorMessage
-                )
-                .safeAreaInset(edge: .top) { storeSwitcherRow }
+                ShoppingPage(listManager: listManager, sessionManager: sessionManager, storeContext: storeContext)
             }
 
             Tab("Suchen", systemImage: "magnifyingglass", value: AppSection.search) {
-                ProductsPage(listManager: listManager, storeContext: storeContext, productSearch: model.planningSearch)
-                    .safeAreaInset(edge: .top) { storeSwitcherRow }
+                SearchPage(listManager: listManager, storeContext: storeContext, productSearch: model.planningSearch)
             }
 
             if AppEnvironment.allowsExtendedFeatures {
@@ -107,14 +99,7 @@ struct ContentView: View {
             .presentationDragIndicator(.visible)
         }
         // Last, so that sheets and alerts above inherit the app colour instead of system blue.
-        .tint(Color(red: 0.12, green: 0.46, blue: 0.39))
-    }
-
-    private var storeSwitcherRow: some View {
-        StoreSwitcher(storeContext: storeContext)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Theme.Spacing.margin)
-            .background(Theme.Colors.page)
+        .tint(Theme.Colors.brandText)
     }
 
     /// Calm cover while the last store is restored, so that neither the empty app nor the picker flashes.

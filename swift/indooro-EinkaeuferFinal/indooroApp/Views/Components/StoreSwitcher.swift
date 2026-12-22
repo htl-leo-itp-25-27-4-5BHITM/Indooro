@@ -11,7 +11,7 @@ struct StoreSwitcher: View {
                 HStack(spacing: Theme.Spacing.small) {
                     Text(storeContext.activeStore?.name ?? String(localized: "Markt wählen"))
                         .font(Theme.Fonts.row)
-                        .foregroundStyle(Theme.Colors.ink)
+                        .foregroundStyle(Theme.Colors.brandText)
                     Image(systemName: "chevron.down")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.Colors.controlOutline)
