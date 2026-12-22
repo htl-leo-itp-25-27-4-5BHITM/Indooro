@@ -1078,21 +1078,6 @@ final class ShoppingSessionManager: ObservableObject {
         return ShoppingStopResolver.makeSnapshot(from: resolved, routeMode: routeMode, orderedStops: ordered)
     }
 
-    func banner() -> ShoppingSessionBanner? {
-        guard let snapshot,
-              let currentStop = snapshot.currentStop else {
-            return nil
-        }
-
-        return ShoppingSessionBanner(
-            listName: snapshot.listName,
-            currentStopTitle: currentStop.title,
-            remainingStopCount: snapshot.remainingStopCount,
-            remainingProductCount: snapshot.remainingProductCount,
-            unresolvedProductCount: snapshot.unresolvedProductCount
-        )
-    }
-
     private func persistState() {
         persistGeneration += 1
         let repository = repository

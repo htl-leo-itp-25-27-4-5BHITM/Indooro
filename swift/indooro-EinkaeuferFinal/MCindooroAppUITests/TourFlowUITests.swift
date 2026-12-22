@@ -21,14 +21,13 @@ final class TourFlowUITests: XCTestCase {
 
         UITestSupport.openStoreLayout(in: app)
 
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         let startTour = app.buttons["Tour starten"]
         XCTAssertTrue(startTour.waitForExistence(timeout: UITestSupport.timeout), "„Tour starten“ fehlt")
         startTour.tap()
 
         // Die Tour öffnet die Karte; der erste Stopp wird ab dem Eingang angefahren.
-        // Der Karte-Tab zeigt nach dem Tour-Start wieder die Filialübersicht; der Store ist schon aktiv,
-        // ein Tap auf die Filialkarte öffnet das Layout mit der Tour.
+        // Der Store ist aktiv; der Karte-Tab zeigt direkt das Layout mit der Tour.
         UITestSupport.openStoreIfOverviewShown(in: app)
         XCTAssertTrue(
             app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout),

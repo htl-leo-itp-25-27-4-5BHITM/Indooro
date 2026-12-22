@@ -28,12 +28,20 @@ struct ContentView: View {
     var body: some View {
         @Bindable var router = model.router
         TabView(selection: $router.selectedSection) {
-            Tab("Start", systemImage: "house.fill", value: AppSection.start) {
-                HomeDashboardView(selectedList: listManager.selectedList, activeBanner: sessionManager.banner())
+            Tab("Einkauf", systemImage: "bag", value: AppSection.shopping) {
+                ShoppingListsPage(
+                    listManager: listManager,
+                    sessionManager: sessionManager,
+                    storeContext: storeContext,
+                    pendingImportPackage: $router.pendingShoppingImportPackage,
+                    importErrorMessage: $router.shoppingImportErrorMessage
+                )
+                .safeAreaInset(edge: .top) { storeSwitcherRow }
             }
 
-            Tab("Planung", systemImage: "plus.circle.fill", value: AppSection.planning) {
+            Tab("Suchen", systemImage: "magnifyingglass", value: AppSection.search) {
                 ProductsPage(listManager: listManager, storeContext: storeContext, productSearch: model.planningSearch)
+                    .safeAreaInset(edge: .top) { storeSwitcherRow }
             }
 
             if AppEnvironment.allowsExtendedFeatures {
@@ -42,17 +50,7 @@ struct ContentView: View {
                 }
             }
 
-            Tab("Einkaufen", systemImage: "checklist.checked", value: AppSection.shopping) {
-                ShoppingListsPage(
-                    listManager: listManager,
-                    sessionManager: sessionManager,
-                    storeContext: storeContext,
-                    pendingImportPackage: $router.pendingShoppingImportPackage,
-                    importErrorMessage: $router.shoppingImportErrorMessage
-                )
-            }
-
-            Tab("Karte", systemImage: "map.fill", value: AppSection.map) {
+            Tab("Karte", systemImage: "map", value: AppSection.map) {
                 StoreMapPage(model: model)
                     .safeAreaInset(edge: .top) {
                         VStack(spacing: 0) {
@@ -68,12 +66,18 @@ struct ContentView: View {
         .environment(model)
         .environment(router)
         .preferredColorScheme(UITestSupport.colorScheme)
-        .alert("Filiale erkannt: \(beaconManager.suggestedStore?.name ?? "") – öffnen?", isPresented: Binding(
-            get: { beaconManager.suggestedStore != nil },
-            set: { if !$0 { beaconManager.dismissSuggestedStore() } }
-        )) {
-            Button("Öffnen") { model.openSuggestedStore() }
-            Button("Abbrechen", role: .cancel) { beaconManager.dismissSuggestedStore() }
+        .overlay { launchCover }
+        .modifier(StoreSuggestionAlert(model: model, beaconManager: beaconManager, isActive: !router.isStorePickerPresented))
+        // The picker is left by choosing or by its close button, both intents of `AppModel`.
+        .fullScreenCover(
+            isPresented: Binding(get: { router.isStorePickerPresented }, set: { _ in }),
+            onDismiss: { showsIntroduction = !introductionCompleted }
+        ) {
+            StorePickerView(storeContext: storeContext)
+                .modifier(StoreSuggestionAlert(model: model, beaconManager: beaconManager, isActive: true))
+                .environment(model)
+                .preferredColorScheme(UITestSupport.colorScheme)
+                .tint(Theme.Colors.brandText)
         }
         .onReceive(NotificationCenter.default.publisher(for: StudySessionStore.openRequested)) { _ in
             guard AppEnvironment.isStudyModeEnabled else { return }
@@ -84,8 +88,8 @@ struct ContentView: View {
             PilotIntroduction { introductionCompleted = true; showsIntroduction = false }
         }
         .onAppear {
-            showsIntroduction = !introductionCompleted
             model.start()
+            showsIntroduction = !introductionCompleted && !router.isStorePickerPresented
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Task { await model.saveNow() } }
@@ -106,6 +110,32 @@ struct ContentView: View {
         .tint(Color(red: 0.12, green: 0.46, blue: 0.39))
     }
 
+    private var storeSwitcherRow: some View {
+        StoreSwitcher(storeContext: storeContext)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Spacing.margin)
+            .background(Theme.Colors.page)
+    }
+
+    /// Calm cover while the last store is restored, so that neither the empty app nor the picker flashes.
+    @ViewBuilder
+    private var launchCover: some View {
+        if storeContext.activeStore == nil && (storeContext.loadingStore != nil || !model.hasStarted) {
+            ZStack {
+                Theme.Colors.page.ignoresSafeArea()
+                if let store = storeContext.loadingStore {
+                    VStack(spacing: Theme.Spacing.medium) {
+                        ProgressView()
+                        Text("\(store.name) wird geöffnet …")
+                            .font(Theme.Fonts.secondary)
+                            .foregroundStyle(Theme.Colors.secondaryText)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private var studyControls: some View {
         if AppEnvironment.isStudyModeEnabled && studyStore.session != nil {
@@ -123,6 +153,23 @@ struct ContentView: View {
             get: { AppEnvironment.allowsExtendedFeatures ? model.upsellModel.activePrompt : nil },
             set: { if $0 == nil { model.upsellModel.clearPrompt(reason: "sheet_binding_nil") } }
         )
+    }
+}
+
+/// Beacon detection suggests a store. Attached to the screen that is on top.
+private struct StoreSuggestionAlert: ViewModifier {
+    let model: AppModel
+    @ObservedObject var beaconManager: BeaconManager
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content.alert("Filiale erkannt: \(beaconManager.suggestedStore?.name ?? "") – öffnen?", isPresented: Binding(
+            get: { isActive && beaconManager.suggestedStore != nil },
+            set: { if !$0 && isActive { beaconManager.dismissSuggestedStore() } }
+        )) {
+            Button("Öffnen") { model.openSuggestedStore() }
+            Button("Abbrechen", role: .cancel) { beaconManager.dismissSuggestedStore() }
+        }
     }
 }
 

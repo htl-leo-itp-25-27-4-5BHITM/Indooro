@@ -311,16 +311,6 @@
         }
       }
     },
-    "Aktive Einkaufstour": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktive Einkaufstour"
-          }
-        }
-      }
-    },
     "Aktive Sitzung: %@": {
       "localizations": {
         "de": {
@@ -591,52 +581,12 @@
         }
       }
     },
-    "Dein Einkauf": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein Einkauf"
-          }
-        }
-      }
-    },
     "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal."
-          }
-        }
-      }
-    },
-    "Die beste Reihenfolge ist: Einkauf planen, kurz prüfen und dann mit der Karte durch den Markt gehen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die beste Reihenfolge ist: Einkauf planen, kurz prüfen und dann mit der Karte durch den Markt gehen."
-          }
-        }
-      }
-    },
-    "Direkt zur Karte": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Direkt zur Karte"
-          }
-        }
-      }
-    },
-    "Einführung anzeigen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einführung anzeigen"
           }
         }
       }
@@ -931,16 +881,6 @@
         }
       }
     },
-    "Hilfe": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hilfe"
-          }
-        }
-      }
-    },
     "Hinzufügen": {
       "localizations": {
         "de": {
@@ -1037,16 +977,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Karte"
-          }
-        }
-      }
-    },
-    "Karte öffnen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karte öffnen"
           }
         }
       }
@@ -1691,32 +1621,12 @@
         }
       }
     },
-    "Plane deinen Einkauf und finde im Markt schnell den richtigen Weg.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plane deinen Einkauf und finde im Markt schnell den richtigen Weg."
-          }
-        }
-      }
-    },
     "Planung": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Planung"
-          }
-        }
-      }
-    },
-    "Planung öffnen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planung öffnen"
           }
         }
       }
@@ -1911,26 +1821,6 @@
         }
       }
     },
-    "Rezepte öffnen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rezepte öffnen"
-          }
-        }
-      }
-    },
-    "Route fortsetzen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route fortsetzen"
-          }
-        }
-      }
-    },
     "Route beenden": {
       "localizations": {
         "de": {
@@ -1947,16 +1837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route starten"
-          }
-        }
-      }
-    },
-    "Route, Produktziel und Standort auf einen Blick.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route, Produktziel und Standort auf einen Blick."
           }
         }
       }
@@ -2007,16 +1887,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sitzung starten"
-          }
-        }
-      }
-    },
-    "So nutzt du Indooro am einfachsten": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So nutzt du Indooro am einfachsten"
           }
         }
       }
@@ -2421,16 +2291,6 @@
         }
       }
     },
-    "Zutaten übernehmen und direkt durch den Markt routen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zutaten übernehmen und direkt durch den Markt routen."
-          }
-        }
-      }
-    },
     "x%lld": {
       "localizations": {
         "de": {
@@ -2557,6 +2417,216 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stopp %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "%@ wird geöffnet …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird geöffnet …"
+          }
+        }
+      }
+    },
+    "%lld Märkte": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Märkte"
+          }
+        }
+      }
+    },
+    "1 Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Markt"
+          }
+        }
+      }
+    },
+    "Aktueller Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Markt"
+          }
+        }
+      }
+    },
+    "Dein Markt bestimmt Sortiment, Karte und Weg.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Markt bestimmt Sortiment, Karte und Weg."
+          }
+        }
+      }
+    },
+    "Einkauf": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf"
+          }
+        }
+      }
+    },
+    "Füge Produkte unter „Suchen“ hinzu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge Produkte unter „Suchen“ hinzu."
+          }
+        }
+      }
+    },
+    "Markt oder Ort suchen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt oder Ort suchen"
+          }
+        }
+      }
+    },
+    "Markt wechseln": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt wechseln"
+          }
+        }
+      }
+    },
+    "Markt wird geladen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt wird geladen"
+          }
+        }
+      }
+    },
+    "Markt wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt wählen"
+          }
+        }
+      }
+    },
+    "Märkte werden geladen …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Märkte werden geladen …"
+          }
+        }
+      }
+    },
+    "Noch kein Markt verfügbar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Markt verfügbar."
+          }
+        }
+      }
+    },
+    "Probiere einen anderen Suchbegriff oder suche unter „Suchen“ über Kategorien.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probiere einen anderen Suchbegriff oder suche unter „Suchen“ über Kategorien."
+          }
+        }
+      }
+    },
+    "So funktioniert Indooro": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So funktioniert Indooro"
+          }
+        }
+      }
+    },
+    "Suche unter „Suchen“ nach einem Produkt und öffne die Karte.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche unter „Suchen“ nach einem Produkt und öffne die Karte."
+          }
+        }
+      }
+    },
+    "Suchen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        }
+      }
+    },
+    "Von der Liste entfernen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von der Liste entfernen"
+          }
+        }
+      }
+    },
+    "Weiter mit %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter mit %@"
+          }
+        }
+      }
+    },
+    "Wo kaufst du ein?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo kaufst du ein?"
+          }
+        }
+      }
+    },
+    "Märkte konnten nicht geladen werden. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Märkte konnten nicht geladen werden. %@"
           }
         }
       }

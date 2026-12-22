@@ -89,8 +89,10 @@ final class StudyExportUITests: XCTestCase {
     /// `number` ist die erwartete Aufgabennummer, unter der die Aufgabe danach steht.
     private func addTask(number: Int, query: String, product: String, in app: XCUIApplication) {
         // Das Feld hat keinen Label, sondern nur den Platzhalter „Produkt suchen“ (placeholderValue).
-        let field = app.textFields["Produkt suchen"]
-        scrollUntilHittable(field, "Produkt suchen", in: app).tap()
+        // The map behind the sheet has a search field with the same placeholder.
+        let fields = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen"))
+        let field = scrollUntilHittable(fields, "Produkt suchen", in: app)
+        field.tap()
         field.typeText(query + "\n")
 
         XCTAssertTrue(buttons(product, in: app).firstMatch.waitForExistence(timeout: UITestSupport.timeout), "Treffer „\(product)“ erscheint nicht")
@@ -187,17 +189,6 @@ final class StudyExportUITests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
             print("DIAG nicht tippbar \(description):\n\(app.debugDescription)")
-        }
-        XCTAssertTrue(element.exists && element.isHittable, "„\(description)“ ist in der Testleitung nicht tippbar")
-        return element
-    }
-
-    /// Scrollt die Testleitung nach unten, bis genau dieses Element existiert und tippbar ist.
-    @discardableResult
-    private func scrollUntilHittable(_ element: XCUIElement, _ description: String, in app: XCUIApplication) -> XCUIElement {
-        for _ in 0..<12 {
-            if element.waitForExistence(timeout: 0.5), element.isHittable { return element }
-            app.swipeUp()
         }
         XCTAssertTrue(element.exists && element.isHittable, "„\(description)“ ist in der Testleitung nicht tippbar")
         return element

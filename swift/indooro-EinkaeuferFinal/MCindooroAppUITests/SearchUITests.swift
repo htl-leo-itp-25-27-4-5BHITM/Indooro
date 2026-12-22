@@ -11,7 +11,7 @@ final class SearchUITests: XCTestCase {
     /// „&“ muss als Zeichen übertragen werden; vorher schnitt die Suche bei „&“ ab und lieferte alle Milchprodukte.
     func testAmpersandQueryFindsOnlyTheMatchingProduct() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -32,7 +32,7 @@ final class SearchUITests: XCTestCase {
     /// Tippfehler ergibt keinen Treffer: Hinweis sichtbar, keine Schaltfläche „Einplanen“.
     func testTypoShowsNoResultHintWithoutAddButton() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -48,7 +48,7 @@ final class SearchUITests: XCTestCase {
     /// Sonderzeichen ohne Treffer (hier „+“) führen zu einem Hinweis und nicht zu einem Absturz.
     func testPlusQueryWithoutResultsShowsHintAndDoesNotCrash() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")

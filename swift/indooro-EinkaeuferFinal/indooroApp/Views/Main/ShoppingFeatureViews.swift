@@ -558,7 +558,7 @@ struct ProductsPage: View {
                     recommendationsSection
                     categorySection
                 }
-                .navigationTitle("Planung")
+                .navigationTitle("Suchen")
                 // Inline title and a visible grouped-background bar: the large title left a blank white band
                 // above the first section once the list had scrolled to the search results.
                 .navigationBarTitleDisplayMode(.inline)
@@ -1259,7 +1259,7 @@ private struct PlannedProductRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Aus Planung entfernen")
+            .accessibilityLabel("Von der Liste entfernen")
         }
         .padding(.vertical, IndooroTokens.Spacing.value3px)
     }
@@ -1395,7 +1395,7 @@ struct ShoppingListsPage: View {
                     completedSection
                 }
             }
-            .navigationTitle("Einkaufen")
+            .navigationTitle("Einkauf")
             .scrollContentBackground(.hidden)
             .background(pageBackground.ignoresSafeArea())
             .listStyle(.insetGrouped)
@@ -1655,7 +1655,7 @@ struct ShoppingListsPage: View {
                 ContentUnavailableView(
                     "Noch keine Artikel",
                     systemImage: "cart",
-                    description: Text("Füge Produkte in der Planung hinzu.")
+                    description: Text("Füge Produkte unter „Suchen“ hinzu.")
                 )
             } else {
                 ForEach(openItems) { item in

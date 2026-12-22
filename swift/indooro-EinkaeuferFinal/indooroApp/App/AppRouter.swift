@@ -4,10 +4,9 @@ import SwiftUI
 
 /// Reiter der App.
 enum AppSection: Hashable {
-    case start
-    case planning
-    case recipes
     case shopping
+    case search
+    case recipes
     case map
 }
 
@@ -18,9 +17,9 @@ enum AppSection: Hashable {
 final class AppRouter {
     nonisolated deinit {}
 
-    var selectedSection: AppSection = .start
-    /// The map tab shows the store picker instead of the floor plan.
-    var isStorePickerPresented = true
+    var selectedSection: AppSection = .shopping
+    /// The store picker covers the app. Only `AppModel` changes it.
+    var isStorePickerPresented = false
     var isStudySessionPresented = false
     /// Produkt, das die Karte hervorhebt. Only `AppModel` changes it, because the route follows it.
     var targetProduct: Product? {

@@ -19,7 +19,7 @@ final class ArrivalSuggestionUITests: XCTestCase {
         )
 
         UITestSupport.openStoreLayout(in: app)
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         let startTour = app.buttons["Tour starten"]
         XCTAssertTrue(startTour.waitForExistence(timeout: UITestSupport.timeout), "„Tour starten“ fehlt")
         startTour.tap()

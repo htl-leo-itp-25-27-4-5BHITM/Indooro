@@ -24,7 +24,7 @@ final class ShelfTextUITests: XCTestCase {
         )
 
         // Dieselbe Beschriftung erscheint in der Einkaufsliste.
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         XCTAssertTrue(
             app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", UITestSupport.milkShelfLabel))

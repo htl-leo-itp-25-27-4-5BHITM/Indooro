@@ -19,6 +19,7 @@ struct SettingsSheet: View {
     @AppStorage(AppEnvironment.positioningStrategyOverrideKey) private var positioningStrategyOverride = ""
     @AppStorage(AppEnvironment.aisleConfidenceOverrideKey) private var aisleConfidenceOverride = false
     @Environment(\.dismiss) private var dismiss
+    @State private var showsIntroduction = false
     #if DEBUG
     @ObservedObject private var recorder = NavigationRecorder.shared
     @State private var shareURL: URL?
@@ -28,6 +29,7 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Button("So funktioniert Indooro") { showsIntroduction = true }
                 if AppEnvironment.isStudyModeEnabled {
                     Section {
                         Button("Testleitung") {
@@ -233,6 +235,9 @@ struct SettingsSheet: View {
                 }
             }
             #endif
+            .sheet(isPresented: $showsIntroduction) {
+                PilotIntroduction { showsIntroduction = false }
+            }
             // The dimmed map has a UIKit hosting subtree; scope native focus to this sheet.
             .background(SettingsModalAccessibilityScope())
             .navigationTitle("Einstellungen")

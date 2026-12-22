@@ -13,7 +13,7 @@ final class AccessibilityUITests: XCTestCase {
     /// Planung bei der größten Schriftstufe: Suchfeld, Treffer und „Einplanen“ bleiben bedienbar.
     func testSearchAndPlanWorkAtAccessibilityXXL() {
         let app = UITestSupport.launchApp(contentSize: Self.accessibilityXXL)
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -49,8 +49,8 @@ final class AccessibilityUITests: XCTestCase {
 
         let hasRecipes = app.tabBars.buttons["Rezepte"].exists
         let titles = hasRecipes
-            ? ["Start", "Planung", "Rezepte", "Einkaufen", "Karte"]
-            : ["Start", "Planung", "Einkaufen", "Karte"]
+            ? ["Einkauf", "Suchen", "Rezepte", "Karte"]
+            : ["Einkauf", "Suchen", "Karte"]
 
         for title in titles {
             let tab = app.tabBars.buttons[title]
@@ -70,7 +70,7 @@ final class AccessibilityUITests: XCTestCase {
 
         UITestSupport.openStoreLayout(in: app)
 
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         let startTour = app.buttons["Tour starten"]
         // Slow-runner stalls ended this wait before (run 47659425868): wait with the readiness waiter and keep a trace.
         guard UITestSupport.requireExists(startTour, label: "xxl-tour-starten", failure: "„Tour starten“ fehlt", in: app) else { return }
@@ -114,7 +114,7 @@ final class AccessibilityUITests: XCTestCase {
     /// Bei Standardgröße hat das Einplanen-Ziel mindestens 44 × 44 pt.
     func testControlsHaveMinimumTouchTarget() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")

@@ -14,8 +14,8 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     func testStartAccessibilityAudit() throws {
-        let app = UITestSupport.launchApp()
-        XCTAssertTrue(app.staticTexts["Indooro"].waitForExistence(timeout: UITestSupport.timeout))
+        let app = UITestSupport.launchApp(chooseStore: false)
+        XCTAssertTrue(app.staticTexts[UITestSupport.pickerTitle].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
 
@@ -35,7 +35,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         for dark in [false, true] {
             for category in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
                 let app = UITestSupport.launchApp(contentSize: category, darkAppearance: dark)
-                UITestSupport.openTab("Planung", in: app)
+                UITestSupport.openTab("Suchen", in: app)
                 let field = app.textFields[UITestSupport.searchPlaceholder]
                 XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
                 UITestSupport.replaceText(in: field, with: "Butter")
@@ -69,7 +69,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UITestSupport.launchApp()
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         XCTAssertTrue(app.buttons["Tour starten"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
@@ -86,7 +86,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     func testEmptyProductSearchAccessibilityAudit() throws {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.replaceText(in: field, with: "Milsch")
@@ -101,14 +101,14 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openStoreLayout(in: app)
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         let start = app.buttons["Tour starten"]
         XCTAssertTrue(start.waitForExistence(timeout: UITestSupport.timeout))
         start.tap()
         UITestSupport.openStoreIfOverviewShown(in: app)
         XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
         // Audit the active tour's list and next-stop controls after the route has been created.
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         XCTAssertTrue(app.buttons["Tour fortsetzen"].waitForExistence(timeout: UITestSupport.timeout))
         XCTAssertTrue(app.staticTexts["Nächster Stopp"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
@@ -118,7 +118,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UITestSupport.launchApp()
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         let actions = app.buttons["Listenaktionen"]
         XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
         actions.tap()
@@ -153,17 +153,17 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UITestSupport.launchApp(introductionCompleted: false)
         XCTAssertTrue(app.staticTexts["Willkommen bei Indooro"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
-        // The start tab has its own "Los geht's" button behind the sheet, so tap the hittable one.
+        // Tap the hittable "Los geht's" button of the sheet.
         // `hittable` is not a valid predicate key path, so filter the matches in code.
         let start = app.buttons.matching(NSPredicate(format: "label == %@", "Los geht's")).allElementsBoundByIndex.first { $0.isHittable }
         XCTAssertNotNil(start)
         start?.tap()
-        XCTAssertTrue(app.tabBars.buttons["Start"].waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.tabBars.buttons["Einkauf"].waitForExistence(timeout: UITestSupport.timeout))
     }
 
     func testDarkStartAccessibilityAudit() throws {
-        let app = UITestSupport.launchApp(darkAppearance: true)
-        XCTAssertTrue(app.staticTexts["Indooro"].waitForExistence(timeout: UITestSupport.timeout))
+        let app = UITestSupport.launchApp(darkAppearance: true, chooseStore: false)
+        XCTAssertTrue(app.staticTexts[UITestSupport.pickerTitle].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
 
@@ -180,7 +180,7 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private func auditProductSearch(darkAppearance: Bool) throws {
         let app = UITestSupport.launchApp(darkAppearance: darkAppearance)
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
         // Run 46283565431: UIKit prefetches extra "Milch" rows below the clipped
@@ -198,7 +198,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UITestSupport.launchApp(darkAppearance: true)
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         XCTAssertTrue(app.buttons["Tour starten"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
@@ -227,7 +227,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let app = UITestSupport.launchApp()
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         let actions = app.buttons["Listenaktionen"]
         XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
         actions.tap()
@@ -275,7 +275,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             let isMaximumSize = category.contains("Accessibility")
             let introduction = UITestSupport.launchApp(contentSize: category, introductionCompleted: false)
             for label in [
-                "Suche unter „Planung“ nach einem Produkt und öffne die Karte.",
+                "Suche unter „Suchen“ nach einem Produkt und öffne die Karte.",
                 "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
                 "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."
             ] {
@@ -285,11 +285,11 @@ final class AccessibilityAuditUITests: XCTestCase {
             }
             introduction.terminate()
 
-            let app = UITestSupport.launchApp(contentSize: category)
-            captureDynamicTypeEvidence(app.staticTexts["Route, Produktziel und Standort auf einen Blick."],
+            let app = UITestSupport.launchApp(contentSize: category, chooseStore: false)
+            captureDynamicTypeEvidence(app.staticTexts["Dein Markt bestimmt Sortiment, Karte und Weg."],
                                        in: app, category: category, baselineHeights: &baselineHeights,
                                        compareGrowth: isMaximumSize)
-            UITestSupport.openTab("Planung", in: app)
+            UITestSupport.openTab("Suchen", in: app)
             let field = app.textFields[UITestSupport.searchPlaceholder]
             XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
             UITestSupport.replaceText(in: field, with: "Milch")
@@ -302,7 +302,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             XCTAssertTrue(addButton.isHittable)
             addButton.tap()
             XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-            UITestSupport.openTab("Einkaufen", in: app)
+            UITestSupport.openTab("Einkauf", in: app)
             for label in Self.shoppingHeaderLabels {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                            category: category, baselineHeights: &baselineHeights,
@@ -317,14 +317,14 @@ final class AccessibilityAuditUITests: XCTestCase {
                                            compareGrowth: isMaximumSize)
             }
             UITestSupport.openStoreLayout(in: app)
-            UITestSupport.openTab("Einkaufen", in: app)
+            UITestSupport.openTab("Einkauf", in: app)
             let start = app.buttons["Tour starten"]
             revealForEvidence(start, in: app, towardTop: true)
             XCTAssertTrue(start.isHittable)
             start.tap()
             UITestSupport.openStoreIfOverviewShown(in: app)
             XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
-            UITestSupport.openTab("Einkaufen", in: app)
+            UITestSupport.openTab("Einkauf", in: app)
             revealForEvidence(app.staticTexts["Meine Einkaufsliste"].firstMatch, in: app, towardTop: true)
             for label in ["Meine Einkaufsliste", "1 offen, 0 erledigt",
                           "Die Tour ist aktiv. Hake ab, was du erledigt hast, oder setze die Route fort."] {
@@ -365,7 +365,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     private func captureNewStateEvidence(category: String, baselineHeights: inout [String: CGFloat],
                                          compareGrowth: Bool) {
         let empty = UITestSupport.launchApp(contentSize: category)
-        UITestSupport.openTab("Planung", in: empty)
+        UITestSupport.openTab("Suchen", in: empty)
         let field = empty.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.replaceText(in: field, with: "Milsch")
@@ -387,7 +387,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         revealForEvidence(add, in: empty)
         add.tap()
         XCTAssertTrue(empty.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.openTab("Einkaufen", in: empty)
+        UITestSupport.openTab("Einkauf", in: empty)
         let actions = empty.buttons["Listenaktionen"]
         revealForEvidence(actions, in: empty, towardTop: true)
         actions.tap()
@@ -449,7 +449,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         captureDynamicTypeEvidence(app.staticTexts[route], in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    evidenceKey: "Dark Start - \(route)")
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
         let search = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(search.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.replaceText(in: search, with: "Milch")
@@ -463,7 +463,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         revealForEvidence(add, in: app)
         add.tap()
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.openTab("Einkaufen", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
         for (labels, towardTop) in [
             (Self.shoppingHeaderLabels, true),
             (["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"], false)
@@ -837,7 +837,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             }
             if issue.auditType == .textClipped, let element = issue.element {
                 if self.name.contains("testOnboardingAccessibilityAudit"), element.elementType == .staticText,
-                   ["Suche unter „Planung“ nach einem Produkt und öffne die Karte.",
+                   ["Suche unter „Suchen“ nach einem Produkt und öffne die Karte.",
                     "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
                     "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."].contains(element.label) {
                     // Run 46182135974: maximum-size element PNGs 945ED97E, 13158AE3,

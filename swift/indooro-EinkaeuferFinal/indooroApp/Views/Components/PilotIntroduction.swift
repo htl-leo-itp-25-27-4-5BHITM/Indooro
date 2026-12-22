@@ -9,7 +9,7 @@ struct PilotIntroduction: View {
                 Text("Willkommen bei Indooro").font(.largeTitle.bold())
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                IntroductionRow(text: "Suche unter „Planung“ nach einem Produkt und öffne die Karte.", symbol: "magnifyingglass")
+                IntroductionRow(text: "Suche unter „Suchen“ nach einem Produkt und öffne die Karte.", symbol: "magnifyingglass")
                 IntroductionRow(text: "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.", symbol: "map")
                 IntroductionRow(text: "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen.", symbol: "location.slash")
                 Button("Los geht's", action: onContinue)

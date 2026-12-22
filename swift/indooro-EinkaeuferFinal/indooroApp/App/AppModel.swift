@@ -35,7 +35,8 @@ final class AppModel {
     #endif
 
     @ObservationIgnored private var subscriptions: Set<AnyCancellable> = []
-    @ObservationIgnored private var hasStarted = false
+    /// False until `start()` ran; the root shows nothing of the app before that.
+    private(set) var hasStarted = false
 
     init(dependencies: AppDependencies, studyStore: StudySessionStore? = nil) {
         let client = dependencies.apiClient
@@ -60,11 +61,20 @@ final class AppModel {
     }
 
     /// First appearance of the app: opens the last store and continues a stored tour. Further calls do nothing.
+    /// Without a stored store the picker is the first screen; with one it shows only if the restore fails.
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
-        storeContext.restoreLastStore()
+        let restore = storeContext.restoreLastStore()
         sessionManager.sync()
+        if storeContext.loadingStore == nil {
+            presentStorePicker(animated: false)
+        } else {
+            Task {
+                await restore.value
+                presentStorePickerIfNoStore()
+            }
+        }
     }
 
     // MARK: - Store
@@ -80,9 +90,16 @@ final class AppModel {
         }
     }
 
+    /// The shopper wants to change the store.
     func openStorePicker() {
         clearTarget()
-        withAnimation(.snappy(duration: 0.28)) { router.isStorePickerPresented = true }
+        presentStorePicker()
+    }
+
+    /// Closes the picker without a choice; only possible while a store is active.
+    func cancelStorePicker() {
+        guard storeContext.activeStore != nil else { return }
+        closeStorePicker()
     }
 
     /// „Filiale erkannt – öffnen?“ answered with „Öffnen“.
@@ -92,16 +109,13 @@ final class AppModel {
         selectStore(store)
     }
 
-    /// The map tab came on screen: loads the store list if needed and shows the floor plan instead of the picker when
-    /// there is nothing to pick (detected store, running tour, offline copy without a store list).
+    /// The map tab came on screen: without a store there is no map to show. The store list is needed for QR codes
+    /// of other stores.
     func mapAppeared() {
         openMapIfRequested()
-        showMapIfNothingToPick()
+        presentStorePickerIfNoStore()
         guard storeContext.stores.isEmpty else { return }
-        Task {
-            await storeContext.refreshStores()
-            showMapIfNothingToPick()
-        }
+        Task { await storeContext.refreshStores() }
     }
 
     // MARK: - Single product
@@ -166,6 +180,7 @@ final class AppModel {
         planningSearch.clearSearch()
         sessionManager.startSession(for: listID)
         openMapIfRequested()
+        presentStorePickerIfNoStore()
     }
 
     func stopTour() {
@@ -261,7 +276,7 @@ final class AppModel {
 
     func featureProfileChanged() {
         upsellModel.resetSession()
-        if !AppEnvironment.allowsExtendedFeatures && router.selectedSection == .recipes { router.open(.start) }
+        if !AppEnvironment.allowsExtendedFeatures && router.selectedSection == .recipes { router.open(.shopping) }
     }
 
     func receiveShoppingTransfer(_ url: URL) {
@@ -330,7 +345,8 @@ final class AppModel {
         if sessionManager.isActive { preloadTourSuggestions() }
 
         openMapIfRequested()
-        if isOtherStore || layout.origin != previous?.origin { showMapIfNothingToPick() }
+        // A detected store (profile `full`) answers the question of the picker.
+        if layout.store != nil, layout.origin == .beacon { closeStorePicker() }
     }
 
     /// Tour or single target planned again on the active floor.
@@ -368,10 +384,14 @@ final class AppModel {
         }
     }
 
-    private func showMapIfNothingToPick() {
-        guard let layout = storeContext.layout, layout.store != nil else { return }
-        let isOfflineWithoutList = storeContext.stores.isEmpty && storeContext.listErrorMessage != nil
-        if layout.origin == .beacon || sessionManager.isActive || isOfflineWithoutList { closeStorePicker() }
+    private func presentStorePickerIfNoStore() {
+        if storeContext.activeStore == nil, storeContext.loadingStore == nil { presentStorePicker() }
+    }
+
+    private func presentStorePicker(animated: Bool = true) {
+        var transaction = Transaction(animation: animated ? .snappy(duration: 0.28) : nil)
+        transaction.disablesAnimations = !animated
+        withTransaction(transaction) { router.isStorePickerPresented = true }
     }
 
     private func closeStorePicker() {

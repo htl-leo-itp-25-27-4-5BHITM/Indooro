@@ -1,6 +1,5 @@
 import IndooroModels
 import SwiftUI
-import MapKit
 
 struct StoreMapPage: View {
     let model: AppModel
@@ -36,13 +35,6 @@ struct StoreMapPage: View {
     @State private var overviewRequest = 0
     @State private var isAwayFromOverview = false
     @MainActor private static var tapHintShown = false
-    @State private var storeCameraPosition: MapCameraPosition = .region(
-        MKCoordinateRegion(
-            center: CLLocationCoordinate2D(latitude: 48.3069, longitude: 14.2858),
-            span: MKCoordinateSpan(latitudeDelta: 0.34, longitudeDelta: 0.48)
-        )
-    )
-
     private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
     private let routeAccent = Color(red: 0.15, green: 0.57, blue: 0.88)
     @ScaledMetric(relativeTo: .title) private var targetIconSize: CGFloat = 34
@@ -100,24 +92,12 @@ struct StoreMapPage: View {
     }
 
     var body: some View {
-        ZStack {
-            if router.isStorePickerPresented {
-                storeOverviewView
-                    // Map overlay (fixed-width store cards): same accepted cap as the layout overlays.
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .transition(.opacity)
-            } else {
-                indoorLayoutView
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
+        indoorLayoutView
         .onAppear { model.mapAppeared() }
-        .onChange(of: router.isStorePickerPresented, initial: false) { _, showsPicker in
+        .onChange(of: router.isStorePickerPresented, initial: false) { _, _ in
             nextTapSetsPosition = false
             clearSearchAndDismissKeyboard()
-            if showsPicker { fitStorePins() }
         }
-        .onChange(of: storeContext.stores, initial: false) { _, _ in fitStorePins() }
         .onChange(of: activeStore?.id, initial: false) { _, _ in resolvePendingAnchorScan() }
         .onChange(of: storeContext.selection, initial: false) { _, selection in
             if case .failed = selection, pendingAnchorScan != nil {
@@ -338,228 +318,6 @@ struct StoreMapPage: View {
                 withAnimation(.easeOut(duration: 0.3)) { showsTapHint = false }
             }
         }
-    }
-
-    private var storeOverviewView: some View {
-        ZStack(alignment: .top) {
-            Map(position: $storeCameraPosition) {
-                UserAnnotation()
-
-                ForEach(storePins) { pin in
-                    Annotation(pin.store.name, coordinate: pin.coordinate) {
-                        Button {
-                            model.selectStore(pin.store)
-                        } label: {
-                            StorePinMarker(isLoading: storeContext.loadingStore?.id == pin.store.id)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .mapStyle(.standard(elevation: .realistic))
-            .ignoresSafeArea()
-
-            LinearGradient(
-                colors: [
-                    Color(uiColor: .systemBackground).opacity(0.86),
-                    Color(uiColor: .systemBackground).opacity(0.22),
-                    .clear
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 180)
-            .allowsHitTesting(false)
-            .ignoresSafeArea(edges: .top)
-
-            VStack(spacing: 0) {
-                storeOverviewHeader
-                    .padding(.horizontal, IndooroTokens.Spacing.value18px)
-                    .padding(.top, IndooroTokens.Spacing.value10px)
-
-                Spacer(minLength: 0)
-
-                if case .failed(let store, let message) = storeContext.selection {
-                    storeErrorRow("\(store.name): \(message)", retryLabel: "\(store.name) erneut laden") { model.selectStore(store) }
-                }
-
-                storeOverviewBottomPanel
-            }
-
-            if (storeContext.listState == .loading) && storeContext.stores.isEmpty {
-                ProgressView()
-                    .controlSize(.large)
-                    .padding(IndooroTokens.Spacing.value18px)
-                    .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value16px))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-    }
-
-    private var storeOverviewHeader: some View {
-        HStack(spacing: IndooroTokens.Spacing.value12px) {
-            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value2px) {
-                Text("Filialen")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(.primary)
-                    .accessibilityAddTraits(.isHeader)
-
-                Text(storeOverviewSubtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.a11ySecondaryText)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 0)
-
-            Button {
-                fitStorePins()
-            } label: {
-                Image(systemName: "location.viewfinder")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Color(uiColor: .systemBackground), in: Circle())
-                    .overlay(Circle().stroke(Color.primary.opacity(0.06), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Filialen einpassen")
-
-            Button {
-                Task { await storeContext.refreshStores() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Color(uiColor: .systemBackground), in: Circle())
-                    .overlay(Circle().stroke(Color.primary.opacity(0.06), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
-            }
-            .buttonStyle(.plain)
-            .disabled((storeContext.listState == .loading))
-            .accessibilityLabel("Filialen neu laden")
-
-            Button { showSettings = true } label: {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(Color(uiColor: .systemBackground), in: Circle())
-                    .overlay(Circle().stroke(Color.primary.opacity(0.06), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Einstellungen")
-        }
-    }
-
-    @ViewBuilder
-    private var storeOverviewBottomPanel: some View {
-        if !storePins.isEmpty || !storesWithoutCoordinates.isEmpty {
-            VStack(spacing: 0) {
-                if !storePins.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: IndooroTokens.Spacing.value10px) {
-                            ForEach(storePins) { pin in
-                                StoreOverviewCard(
-                                    store: pin.store,
-                                    isLoading: storeContext.loadingStore?.id == pin.store.id,
-                                    accent: accent,
-                                    action: { model.selectStore(pin.store) }
-                                )
-                            }
-                        }
-                        .padding(.horizontal, IndooroTokens.Spacing.value16px)
-                        .padding(.vertical, IndooroTokens.Spacing.value12px)
-                    }
-                }
-
-                if !storesWithoutCoordinates.isEmpty {
-                    storesWithoutCoordinatesChipRow
-                }
-            }
-            .background(.ultraThinMaterial)
-        } else if let message = storeContext.listErrorMessage {
-            storeErrorRow(message, retryLabel: "Erneut laden") { Task { await storeContext.refreshStores() } }
-        }
-    }
-
-    private func storeErrorRow(_ message: String, retryLabel: String, onRetry: @escaping () -> Void) -> some View {
-        HStack(spacing: IndooroTokens.Spacing.value10px) {
-            Image(systemName: "wifi.exclamationmark")
-                .font(.headline)
-                .foregroundStyle(Color.a11yWarningText)
-
-            Text(message)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 0)
-
-            Button {
-                onRetry()
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(width: 36, height: 36)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(accent)
-            .accessibilityLabel(retryLabel)
-        }
-        .padding(IndooroTokens.Spacing.value14px)
-        .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value18px))
-        .padding(.horizontal, IndooroTokens.Spacing.value16px)
-        .padding(.bottom, IndooroTokens.Spacing.value12px)
-    }
-
-    /// Aktive Filialen ohne Kartenposition. Auswahl läuft über dieselbe `selectStore`-Aktion wie bei den Pins.
-    private var storesWithoutCoordinatesChipRow: some View {
-        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value6px) {
-            Text("Ohne Kartenposition")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.a11ySecondaryText)
-                .padding(.horizontal, IndooroTokens.Spacing.value16px)
-                .accessibilityAddTraits(.isHeader)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: IndooroTokens.Spacing.value8px) {
-                    ForEach(storesWithoutCoordinates) { store in
-                        Button {
-                            model.selectStore(store)
-                        } label: {
-                            HStack(spacing: IndooroTokens.Spacing.value6px) {
-                                if storeContext.loadingStore?.id == store.id {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                } else {
-                                    Image(systemName: "storefront.fill")
-                                        .font(.caption.weight(.bold))
-                                }
-                                Text(store.name)
-                                    .font(.caption.weight(.semibold))
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(accent)
-                            .padding(.horizontal, IndooroTokens.Spacing.value12px)
-                            .frame(minHeight: 44)
-                            .background(accent.opacity(0.11), in: Capsule())
-                            .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(store.name), \(store.displaySubtitle)")
-                        .accessibilityIdentifier("storeChip-\(store.storeCode)")
-                    }
-                }
-                .padding(.horizontal, IndooroTokens.Spacing.value16px)
-            }
-        }
-        .padding(.vertical, IndooroTokens.Spacing.value10px)
     }
 
     /// Top chrome: one floating bar with back, store name, settings and search, then the position chip.
@@ -918,7 +676,7 @@ struct StoreMapPage: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.primary)
                             .accessibilityAddTraits(.isHeader)
-                        Text("Probiere einen anderen Suchbegriff oder suche in der Planung über Kategorien.")
+                        Text("Probiere einen anderen Suchbegriff oder suche unter „Suchen“ über Kategorien.")
                             .font(.caption)
                             .foregroundStyle(Color.a11ySecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1236,28 +994,6 @@ struct StoreMapPage: View {
         )
     }
 
-    private var storePins: [StoreMapPin] {
-        storeContext.stores.compactMap { store in
-            guard let coordinate = coordinate(for: store) else {
-                return nil
-            }
-            return StoreMapPin(store: store, coordinate: coordinate)
-        }
-    }
-
-    /// Aktive Filialen ohne gültige Koordinate; sie erscheinen nur in der Chip-Zeile „Ohne Kartenposition“.
-    private var storesWithoutCoordinates: [MobileStoreSummary] {
-        storeContext.stores.filter { coordinate(for: $0) == nil }
-    }
-
-    private var storeOverviewSubtitle: String {
-        if (storeContext.listState == .loading) && storeContext.stores.isEmpty {
-            return "Filialen werden geladen"
-        }
-        let count = storeContext.stores.count
-        return count == 1 ? "1 Filiale" : "\(count) Filialen"
-    }
-
     private var activeRouteDistanceMeters: Double? {
         if navigationSession.remainingRoute.pointCount > 1 {
             return Double(navigationSession.remainingRouteLength)
@@ -1276,44 +1012,6 @@ struct StoreMapPage: View {
             #selector(UIResponder.resignFirstResponder),
             to: nil, from: nil, for: nil
         )
-    }
-
-    private func fitStorePins() {
-        let region = region(for: storePins)
-        withAnimation(.easeInOut(duration: 0.25)) {
-            storeCameraPosition = .region(region)
-        }
-    }
-
-    private func region(for pins: [StoreMapPin]) -> MKCoordinateRegion {
-        guard !pins.isEmpty else {
-            return MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: 48.3069, longitude: 14.2858),
-                span: MKCoordinateSpan(latitudeDelta: 0.34, longitudeDelta: 0.48)
-            )
-        }
-
-        let latitudes = pins.map(\.coordinate.latitude)
-        let longitudes = pins.map(\.coordinate.longitude)
-        let minLatitude = latitudes.min() ?? 48.3069
-        let maxLatitude = latitudes.max() ?? 48.3069
-        let minLongitude = longitudes.min() ?? 14.2858
-        let maxLongitude = longitudes.max() ?? 14.2858
-        let center = CLLocationCoordinate2D(
-            latitude: (minLatitude + maxLatitude) / 2,
-            longitude: (minLongitude + maxLongitude) / 2
-        )
-        let span = MKCoordinateSpan(
-            latitudeDelta: max(0.045, (maxLatitude - minLatitude) * 1.8 + 0.035),
-            longitudeDelta: max(0.055, (maxLongitude - minLongitude) * 1.8 + 0.045)
-        )
-        return MKCoordinateRegion(center: center, span: span)
-    }
-
-    /// Kartenposition einer Filiale; `nil` ohne gültige Koordinate (keine Pins, kein Kamera-Fit).
-    private func coordinate(for store: MobileStoreSummary) -> CLLocationCoordinate2D? {
-        guard let valid = store.validCoordinate else { return nil }
-        return CLLocationCoordinate2D(latitude: valid.latitude, longitude: valid.longitude)
     }
 
     /// Name des Routen-Ursprungs; nil bei vertrauenswuerdiger Position oder ohne Route.
@@ -1350,129 +1048,6 @@ struct StoreMapPage: View {
         }
     }
 
-}
-
-private struct StoreMapPin: Identifiable {
-    let store: MobileStoreSummary
-    let coordinate: CLLocationCoordinate2D
-
-    var id: UUID {
-        store.id
-    }
-}
-
-private struct StorePinMarker: View {
-    let isLoading: Bool
-    @ScaledMetric(relativeTo: .body) private var storeIconSize: CGFloat = IndooroTokens.FontSize.value18px
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color(red: 0.00, green: 0.43, blue: 0.36).opacity(0.16))
-                .frame(width: 46, height: 46)
-
-            if isLoading {
-                ProgressView()
-                    .controlSize(.small)
-                    .padding(IndooroTokens.Spacing.value10px)
-                    .background(Color(uiColor: .systemBackground), in: Circle())
-            } else {
-                ZStack {
-                    Circle()
-                        .fill(Color(red: 0.00, green: 0.43, blue: 0.36))
-                        .frame(width: 36, height: 36)
-
-                    Image(systemName: "storefront.fill")
-                        .font(.system(size: storeIconSize, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-            }
-        }
-    }
-}
-
-private struct StoreOverviewCard: View {
-    let store: MobileStoreSummary
-    let isLoading: Bool
-    let accent: Color
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
-                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value10px) {
-                    ZStack {
-                        Circle()
-                            .fill(accent.opacity(0.12))
-                            .frame(width: 34, height: 34)
-
-                        if isLoading {
-                            ProgressView()
-                                .controlSize(.small)
-                        } else {
-                            Image(systemName: "storefront.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(accent)
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value3px) {
-                        Text(store.name)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-
-                        Text(store.displaySubtitle)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Color.a11ySecondaryText)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-
-                HStack(spacing: IndooroTokens.Spacing.value6px) {
-                    Text(store.storeCode)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(accent)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 0)
-
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.a11ySecondaryText)
-                }
-            }
-            .frame(width: 220, alignment: .leading)
-            .padding(IndooroTokens.Spacing.value14px)
-            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous)
-                    .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(isLoading)
-        .accessibilityIdentifier("storeCard-\(store.storeCode)")
-    }
-}
-
-private struct MapFloatingSurface: View {
-    var cornerRadius: CGFloat = IndooroTokens.Radius.value22px
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(Color(uiColor: .systemBackground))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.055), lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.06), radius: 18, y: 9)
-    }
 }
 
 private struct MapInfoPill: View {
