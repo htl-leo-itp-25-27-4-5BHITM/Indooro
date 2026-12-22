@@ -169,7 +169,7 @@ final class StoreContext: ObservableObject {
                 listState = .loaded
             } catch {
                 stores = []
-                listState = .failed(message: "Filialen konnten nicht gelesen werden.")
+                listState = .failed(message: String(localized: "Filialen konnten nicht gelesen werden."))
             }
         case .failure(let error):
             // The last list stays usable.
@@ -236,7 +236,7 @@ final class StoreContext: ObservableObject {
                 rememberLastSelected(store)
                 return
             }
-            message = "Der Marktplan konnte nicht gelesen werden."
+            message = String(localized: "Der Marktplan konnte nicht gelesen werden.")
         case .failure(let error):
             message = PilotHTTP.message(for: error)
         }

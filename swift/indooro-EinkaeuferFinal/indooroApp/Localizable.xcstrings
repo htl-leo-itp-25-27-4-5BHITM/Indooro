@@ -2490,6 +2490,76 @@
           }
         }
       }
+    },
+    "Simulation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulation"
+          }
+        }
+      }
+    },
+    "Simulierter Standort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierter Standort"
+          }
+        }
+      }
+    },
+    "Simulierter Standort, Position festlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierter Standort, Position festlegen"
+          }
+        }
+      }
+    },
+    "Der Marktplan konnte nicht gelesen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Marktplan konnte nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "Filialen konnten nicht gelesen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filialen konnten nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "Filiale konnte nicht geladen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filiale konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Stopp %lld von %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp %1$lld von %2$lld"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
