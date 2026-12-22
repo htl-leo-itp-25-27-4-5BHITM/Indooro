@@ -107,7 +107,8 @@ enum Theme {
 
 extension Theme.Colors {
     fileprivate static func adaptive(_ light: Color, _ dark: Color) -> Color {
-        Color(UIColor { traits in
+        // @Sendable: SwiftUI resolves colours off the main thread; a main-actor closure traps there.
+        Color(UIColor { @Sendable traits in
             UIColor(traits.userInterfaceStyle == .dark ? dark : light).resolvedColor(with: traits)
         })
     }
