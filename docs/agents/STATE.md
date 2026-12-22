@@ -53,6 +53,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Shopping lists, tour with several stops, share and import | WORKS | lists are local to the device |
 | Beacon store detection | UNVERIFIED | suggests a store only; needs a device and beacons |
 | Live position from beacons ("Mit Ortung") | UNVERIFIED | off at app start; only trilateration in release builds; no real measurement |
+| Simulated walk along the route (mode "Simulation") | WORKS | DEBUG builds only, for demonstrations; no evidence about positioning |
 | Reroute when off the route | UNVERIFIED | implemented rule: more than 4 m for 2.5 s; logic proven by replay test `testWrongAisleCausesExactlyOneReroute`; behaviour in a store needs a device |
 | QR anchor positioning, pilot study mode, arrival suggestion | UNVERIFIED | unit-tested logic, no field proof |
 | Turn guidance banner | NOT WIRED | `GuidanceBannerView` has no caller |

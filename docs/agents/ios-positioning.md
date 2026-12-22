@@ -17,7 +17,7 @@ Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in t
 | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroPositioning` | Apple-only: CoreLocation radio, `BeaconCatalog`, shadow `PositioningEngine`, duplicate `StoreDetectionService`, `LayoutRepository` | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroPositioningTests` |
 | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplay`, `IndooroReplayCLI`, `IndooroDeviceOffsetsCLI` | headless replay, comparison metrics, CLI `indooro-replay`, `indooro-device-offsets` | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroReplayTests` |
 | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigationTestKit`, `IndooroPropertyKit` | synthetic walks/layouts, property runner (test only) | used by all |
-| `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift` | 2517-line hub: ranging, store detection, layout load, heading, calibration; calls the strategy | NO unit tests (only `BeaconManagerAdapterParityTests` covers the call sequence) |
+| `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift` | ranging, store detection, heading, calibration, position; calls the strategy (floor plan comes from `StoreContext`) | NO unit tests (only `BeaconManagerAdapterParityTests` covers the call sequence) |
 | `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/NavigationSession.swift` | app wrapper around `NavigationSessionCore`; publishes route state | `ArrivalSuggestionSessionTests` (app) |
 | `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/NavigationRecorder.swift` | DEBUG recorder | none |
 | `swift/indooro-EinkaeuferFinal/NavigationFixtures` | golden (12 traces), synthetic, device-offsets, `BASELINE.md` | `GoldenTraceTests` |
@@ -39,9 +39,9 @@ Symbols per step (Release default, `trilateration`):
 | 4 Tick (0.35 s, after 1.2 s warm-up, only `trackingMode == .beacon`) | `BeaconManager.processBufferAndCalculate` -> `positioningStrategy.estimate(at:)` -> `TrilaterationStrategy.estimate` -> `PositioningPipeline.tick` |
 | 5 Solve | `expireStaleMeasurements` (>= 2.0 s) -> `solveTick` -> `BeaconPositionSolver.solve` (>= 3 beacons, weighted Gauss-Newton, centroid fallback); confidence mix of tracking and solver |
 | 6 Position | `PoseFusionService.update` (jump gate, EMA) -> `WalkableProjector.project` (`IndoorGraph.nearestProjection`) -> `PositionDisplay` live / lastKnown (hold 6 s) / unknown -> `PositionEstimate` |
-| 7 Publish | `BeaconManager.publish` -> `userPosition`, `rawUserPosition`, `isPositionTrusted`, `navigationSamples` (Combine) |
-| 8 Session | `NavigationSession.attach(to:)` subscribes -> `NavigationSessionCore.applyPosition` |
-| 9 Graph | `BeaconManager.rebuildNavigationPipeline` -> `LayoutGraphSnapshot` (once per layout revision) -> `updatePositioningStrategy` |
+| 7 Publish | `BeaconManager.publish` -> `position` (`ShopperPosition` with source and trust), `navigationSamples` (Combine) |
+| 8 Session | `NavigationSession` subscribes in its `init` -> `NavigationSessionCore.applyPosition` |
+| 9 Graph | `StoreContext` builds the `LayoutGraphSnapshot` (once per layout revision) -> `BeaconManager.use(_:)` -> `updatePositioningStrategy` |
 | 10 Route | `IndoorGraph.shortestRoute` (A*, state = node + direction, turn penalty, total-order tie-break); origin fallback entrance / last stop; tour order `TourPlanner` (nearest neighbour + 2-opt), stops `ShoppingStopResolver` |
 | 11 Off-route | `NavigationSessionCore.evaluateOffRoute` (below) |
 | 12 Guidance | model exists (`GuidanceInstructions`, `GuidanceText`, `GuidanceAnnouncementScheduler`, `GuidanceBannerState`) but the app has no consumer: NOT WIRED |
@@ -49,7 +49,7 @@ Symbols per step (Release default, `trilateration`):
 
 Where `BeaconManager` glue starts: everything in steps 1, 2, 4 (timer), 7, 9 is app target, untested except the parity test. Steps 3, 5, 6, 8, 10, 11 are in `IndooroNavigation` and tested.
 
-Store detection (separate path, all inside `BeaconManager`): `refreshStoreDetectionBeaconsIfNeeded` -> `handleDetectedStoreBeacon` -> `applyDetectedStore`. It uses its own URLSession `performRequest`, not `StoreDetectionService` or `IndooroNetworking`. In pilot it only sets `suggestedPilotStore`.
+Store detection (separate path, all inside `BeaconManager`): `refreshStoreDetectionBeaconsIfNeeded` -> `handleDetectedStoreBeacon` -> `useDetectedStore`. The lookup goes through `APIStoreDetectionBackend` with the injected API client; the store itself is loaded by `StoreContext`. In pilot it only sets `suggestedStore`.
 
 Side branches, OFF by default: aisle confidence (`AppEnvironment.isAisleConfidenceEnabled`, DEBUG UserDefaults only, `NavigationQualityConfig.aislePosteriorEnabled = false`); shadow engine (`AppEnvironment.isShadowPositioningEnabled`, `IndooroShadowPositioning` plist = false, DEBUG env `INDOORO_SHADOW_POSITIONING=1`) -> `ShadowPositioning.swift` -> `PositioningEngine` -> `SnapshotTickAdapter` into `NavigationSession`. The engine calls the same `PositioningPipeline.tick`.
 
@@ -101,7 +101,7 @@ Side branches, OFF by default: aisle confidence (`AppEnvironment.isAisleConfiden
 
 **Wire an existing library feature into the app (glue)**
 Pattern, using guidance banner or quality halo as example:
-1. Core state already exists in `IndooroNavigation` (pure, tested). The app consumer is `NavigationSession`: it owns a `NavigationSessionCore`, subscribes in `attach(to:)`, and `publish()` copies core fields into `@Published` properties.
+1. Core state already exists in `IndooroNavigation` (pure, tested). The app consumer is `NavigationSession`: it owns a `NavigationSessionCore`, subscribes in its `init`, and `publish()` copies core fields into `@Published` properties.
 2. Add the `@Published` property in `NavigationSession`, fill it in `publish()` (or the `handle(_:)` path) from the core.
 3. Read it in `StoreMapPage` (view in `swift/indooro-EinkaeuferFinal/indooroApp/Views/Components`, e.g. `GuidanceBannerView`), add accessibility identifiers.
 4. If it needs new radio/strategy input, the call goes in `BeaconManager` next to `positioningStrategy.observe` (step 2 above). `BeaconManager` has no unit tests: keep the glue to one line and put logic in the Kit module.

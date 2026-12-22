@@ -1,11 +1,11 @@
 # Tasks
 
 ## 1. State ownership
-- [ ] 1.1 `StoreContext` owns store list, active store, layout and graph; `BeaconManager` consumes it
-- [ ] 1.2 `ShopperPosition` with source is the only published position
-- [ ] 1.3 `AppModel` creates and wires all stores and holds the cross-store actions
-- [ ] 1.4 Unit tests for store selection, stale layout responses, offline copy and tour actions
-- [ ] 1.5 `SimulatedWalk` in DEBUG builds
+- [x] 1.1 `StoreContext` owns store list, active store, layout and graph; `BeaconManager` consumes it
+- [x] 1.2 `ShopperPosition` with source is the only published position
+- [x] 1.3 `AppModel` creates and wires all stores and holds the cross-store actions
+- [x] 1.4 Unit tests for store selection, stale layout responses, offline copy and tour actions
+- [x] 1.5 `SimulatedWalk` in DEBUG builds
 
 ## 2. Visual foundation
 - [x] 2.1 `Theme` with semantic roles; no colour literals in the rebuilt views
