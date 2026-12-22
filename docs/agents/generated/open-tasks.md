@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 49 active changes, 935 open tasks in them; 99 archived changes with 278 unticked tasks.
+Totals: 49 active changes, 934 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -52,7 +52,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/modernize-ios-client-architecture` | 52 | 12 | device 3, other 7, local 1, human 1 |
 | `openspec/changes/prepare-pilot-store-operations` | 19 | 5 | human 4, local 1 |
 | `openspec/changes/prove-late-store-card-recheck-with-ui-test-delay-hook` (not started) | 0 | 20 | other 16, device 1, human 2, local 1 |
-| `openspec/changes/rebuild-ios-shopper-experience` | 7 | 8 | other 6, local 1, device 1 |
+| `openspec/changes/rebuild-ios-shopper-experience` | 8 | 7 | other 5, local 1, device 1 |
 | `openspec/changes/return-envelope-for-malformed-shopper-input` (not started) | 0 | 24 | other 22, human 2 |
 | `openspec/changes/return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab` (not started) | 0 | 14 | human 2, other 12 |
 | `openspec/changes/run-lab-parallel-load-check-nightly` (not started) | 0 | 16 | other 15, human 1 |
