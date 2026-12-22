@@ -496,7 +496,7 @@ private enum ProductCertificationFilter: String, CaseIterable, Identifiable {
 struct ProductsPage: View {
     @ObservedObject var listManager: ShoppingListManager
     @ObservedObject var sessionManager: ShoppingSessionManager
-    @ObservedObject var beaconManager: BeaconManager
+    @ObservedObject var storeContext: StoreContext
     @ObservedObject var productSearch: ProductSearchStore
 
     let onNavigateToProduct: (Product) -> Void
@@ -708,7 +708,7 @@ struct ProductsPage: View {
                 ForEach(plannedItems.prefix(7)) { item in
                     PlannedProductRow(
                         item: item,
-                        locationText: shelfPrimaryText(for: item, shelves: beaconManager.shelves),
+                        locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                         onRemove: {
                             removePlannedItem(item)
                         }
@@ -883,7 +883,7 @@ struct ProductsPage: View {
                     ProductSearchRow(
                         product: product,
                         isInShoppingList: listManager.containsProduct(product),
-                        shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: beaconManager.shelves)?.primary,
+                        shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: storeContext.floor.elements)?.primary,
                         onNavigate: {
                             onNavigateToProduct(product)
                             clearDiscovery()
@@ -1190,7 +1190,7 @@ struct ProductsPage: View {
             return
         }
 
-        sessionManager.sync(listManager: listManager, beaconManager: beaconManager)
+        sessionManager.sync()
     }
 
     private func dismissKeyboard() {
@@ -1284,7 +1284,7 @@ private enum ProductsPageScrollTarget: Hashable {
 struct ShoppingListsPage: View {
     @ObservedObject var listManager: ShoppingListManager
     @ObservedObject var sessionManager: ShoppingSessionManager
-    @ObservedObject var beaconManager: BeaconManager
+    @ObservedObject var storeContext: StoreContext
     var upsellStore: UpsellModel
     @Binding var pendingImportPackage: ShoppingTransferPackage?
     @Binding var importErrorMessage: String?
@@ -1318,7 +1318,7 @@ struct ShoppingListsPage: View {
     }
 
     private var activeStore: MobileStoreSummary? {
-        beaconManager.activeLayoutStore ?? beaconManager.detectedStore
+        storeContext.activeStore
     }
 
     /// Vorschau der gewaehlten Liste. Die aktive Tour-Liste liest den gespeicherten Snapshot der
@@ -1357,7 +1357,7 @@ struct ShoppingListsPage: View {
                 PreviewKey.Item(id: $0.id, layoutCode: $0.layoutCode, sortOrder: $0.effectiveSortOrder)
             },
             routeMode: sessionManager.routeMode,
-            layoutRevision: beaconManager.layoutRevision,
+            layoutRevision: storeContext.layoutRevision,
             isActiveList: selectedList?.id == sessionManager.activeListID
         )
     }
@@ -1369,8 +1369,6 @@ struct ShoppingListsPage: View {
         }
         storedPreview = sessionManager.previewSnapshot(
             for: selectedList.id,
-            listManager: listManager,
-            beaconManager: beaconManager,
             mode: .optimized
         )
     }
@@ -1681,7 +1679,7 @@ struct ShoppingListsPage: View {
                 ForEach(openItems) { item in
                     ShoppingChecklistRow(
                         item: item,
-                        locationText: shelfPrimaryText(for: item, shelves: beaconManager.shelves),
+                        locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                         isCompleted: false,
                         onToggle: {
                             completeItem(item, status: .done, source: "shopping_list")
@@ -1709,7 +1707,7 @@ struct ShoppingListsPage: View {
                     ForEach(preview.unresolvedItems) { item in
                         ShoppingChecklistRow(
                             item: item,
-                            locationText: shelfPrimaryText(for: item, shelves: beaconManager.shelves),
+                            locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                             isCompleted: false,
                             onToggle: {
                                 completeItem(item, status: .missing, source: "shopping_list")
@@ -1745,13 +1743,13 @@ struct ShoppingListsPage: View {
                     ForEach(completedItems) { item in
                         ShoppingChecklistRow(
                             item: item,
-                            locationText: shelfPrimaryText(for: item, shelves: beaconManager.shelves),
+                            locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                             isCompleted: true,
                             onToggle: {
                                 if let selectedList {
                                     listManager.updateItemStatus(item.id, in: selectedList.id, status: .open)
                                     if sessionManager.activeListID == selectedList.id {
-                                        sessionManager.sync(listManager: listManager, beaconManager: beaconManager)
+                                        sessionManager.sync()
                                     }
                                 }
                             }
@@ -1800,7 +1798,7 @@ struct ShoppingListsPage: View {
 
         listManager.updateItemStatus(item.id, in: selectedList.id, status: status)
         if sessionManager.activeListID == selectedList.id {
-            sessionManager.sync(listManager: listManager, beaconManager: beaconManager)
+            sessionManager.sync()
         }
 
         guard item.productID != nil,
@@ -1886,7 +1884,7 @@ struct ShoppingListsPage: View {
 
         listManager.removeSharedSelections(movedSelections, from: presentation.sourceListID)
         if sessionManager.activeListID == presentation.sourceListID {
-            sessionManager.sync(listManager: listManager, beaconManager: beaconManager)
+            sessionManager.sync()
         }
     }
 
@@ -1898,7 +1896,7 @@ struct ShoppingListsPage: View {
     private func mergeImport(_ package: ShoppingTransferPackage, into listID: UUID) {
         listManager.mergePackage(package, into: listID)
         if sessionManager.activeListID == listID {
-            sessionManager.sync(listManager: listManager, beaconManager: beaconManager)
+            sessionManager.sync()
         }
         pendingImportPackage = nil
     }

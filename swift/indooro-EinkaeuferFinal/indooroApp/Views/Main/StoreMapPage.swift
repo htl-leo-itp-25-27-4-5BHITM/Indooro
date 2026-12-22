@@ -3,6 +3,7 @@ import SwiftUI
 import MapKit
 
 struct StoreMapPage: View {
+    @ObservedObject var storeContext: StoreContext
     @ObservedObject var beaconManager: BeaconManager
     @ObservedObject var navigationSession: NavigationSession
     @ObservedObject var shoppingListManager: ShoppingListManager
@@ -63,14 +64,12 @@ struct StoreMapPage: View {
         shoppingSessionManager.snapshot
     }
 
-    private var activeStore: MobileStoreSummary? {
-        beaconManager.activeLayoutStore ?? beaconManager.detectedStore
-    }
+    private var activeStore: MobileStoreSummary? { storeContext.activeStore }
 
     /// Offline-Start: die Filialliste ist leer (kein Netz), aber eine Offline-Kopie des Stores ist aktiv.
     /// Dann gibt es in der Filialuebersicht nichts zu waehlen und die Karte wird direkt gezeigt.
     private var hasOfflineStoreLayoutWithoutStoreList: Bool {
-        beaconManager.mobileStores.isEmpty && beaconManager.activeLayoutStore != nil
+        storeContext.stores.isEmpty && storeContext.listErrorMessage != nil && activeStore != nil
     }
 
     private var displayUserPosition: CGPoint? {
@@ -93,7 +92,7 @@ struct StoreMapPage: View {
     private var mapAccessibilitySummary: String {
         var targetText: String?
         if let target = targetProduct {
-            let shelfText = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: beaconManager.shelves)?.primary
+            let shelfText = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: storeContext.floor.elements)?.primary
             targetText = AccessibilityText.productRowLabel(name: target.name, shelfText: shelfText)
         } else if let stop = activeShoppingSnapshot?.currentStop {
             targetText = stop.title
@@ -119,8 +118,8 @@ struct StoreMapPage: View {
             }
         }
         .onAppear {
-            if beaconManager.mobileStores.isEmpty {
-                beaconManager.refreshMobileStores()
+            if storeContext.stores.isEmpty {
+                Task { await storeContext.refreshStores() }
             }
             preloadUpcomingSessionUpsells()
             if openLastStoreLayoutIfRequested() {
@@ -130,24 +129,24 @@ struct StoreMapPage: View {
             // A running shopping tour with a selected store always goes straight to that store's map.
             // Without this, "Tour starten" could land here after the open request was already consumed
             // and fall back to the store list for manually chosen stores.
-            let hasActiveTourStore = shoppingSessionManager.activeListID != nil && beaconManager.activeLayoutStore != nil
+            let hasActiveTourStore = shoppingSessionManager.activeListID != nil && activeStore != nil
             withAnimation(.snappy(duration: 0.2)) {
-                isShowingStoreOverview = !(beaconManager.isActiveLayoutFromDetectedStore
+                isShowingStoreOverview = !((storeContext.layout?.origin == .beacon)
                     || hasOfflineStoreLayoutWithoutStoreList
                     || hasActiveTourStore
                     || stillShowsOpenedStore)
             }
         }
         .onChange(of: isShowingStoreOverview, initial: false) { _, showsOverview in
-            if !showsOverview { Self.openedStoreID = beaconManager.activeLayoutStore?.id }
+            if !showsOverview { Self.openedStoreID = activeStore?.id }
         }
-        .onChange(of: beaconManager.mobileStores, initial: false) { _, _ in
+        .onChange(of: storeContext.stores, initial: false) { _, _ in
             selectOnlyStoreIfOpenRequested()
             fitStorePins()
         }
-        .onChange(of: beaconManager.activeLayoutStore?.id, initial: false) { _, newValue in
+        .onChange(of: activeStore?.id, initial: false) { _, newValue in
             guard newValue != nil else { return }
-            let shouldOpenLayout = beaconManager.isActiveLayoutFromDetectedStore
+            let shouldOpenLayout = (storeContext.layout?.origin == .beacon)
                 || pendingStoreSelectionID == newValue
                 || hasOfflineStoreLayoutWithoutStoreList
             if shouldOpenLayout {
@@ -158,12 +157,12 @@ struct StoreMapPage: View {
                 }
             }
         }
-        .onChange(of: beaconManager.activeLayoutStore?.id, initial: false) { _, _ in
+        .onChange(of: activeStore?.id, initial: false) { _, _ in
             _ = openLastStoreLayoutIfRequested()
             resolvePendingAnchorScan()
         }
-        .onChange(of: beaconManager.activeLayoutStoreSource, initial: false) { _, newValue in
-            guard newValue == .beacon, beaconManager.activeLayoutStore != nil else { return }
+        .onChange(of: storeContext.layout?.origin, initial: false) { _, newValue in
+            guard newValue == .beacon, activeStore != nil else { return }
             pendingStoreSelectionID = nil
             clearSearchAndDismissKeyboard()
             withAnimation(.snappy(duration: 0.28)) {
@@ -173,17 +172,18 @@ struct StoreMapPage: View {
         .onChange(of: pendingLastStoreLayoutOpenRequest, initial: false) { _, _ in
             _ = openLastStoreLayoutIfRequested()
         }
-        .onChange(of: beaconManager.isLoadingLayout, initial: false) { _, isLoading in
-            guard !isLoading else { return }
+        .onChange(of: storeContext.selection, initial: false) { _, selection in
+            guard storeContext.loadingStore == nil else { return }
+            if case .failed = selection, pendingAnchorScan != nil {
+                pendingAnchorScan = nil
+                anchorScanStatusMessage = "Filiale konnte nicht geladen werden."
+            }
             if shoppingSessionManager.activeListID != nil {
-                shoppingSessionManager.sync(
-                    listManager: shoppingListManager,
-                    beaconManager: beaconManager
-                )
+                shoppingSessionManager.sync()
                 preloadUpcomingSessionUpsells()
             }
             if let pendingStoreSelectionID,
-               beaconManager.activeLayoutStore?.id == pendingStoreSelectionID {
+               activeStore?.id == pendingStoreSelectionID {
                 self.pendingStoreSelectionID = nil
                 clearSearchAndDismissKeyboard()
                 withAnimation(.snappy(duration: 0.28)) {
@@ -270,7 +270,7 @@ struct StoreMapPage: View {
                         }
                         pendingStoreSwitchPayload = nil
                         anchorScanStatusMessage = "Filiale wird geladen …"
-                        beaconManager.loadStoreLayout(storeId: target.id)
+                        storeContext.select(target)
                     }
                     Button("Abbrechen", role: .cancel) {
                         pendingStoreSwitchPayload = nil
@@ -290,7 +290,7 @@ struct StoreMapPage: View {
 
     private var storeSwitchTargetStore: MobileStoreSummary? {
         guard let code = pendingStoreSwitchPayload?.storeCode else { return nil }
-        return beaconManager.mobileStores.first { $0.storeCode.lowercased() == code.lowercased() }
+        return storeContext.stores.first { $0.storeCode.lowercased() == code.lowercased() }
     }
 
     private var storeSwitchAlertTitle: String {
@@ -313,8 +313,8 @@ struct StoreMapPage: View {
 
         let outcome = AnchorPayload.resolve(
             text,
-            activeStoreCode: beaconManager.activeLayoutStore?.storeCode,
-            anchors: beaconManager.shelves.filter(\.isAnchor)
+            activeStoreCode: activeStore?.storeCode,
+            anchors: storeContext.floor.elements.filter(\.isAnchor)
         )
 
         switch outcome {
@@ -341,8 +341,8 @@ struct StoreMapPage: View {
         }
 
         guard let outcome = pending.resolve(
-            activeStoreCode: beaconManager.activeLayoutStore?.storeCode,
-            anchors: beaconManager.shelves.filter(\.isAnchor)
+            activeStoreCode: activeStore?.storeCode,
+            anchors: storeContext.floor.elements.filter(\.isAnchor)
         ) else {
             return
         }
@@ -364,7 +364,7 @@ struct StoreMapPage: View {
         guard pendingLastStoreLayoutOpenRequest != nil else { return false }
 
         // Keep the request while the store is still loading; the active-store change retries it.
-        guard beaconManager.activeLayoutStore != nil else {
+        guard activeStore != nil else {
             return false
         }
         pendingLastStoreLayoutOpenRequest = nil
@@ -385,7 +385,7 @@ struct StoreMapPage: View {
             let safeArea = geo.safeAreaInsets
             let screenWidth = geo.size.width + safeArea.leading + safeArea.trailing
             let availableWidth = max(220, screenWidth - 2 * IndooroTokens.Spacing.value8px)
-            let basePixelsPerMeter = Double(availableWidth) / max(1.0, beaconManager.gridWidth)
+            let basePixelsPerMeter = Double(availableWidth) / max(1.0, storeContext.floor.width)
 
             ZStack(alignment: .top) {
                 MapView(
@@ -475,10 +475,14 @@ struct StoreMapPage: View {
 
                 Spacer(minLength: 0)
 
+                if case .failed(let store, let message) = storeContext.selection {
+                    storeErrorRow("\(store.name): \(message)", retryLabel: "\(store.name) erneut laden") { selectStore(store) }
+                }
+
                 storeOverviewBottomPanel
             }
 
-            if beaconManager.isLoadingMobileStores && beaconManager.mobileStores.isEmpty {
+            if (storeContext.listState == .loading) && storeContext.stores.isEmpty {
                 ProgressView()
                     .controlSize(.large)
                     .padding(IndooroTokens.Spacing.value18px)
@@ -519,7 +523,7 @@ struct StoreMapPage: View {
             .accessibilityLabel("Filialen einpassen")
 
             Button {
-                beaconManager.refreshMobileStores()
+                Task { await storeContext.refreshStores() }
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.subheadline.weight(.semibold))
@@ -530,7 +534,7 @@ struct StoreMapPage: View {
                     .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
             }
             .buttonStyle(.plain)
-            .disabled(beaconManager.isLoadingMobileStores)
+            .disabled((storeContext.listState == .loading))
             .accessibilityLabel("Filialen neu laden")
 
             Button { showSettings = true } label: {
@@ -573,37 +577,41 @@ struct StoreMapPage: View {
                 }
             }
             .background(.ultraThinMaterial)
-        } else if let message = beaconManager.mobileStoresErrorMessage {
-            HStack(spacing: IndooroTokens.Spacing.value10px) {
-                Image(systemName: "wifi.exclamationmark")
-                    .font(.headline)
-                    .foregroundStyle(Color.a11yWarningText)
-
-                Text(message)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 0)
-
-                Button {
-                    beaconManager.refreshMobileStores()
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(width: 36, height: 36)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(accent)
-                .accessibilityLabel("Erneut laden")
-            }
-            .padding(IndooroTokens.Spacing.value14px)
-            .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value18px))
-            .padding(.horizontal, IndooroTokens.Spacing.value16px)
-            .padding(.bottom, IndooroTokens.Spacing.value12px)
+        } else if let message = storeContext.listErrorMessage {
+            storeErrorRow(message, retryLabel: "Erneut laden") { Task { await storeContext.refreshStores() } }
         }
+    }
+
+    private func storeErrorRow(_ message: String, retryLabel: String, onRetry: @escaping () -> Void) -> some View {
+        HStack(spacing: IndooroTokens.Spacing.value10px) {
+            Image(systemName: "wifi.exclamationmark")
+                .font(.headline)
+                .foregroundStyle(Color.a11yWarningText)
+
+            Text(message)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+
+            Button {
+                onRetry()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 36, height: 36)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(accent)
+            .accessibilityLabel(retryLabel)
+        }
+        .padding(IndooroTokens.Spacing.value14px)
+        .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value18px))
+        .padding(.horizontal, IndooroTokens.Spacing.value16px)
+        .padding(.bottom, IndooroTokens.Spacing.value12px)
     }
 
     /// Aktive Filialen ohne Kartenposition. Auswahl läuft über dieselbe `selectStore`-Aktion wie bei den Pins.
@@ -671,22 +679,6 @@ struct StoreMapPage: View {
         .padding(.top, IndooroTokens.Spacing.value4px)
     }
 
-    /// The title already shows the store name; the subtitle keeps only status and date.
-    private var headerStatusText: String {
-        let description = beaconManager.activeLayoutDescription
-        guard let name = beaconManager.activeLayoutStoreName,
-              description.hasPrefix("\(name) • ") else { return description }
-        return String(description.dropFirst(name.count + 3))
-    }
-
-    /// Only an unusual plan source earns a second header line (offline copy, fallback plan).
-    /// The regular "Aktive Filiale • date" line is noise on the map.
-    private var headerNoticeText: String? {
-        let status = headerStatusText
-        guard beaconManager.appliedLayoutIsFallback || status.contains("Offline") else { return nil }
-        return status
-    }
-
     private var mapPageHeader: some View {
         HStack(alignment: .center, spacing: IndooroTokens.Spacing.value4px) {
             Button {
@@ -702,15 +694,15 @@ struct StoreMapPage: View {
             .accessibilityLabel("Zur Filialübersicht")
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(beaconManager.activeLayoutStoreName ?? "Marktkarte")
+                Text(activeStore?.name ?? "Marktkarte")
                     .font(.system(.headline, design: .rounded, weight: .bold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .accessibilityAddTraits(.isHeader)
 
-                if let headerNoticeText {
-                    Text(headerNoticeText)
+                if let notice = storeContext.layoutNotice {
+                    Text(notice)
                         .font(.caption)
                         .foregroundStyle(Color.a11ySecondaryText)
                         .lineLimit(2)
@@ -720,7 +712,7 @@ struct StoreMapPage: View {
 
             Spacer(minLength: 0)
 
-            if beaconManager.appliedLayoutIsFallback {
+            if storeContext.layoutNotice != nil {
                 Label("Ersatzplan", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.a11yWarningText)
@@ -971,7 +963,7 @@ struct StoreMapPage: View {
                     product: product,
                     isInShoppingList: shoppingListManager.containsProduct(product),
                     navigateLabel: "Auf Karte zeigen",
-                    shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: beaconManager.shelves)?.primary,
+                    shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: storeContext.floor.elements)?.primary,
                     onNavigate: {
                         onNavigateToProduct(product)
                         clearSearchAndDismissKeyboard()
@@ -1034,10 +1026,7 @@ struct StoreMapPage: View {
     /// Erledigt-Pfad (auch fuer „Ja, erledigt“ des Ankunftsvorschlags): bestehende Route ueber den Session-Manager.
     private func completeCurrentStop() {
         let completedStop = activeShoppingSnapshot?.currentStop
-        shoppingSessionManager.markCurrentStopDone(
-            listManager: shoppingListManager,
-            beaconManager: beaconManager
-        )
+        shoppingSessionManager.markCurrentStopDone()
         requestUpsellForCompletedStop(completedStop)
     }
 
@@ -1107,23 +1096,14 @@ struct StoreMapPage: View {
                     },
                     onSkipCurrentStop: {
                         let skippedStop = activeShoppingSnapshot?.currentStop
-                        shoppingSessionManager.skipCurrentStop(
-                            listManager: shoppingListManager,
-                            beaconManager: beaconManager
-                        )
+                        shoppingSessionManager.skipCurrentStop()
                         requestUpsellForCompletedStop(skippedStop)
                     },
                     onToggleMode: {
-                        shoppingSessionManager.toggleRouteMode(
-                            listManager: shoppingListManager,
-                            beaconManager: beaconManager
-                        )
+                        shoppingSessionManager.toggleRouteMode()
                     },
                     onReplan: {
-                        shoppingSessionManager.replan(
-                            listManager: shoppingListManager,
-                            beaconManager: beaconManager
-                        )
+                        shoppingSessionManager.replan()
                     }
                 )
             }
@@ -1152,7 +1132,7 @@ struct StoreMapPage: View {
     /// Expanded: shelf detail, price and route origin. Drag the handle or tap it to switch.
     private func productPanel(_ target: Product) -> some View {
         let isAlreadyInList = shoppingListManager.containsProduct(target)
-        let shelfDescriptor = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: beaconManager.shelves)
+        let shelfDescriptor = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: storeContext.floor.elements)
 
         return VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
             Button {
@@ -1283,7 +1263,7 @@ struct StoreMapPage: View {
 
     /// Compact panel while a route to a single product runs: direction, stop text, distance, stop button.
     private func targetRoutePanel(_ target: Product) -> some View {
-        let shelfText = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: beaconManager.shelves)?.primary
+        let shelfText = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: storeContext.floor.elements)?.primary
 
         return VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
             HStack(alignment: .top, spacing: IndooroTokens.Spacing.value8px) {
@@ -1361,7 +1341,7 @@ struct StoreMapPage: View {
     }
 
     private var storePins: [StoreMapPin] {
-        beaconManager.mobileStores.compactMap { store in
+        storeContext.stores.compactMap { store in
             guard let coordinate = coordinate(for: store) else {
                 return nil
             }
@@ -1371,14 +1351,14 @@ struct StoreMapPage: View {
 
     /// Aktive Filialen ohne gültige Koordinate; sie erscheinen nur in der Chip-Zeile „Ohne Kartenposition“.
     private var storesWithoutCoordinates: [MobileStoreSummary] {
-        beaconManager.mobileStores.filter { coordinate(for: $0) == nil }
+        storeContext.stores.filter { coordinate(for: $0) == nil }
     }
 
     private var storeOverviewSubtitle: String {
-        if beaconManager.isLoadingMobileStores && beaconManager.mobileStores.isEmpty {
+        if (storeContext.listState == .loading) && storeContext.stores.isEmpty {
             return "Filialen werden geladen"
         }
-        let count = beaconManager.mobileStores.count
+        let count = storeContext.stores.count
         return count == 1 ? "1 Filiale" : "\(count) Filialen"
     }
 
@@ -1405,9 +1385,9 @@ struct StoreMapPage: View {
     /// Fresh launch without an active store: a tour start asks for the map, so use the only released store.
     private func selectOnlyStoreIfOpenRequested() {
         guard pendingLastStoreLayoutOpenRequest != nil,
-              beaconManager.activeLayoutStore == nil,
-              beaconManager.mobileStores.count == 1,
-              let store = beaconManager.mobileStores.first else { return }
+              activeStore == nil,
+              storeContext.stores.count == 1,
+              let store = storeContext.stores.first else { return }
         selectStore(store)
     }
 
@@ -1420,7 +1400,7 @@ struct StoreMapPage: View {
         pendingStoreSelectionID = store.id
         targetProduct = nil
         navigationSession.clearTarget()
-        beaconManager.loadStoreLayout(storeId: store.id)
+        storeContext.select(store)
     }
 
     private func requestUpsellForCompletedStop(_ stop: ShoppingStop?) {
@@ -1457,7 +1437,7 @@ struct StoreMapPage: View {
     /// The shopper opened this store's map earlier and its layout is still the active one.
     private var stillShowsOpenedStore: Bool {
         guard let opened = Self.openedStoreID else { return false }
-        return beaconManager.activeLayoutStore?.id == opened
+        return activeStore?.id == opened
     }
 
     private func showStoreOverview() {
@@ -1531,7 +1511,7 @@ struct StoreMapPage: View {
     /// Standorttext eines Stopps: Regal des ersten Artikels mit layoutCode.
     private func stopLocationText(for stop: ShoppingStop) -> String? {
         guard let layoutCode = stop.items.compactMap(\.layoutCode).first else { return nil }
-        return ShelfLocationDescriptor.make(layoutCode: layoutCode, shelves: beaconManager.shelves)?.primary
+        return ShelfLocationDescriptor.make(layoutCode: layoutCode, shelves: storeContext.floor.elements)?.primary
     }
 
     private func startRouteToTarget(_ target: Product) {

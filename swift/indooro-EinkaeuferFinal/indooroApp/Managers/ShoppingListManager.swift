@@ -810,13 +810,27 @@ final class ShoppingSessionManager: ObservableObject {
     @Published private(set) var snapshot: ShoppingRouteSnapshot?
     @Published private(set) var revision = 0
 
-    private weak var navigationSession: NavigationSession?
+    private let listManager: ShoppingListManager
+    private let storeContext: StoreContext
+    private let beaconManager: BeaconManager
+    /// Owns plan, route and active stop; this class only decides when they are planned.
+    private let navigationSession: NavigationSession
     private let repository: ShoppingListRepository
     private var persistGeneration = 0
     private var lastSend: Task<Void, Never>?
 
     /// Aktive Tour-Liste und Routenmodus liegen mit den Listen in `lists.json` (vorher `UserDefaults`).
-    init(repository: ShoppingListRepository = ShoppingPersistence.shared) {
+    init(
+        listManager: ShoppingListManager,
+        storeContext: StoreContext,
+        beaconManager: BeaconManager,
+        navigationSession: NavigationSession,
+        repository: ShoppingListRepository = ShoppingPersistence.shared
+    ) {
+        self.listManager = listManager
+        self.storeContext = storeContext
+        self.beaconManager = beaconManager
+        self.navigationSession = navigationSession
         self.repository = repository
         let snapshot = repository.initialSnapshot
         self.routeMode = snapshot.routeMode
@@ -827,91 +841,65 @@ final class ShoppingSessionManager: ObservableObject {
         activeListID != nil
     }
 
-    /// Verbindet die Einkaufs-Session mit der Navigations-Session, die Plan, Route und aktiven Stopp besitzt.
-    func bind(navigationSession: NavigationSession) {
-        self.navigationSession = navigationSession
-    }
-
     func startSession(
-        for listID: UUID,
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
+        for listID: UUID
     ) {
         activeListID = listID
         persistState()
-        sync(listManager: listManager, beaconManager: beaconManager)
+        sync()
     }
 
-    func stopSession(beaconManager: BeaconManager) {
+    func stopSession() {
         activeListID = nil
         snapshot = nil
-        navigationSession?.stopTour()
+        navigationSession.stopTour()
         persistState()
         revision += 1
     }
 
     func toggleRouteMode(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
         routeMode = routeMode == .optimized ? .listOrder : .optimized
         persistState()
-        sync(listManager: listManager, beaconManager: beaconManager, event: .routeModeToggled)
+        sync(event: .routeModeToggled)
     }
 
     /// „Neu planen“: Reihenfolge der offenen Stopps ab der aktuellen Position, der aktive Stopp darf wechseln.
     func replan(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
-        sync(listManager: listManager, beaconManager: beaconManager, event: .replanRequested)
+        sync(event: .replanRequested)
     }
 
     /// Meldet ein Planungsereignis. Der Plan wird nur hier (und nie bei Positionsupdates) berechnet; der
     /// Snapshot entsteht immer aus dem in der Navigations-Session gespeicherten Plan.
     func sync(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager,
         event: ShoppingSyncEvent = .listChanged
     ) {
         guard let activeListID,
               let list = listManager.list(with: activeListID) else {
             if snapshot != nil {
                 snapshot = nil
-                navigationSession?.stopTour()
+                navigationSession.stopTour()
                 revision += 1
             }
             return
         }
 
+        let floor = storeContext.floor
         let accessCells = ShelfAccessCells(
-            gridWidth: Int(beaconManager.gridWidth),
-            gridHeight: Int(beaconManager.gridHeight),
-            elements: beaconManager.shelves
+            gridWidth: Int(floor.width),
+            gridHeight: Int(floor.height),
+            elements: floor.elements
         )
-        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: beaconManager.shelves, accessCells: accessCells)
+        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: floor.elements, accessCells: accessCells)
 
-        guard let session = navigationSession else {
-            let ordered = ShoppingStopResolver.orderedStops(
-                resolved.stops,
-                start: planningStart(beaconManager: beaconManager),
-                graph: beaconManager.navigationGraph,
-                mode: routeMode
-            )
-            snapshot = ShoppingStopResolver.makeSnapshot(from: resolved, routeMode: routeMode, orderedStops: ordered)
-            revision += 1
-            return
-        }
-
-        apply(event: event, resolved: resolved, session: session, beaconManager: beaconManager)
-        snapshot = storedSnapshot(resolved: resolved, session: session)
+        apply(event: event, resolved: resolved)
+        snapshot = storedSnapshot(resolved: resolved)
         revision += 1
     }
 
     func previewSnapshot(
         for listID: UUID,
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager,
         mode: ShoppingRouteMode? = nil
     ) -> ShoppingRouteSnapshot? {
         guard let list = listManager.list(with: listID) else {
@@ -922,121 +910,108 @@ final class ShoppingSessionManager: ObservableObject {
             for: list,
             routeMode: mode ?? routeMode,
             userPosition: beaconManager.userPosition,
-            graph: beaconManager.navigationGraph,
-            layoutElements: beaconManager.shelves
+            graph: storeContext.navigationGraph,
+            layoutElements: storeContext.floor.elements
         )
     }
 
     func markCurrentStopDone(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
         advanceCurrentStop(
-            status: .done,
-            listManager: listManager,
-            beaconManager: beaconManager
+            status: .done
         )
     }
 
     func skipCurrentStop(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
         advanceCurrentStop(
-            status: .skipped,
-            listManager: listManager,
-            beaconManager: beaconManager
+            status: .skipped
         )
     }
 
     /// Erledigt/uebersprungen wirkt auf den gespeicherten aktiven Stopp. Die Session rueckt auf den
     /// naechsten Stopp des gespeicherten Plans vor; es wird nichts neu optimiert.
     private func advanceCurrentStop(
-        status: ShoppingListItemStatus,
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
+        status: ShoppingListItemStatus
     ) {
         guard let activeListID,
               let currentStop = snapshot?.currentStop else {
-            sync(listManager: listManager, beaconManager: beaconManager)
+            sync()
             return
         }
 
         if status == .skipped {
-            navigationSession?.stopSkipped()
+            navigationSession.stopSkipped()
         } else {
-            navigationSession?.stopCompleted()
+            navigationSession.stopCompleted()
         }
         listManager.markItems(currentStop.itemIDs, in: activeListID, status: status)
         // Die Stoppmenge entspricht jetzt dem gespeicherten Plan: nur der Snapshot wird neu aufgebaut.
-        sync(listManager: listManager, beaconManager: beaconManager)
+        sync()
     }
 
     // MARK: - Planung
 
-    private func planningStart(beaconManager: BeaconManager) -> SIMD2<Float>? {
-        ShoppingStopResolver.planningStart(position: beaconManager.userPosition, layoutElements: beaconManager.shelves)
+    private func planningStart() -> SIMD2<Float>? {
+        ShoppingStopResolver.planningStart(position: beaconManager.userPosition, layoutElements: storeContext.floor.elements)
     }
 
     private func apply(
         event: ShoppingSyncEvent,
-        resolved: ResolvedShoppingList,
-        session: NavigationSession,
-        beaconManager: BeaconManager
+        resolved: ResolvedShoppingList
     ) {
         func fullPlan() -> [NavigationStop] {
             ShoppingStopResolver.orderedStops(
                 resolved.stops,
-                start: planningStart(beaconManager: beaconManager),
-                graph: beaconManager.navigationGraph,
+                start: planningStart(),
+                graph: storeContext.navigationGraph,
                 mode: routeMode
             ).map(\.navigationStop)
         }
 
         switch event {
         case .routeModeToggled:
-            if session.mode == .tour {
-                session.routeModeToggled(plan: fullPlan())
+            if navigationSession.mode == .tour {
+                navigationSession.routeModeToggled(plan: fullPlan())
             } else {
-                session.startTour(plan: fullPlan())
+                navigationSession.startTour(plan: fullPlan())
             }
         case .replanRequested:
-            if session.mode == .tour {
-                session.replanRequested(plan: fullPlan())
+            if navigationSession.mode == .tour {
+                navigationSession.replanRequested(plan: fullPlan())
             } else {
-                session.startTour(plan: fullPlan())
+                navigationSession.startTour(plan: fullPlan())
             }
         case .layoutChanged:
-            session.layoutChanged(plan: fullPlan())
+            navigationSession.layoutChanged(plan: fullPlan())
         case .listChanged:
-            guard session.mode == .tour else {
-                session.startTour(plan: fullPlan())
+            guard navigationSession.mode == .tour else {
+                navigationSession.startTour(plan: fullPlan())
                 return
             }
             let planStops = resolved.stops.map(\.planStop)
-            let entrance = ShoppingStopResolver.entrancePoint(in: beaconManager.shelves)
+            let entrance = ShoppingStopResolver.entrancePoint(in: storeContext.floor.elements)
             let projected = beaconManager.userPosition.map { SIMD2<Float>($0) }
             if let plan = TourPlanner.planAfterListChange(
                 resolved: planStops,
-                storedPlanIDs: session.plan.map(\.id),
-                activeStopID: session.activeStopID,
+                storedPlanIDs: navigationSession.plan.map(\.id),
+                activeStopID: navigationSession.activeStopID,
                 projectedStart: projected,
                 entranceStart: entrance,
-                graph: beaconManager.navigationGraph,
+                graph: storeContext.navigationGraph,
                 mode: routeMode.planningMode
             ) {
-                session.listChanged(plan: plan.map(\.navigationStop))
+                navigationSession.listChanged(plan: plan.map(\.navigationStop))
             }
         }
     }
 
     /// Snapshot aus dem gespeicherten Plan der Session: gleiche Reihenfolge, aktiver Stopp zuerst.
     private func storedSnapshot(
-        resolved: ResolvedShoppingList,
-        session: NavigationSession
+        resolved: ResolvedShoppingList
     ) -> ShoppingRouteSnapshot {
         let byID = Dictionary(resolved.stops.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var ordered = session.plan.compactMap { byID[$0.id] }
+        var ordered = navigationSession.plan.compactMap { byID[$0.id] }
         let plannedIDs = Set(ordered.map(\.id))
         ordered.append(contentsOf: resolved.stops.filter { !plannedIDs.contains($0.id) })
         return ShoppingStopResolver.makeSnapshot(from: resolved, routeMode: routeMode, orderedStops: ordered)

@@ -2,10 +2,11 @@ import IndooroModels
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject var beaconManager: BeaconManager
-    @StateObject private var navigationSession = NavigationSession()
-    @StateObject private var shoppingListManager = ShoppingListManager()
-    @StateObject private var shoppingSessionManager = ShoppingSessionManager()
+    @StateObject private var storeContext: StoreContext
+    @StateObject private var beaconManager: BeaconManager
+    @StateObject private var navigationSession: NavigationSession
+    @StateObject private var shoppingListManager: ShoppingListManager
+    @StateObject private var shoppingSessionManager: ShoppingSessionManager
     @StateObject private var mapProductSearch = ProductSearchStore()
     @StateObject private var productsSearch = ProductSearchStore()
     @StateObject private var recipeStore = RecipeStore()
@@ -20,7 +21,18 @@ struct ContentView: View {
     @State private var router = AppRouter()
 
     init(dependencies: AppDependencies = .live) {
-        _beaconManager = StateObject(wrappedValue: BeaconManager(dependencies: dependencies))
+        let storeContext = StoreContext(client: dependencies.apiClient, cache: dependencies.layoutCache)
+        let beaconManager = BeaconManager(storeContext: storeContext, dependencies: dependencies)
+        let navigationSession = NavigationSession()
+        let listManager = ShoppingListManager()
+        _storeContext = StateObject(wrappedValue: storeContext)
+        _beaconManager = StateObject(wrappedValue: beaconManager)
+        _navigationSession = StateObject(wrappedValue: navigationSession)
+        _shoppingListManager = StateObject(wrappedValue: listManager)
+        _shoppingSessionManager = StateObject(wrappedValue: ShoppingSessionManager(
+            listManager: listManager, storeContext: storeContext,
+            beaconManager: beaconManager, navigationSession: navigationSession
+        ))
     }
 
     var body: some View {
@@ -37,7 +49,7 @@ struct ContentView: View {
                 ProductsPage(
                     listManager: shoppingListManager,
                     sessionManager: shoppingSessionManager,
-                    beaconManager: beaconManager,
+                    storeContext: storeContext,
                     productSearch: productsSearch,
                     onNavigateToProduct: focusProductOnMap,
                     onAddToList: addProductToShoppingList
@@ -50,7 +62,7 @@ struct ContentView: View {
                         recipeStore: recipeStore,
                         listManager: shoppingListManager,
                         sessionManager: shoppingSessionManager,
-                        beaconManager: beaconManager,
+                        storeContext: storeContext,
                         onRecipeItemsAdded: { syncShoppingSession() }
                     )
                 }
@@ -60,7 +72,7 @@ struct ContentView: View {
                 ShoppingListsPage(
                     listManager: shoppingListManager,
                     sessionManager: shoppingSessionManager,
-                    beaconManager: beaconManager,
+                    storeContext: storeContext,
                     upsellStore: upsellStore,
                     pendingImportPackage: $router.pendingShoppingImportPackage,
                     importErrorMessage: $router.shoppingImportErrorMessage,
@@ -71,6 +83,7 @@ struct ContentView: View {
 
             Tab("Karte", systemImage: "map.fill", value: AppSection.map) {
                 StoreMapPage(
+                    storeContext: storeContext,
                     beaconManager: beaconManager,
                     navigationSession: navigationSession,
                     shoppingListManager: shoppingListManager,
@@ -104,18 +117,18 @@ struct ContentView: View {
         .tabViewStyle(.tabBarOnly)
         .environment(router)
         .preferredColorScheme(UITestSupport.colorScheme)
-        .alert("Filiale erkannt: \(beaconManager.suggestedPilotStore?.name ?? "") – öffnen?", isPresented: Binding(
-            get: { beaconManager.suggestedPilotStore != nil },
-            set: { if !$0 { beaconManager.suggestedPilotStore = nil } }
-        ), presenting: beaconManager.suggestedPilotStore) { store in
-            Button("Öffnen") { beaconManager.openSuggestedPilotStore(store) }
-            Button("Abbrechen", role: .cancel) { beaconManager.suggestedPilotStore = nil }
+        .alert("Filiale erkannt: \(beaconManager.suggestedStore?.name ?? "") – öffnen?", isPresented: Binding(
+            get: { beaconManager.suggestedStore != nil },
+            set: { if !$0 { beaconManager.dismissSuggestedStore() } }
+        ), presenting: beaconManager.suggestedStore) { store in
+            Button("Öffnen") { beaconManager.dismissSuggestedStore(); storeContext.select(store) }
+            Button("Abbrechen", role: .cancel) { beaconManager.dismissSuggestedStore() }
         }
         .onReceive(NotificationCenter.default.publisher(for: StudySessionStore.openRequested)) { _ in
             guard AppEnvironment.isStudyModeEnabled else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsStudySession = true }
         }
-        .sheet(isPresented: $showsStudySession) { StudySessionView(store: studyStore, beaconManager: beaconManager) }
+        .sheet(isPresented: $showsStudySession) { StudySessionView(store: studyStore, beaconManager: beaconManager, storeContext: storeContext) }
         .onChange(of: mapProductSearch.errorMessage) { _, message in if let message { studyStore.recordError(message) } }
         .onChange(of: productsSearch.errorMessage) { _, message in if let message { studyStore.recordError(message) } }
         .sheet(isPresented: $showsIntroduction) {
@@ -138,16 +151,16 @@ struct ContentView: View {
                                      arrivalSuggestionRejectedCount: navigationSession.arrivalSuggestionRejectedCount)
             }
             showsIntroduction = !introductionCompleted
-            let provider: () -> MobileStoreSummary? = { [weak beaconManager] in
-                beaconManager?.activeLayoutStore ?? beaconManager?.detectedStore
+            let provider: () -> MobileStoreSummary? = { [weak storeContext] in
+                storeContext?.activeStore
             }
             mapProductSearch.storeProvider = provider
             productsSearch.storeProvider = provider
-            navigationSession.attach(to: beaconManager)
-            shoppingSessionManager.bind(navigationSession: navigationSession)
+            navigationSession.attach(to: beaconManager, storeContext: storeContext)
+            storeContext.restoreLastStore()
             syncShoppingSession()
         }
-        .onChange(of: beaconManager.effectiveStoreCode, initial: true) { _, newStoreCode in
+        .onChange(of: storeContext.activeStoreCode, initial: true) { _, newStoreCode in
             mapProductSearch.setActiveStore(code: newStoreCode)
             productsSearch.setActiveStore(code: newStoreCode)
         }
@@ -155,7 +168,7 @@ struct ContentView: View {
             guard !shoppingSessionManager.isActive else { return }
             beaconManager.setTargetProduct(newProduct)
         }
-        .onChange(of: beaconManager.layoutRevision) { _, _ in
+        .onChange(of: storeContext.layoutRevision) { _, _ in
             if shoppingSessionManager.isActive {
                 syncShoppingSession(event: .layoutChanged)
             } else if let targetProduct = router.targetProduct {
@@ -246,23 +259,16 @@ struct ContentView: View {
         mapProductSearch.clearSearch()
         productsSearch.clearSearch()
         shoppingSessionManager.startSession(
-            for: listID,
-            listManager: shoppingListManager,
-            beaconManager: beaconManager
-        )
+            for: listID)
     }
 
     private func stopShoppingSession() {
         upsellStore.clearPrompt(reason: "stop_shopping_session")
-        shoppingSessionManager.stopSession(beaconManager: beaconManager)
+        shoppingSessionManager.stopSession()
     }
 
     private func syncShoppingSession(event: ShoppingSyncEvent = .listChanged) {
-        shoppingSessionManager.sync(
-            listManager: shoppingListManager,
-            beaconManager: beaconManager,
-            event: event
-        )
+        shoppingSessionManager.sync(event: event)
     }
 
     private func handleIncomingShoppingTransfer(_ url: URL) {

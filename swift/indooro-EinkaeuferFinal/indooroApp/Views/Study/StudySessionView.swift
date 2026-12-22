@@ -5,6 +5,7 @@ import SwiftUI
 struct StudySessionView: View {
     @ObservedObject var store: StudySessionStore
     @ObservedObject var beaconManager: BeaconManager
+    @ObservedObject var storeContext: StoreContext
     @StateObject private var products = ProductSearchStore()
     @State private var testId = ""
     @State private var query = ""
@@ -26,7 +27,7 @@ struct StudySessionView: View {
                     Text("Test-ID im Format T07. Keine Namen oder Kontaktdaten eingeben.")
                         .font(.caption)
                     Button("Sitzung starten") {
-                        perform { try store.createSession(testId: testId, storeCode: beaconManager.activeLayoutStore?.storeCode ?? "") }
+                        perform { try store.createSession(testId: testId, storeCode: storeContext.activeStore?.storeCode ?? "") }
                         exportFiles = []
                     }
                     .disabled(!StudyFormat.isValidID(testId) || store.running != nil)
@@ -114,7 +115,7 @@ struct StudySessionView: View {
                     perform { try store.deleteAll() }; exportFiles = []
                 }
             } message: { Text("Alle lokalen Studien-Sitzungen werden entfernt. Bereits geteilte Dateien bleiben bestehen.") }
-            .onAppear { products.storeProvider = { [weak beaconManager] in beaconManager?.activeLayoutStore ?? beaconManager?.detectedStore } }
+            .onAppear { products.storeProvider = { [weak storeContext] in storeContext?.activeStore } }
             .onChange(of: products.errorMessage) { _, message in if let message { store.recordError(message) } }
         }
     }

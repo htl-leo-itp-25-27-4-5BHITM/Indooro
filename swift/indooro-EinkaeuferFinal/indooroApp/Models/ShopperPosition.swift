@@ -23,7 +23,7 @@ struct ShopperPosition: Equatable, Sendable {
 }
 
 /// Floor plan as the map draws it, in metres.
-struct StoreFloor: Equatable {
+struct StoreFloor {
     var elements: [LayoutElement]
     var width: Double
     var height: Double

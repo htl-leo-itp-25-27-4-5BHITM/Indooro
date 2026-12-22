@@ -65,6 +65,7 @@ final class NavigationSession: ObservableObject {
     /// Zeitstempel des letzten Positionsticks (gleiche Uhr wie der Detektor), fuer „Noch nicht“.
     private var lastTickTimestamp: TimeInterval = 0
     private weak var beaconManager: BeaconManager?
+    private weak var storeContext: StoreContext?
     private var cancellables = Set<AnyCancellable>()
     /// Snapshot-Modus (Schalter `AppEnvironment.isShadowPositioningEnabled`): Positionsticks kommen aus dem
     /// `PositionSnapshot`-Strom der Engine statt aus `BeaconManager.navigationSamples`.
@@ -89,16 +90,17 @@ final class NavigationSession: ObservableObject {
 
     // MARK: - Verbindung zu BeaconManager (7.8)
 
-    func attach(to beaconManager: BeaconManager) {
+    func attach(to beaconManager: BeaconManager, storeContext: StoreContext) {
         guard self.beaconManager !== beaconManager else { return }
         self.beaconManager = beaconManager
+        self.storeContext = storeContext
         cancellables.removeAll()
         snapshotTask?.cancel()
         snapshotTask = nil
         usesSnapshotStream = false
         isArrivalPositioningEnabled = { [weak beaconManager] in beaconManager?.trackingMode == .beacon }
 
-        core.layoutChanged(graph: beaconManager.navigationGraph, entrance: entranceOfLayout())
+        core.layoutChanged(graph: storeContext.navigationGraph, entrance: storeContext.layout?.graph.entrance)
         publish()
 
         if let snapshots = beaconManager.positionSnapshots() {
@@ -139,7 +141,7 @@ final class NavigationSession: ObservableObject {
             }
             .store(in: &cancellables)
 
-        beaconManager.$layoutRevision
+        storeContext.$layout
             .dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -247,7 +249,7 @@ final class NavigationSession: ObservableObject {
     /// unveraendert; der Lookup wird je Layout-Revision neu gebaut (`SpatialAisles`).
     private func applyQualityConfigurationIfNeeded() {
         let enabled = AppEnvironment.isAisleConfidenceEnabled
-        let revision = beaconManager?.navigationGraphSnapshot?.revision
+        let revision = storeContext?.layoutRevision
         guard enabled != appliedAisleConfidence || (enabled && revision != appliedLayoutRevision) else { return }
         appliedAisleConfidence = enabled
         appliedLayoutRevision = revision
@@ -258,11 +260,11 @@ final class NavigationSession: ObservableObject {
         var config = StabilizedNavigationConfig.default.quality
         config.aislePosteriorEnabled = true
         var lookup: NavigationAisleLookup?
-        if let beaconManager {
+        if let floor = storeContext?.floor {
             lookup = SpatialAisles(
-                gridWidth: Int(beaconManager.gridWidth),
-                gridHeight: Int(beaconManager.gridHeight),
-                elements: beaconManager.shelves
+                gridWidth: Int(floor.width),
+                gridHeight: Int(floor.height),
+                elements: floor.elements
             ).lookup
         }
         core.configureQuality(config, aisleLookup: lookup)
@@ -271,7 +273,7 @@ final class NavigationSession: ObservableObject {
     func layoutChanged(plan: [NavigationStop]? = nil) {
         applyQualityConfigurationIfNeeded()
         seedPosition()
-        core.layoutChanged(graph: beaconManager?.navigationGraph, entrance: entranceOfLayout(), plan: plan)
+        core.layoutChanged(graph: storeContext?.navigationGraph, entrance: storeContext?.layout?.graph.entrance, plan: plan)
         publish()
     }
 
@@ -383,11 +385,6 @@ final class NavigationSession: ObservableObject {
             SIMD2<Float>(Float(position.x), Float(position.y)),
             trusted: beaconManager?.isPositionTrusted ?? false
         )
-    }
-
-    /// Eingang des aktuellen Layouts (Layout-Elemente ohne Beacons; `shelves` enthaelt auch Eingaenge).
-    private func entranceOfLayout() -> SIMD2<Float>? {
-        IndoorGraph.entrancePoint(in: beaconManager?.shelves ?? [])
     }
 
     private func publish() {

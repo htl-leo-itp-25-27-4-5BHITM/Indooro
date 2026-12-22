@@ -6,7 +6,7 @@ struct RecipesPage: View {
     @ObservedObject var recipeStore: RecipeStore
     @ObservedObject var listManager: ShoppingListManager
     @ObservedObject var sessionManager: ShoppingSessionManager
-    @ObservedObject var beaconManager: BeaconManager
+    @ObservedObject var storeContext: StoreContext
     let onRecipeItemsAdded: () -> Void
 
     @State private var searchText = ""
@@ -25,7 +25,7 @@ struct RecipesPage: View {
                         recipeStore: recipeStore,
                         listManager: listManager,
                         sessionManager: sessionManager,
-                        beaconManager: beaconManager,
+                        storeContext: storeContext,
                         onRecipeItemsAdded: onRecipeItemsAdded
                     )
                 }
@@ -172,14 +172,14 @@ struct RecipeDetailView: View {
     @ObservedObject var recipeStore: RecipeStore
     @ObservedObject var listManager: ShoppingListManager
     @ObservedObject var sessionManager: ShoppingSessionManager
-    @ObservedObject var beaconManager: BeaconManager
+    @ObservedObject var storeContext: StoreContext
     let onRecipeItemsAdded: () -> Void
 
     @Environment(AppRouter.self) private var router
     @State private var showsAddSheet = false
 
     private var activeStore: MobileStoreSummary? {
-        beaconManager.activeLayoutStore ?? beaconManager.detectedStore
+        storeContext.activeStore
     }
 
     var body: some View {
