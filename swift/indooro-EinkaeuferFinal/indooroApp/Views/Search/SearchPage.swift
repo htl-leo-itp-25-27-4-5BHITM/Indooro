@@ -10,6 +10,7 @@ struct SearchPage: View {
     @Environment(AppModel.self) private var model
     @State private var text = ""
     @State private var category: SearchCategory?
+    @State private var label = ProductLabel.all
     @FocusState private var isTyping: Bool
 
     /// The backend answers from three characters on.
@@ -47,6 +48,7 @@ struct SearchPage: View {
             text = ""
             category = nil
         }
+        .onChange(of: category) { label = .all }
         // A started tour clears the search while the field keeps its text.
         .onAppear {
             if !productSearch.isSearching && !productSearch.hasCompletedSearch && productSearch.errorMessage == nil {
@@ -134,6 +136,11 @@ struct SearchPage: View {
                 .font(Theme.Fonts.sheetTitle)
                 .foregroundStyle(Theme.Colors.ink)
                 .accessibilityAddTraits(.isHeader)
+            Picker("Kennzeichnung", selection: $label) {
+                ForEach(ProductLabel.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .padding(.top, Theme.Spacing.medium)
         }
         .screenRow(vertical: Theme.Spacing.small)
     }
@@ -161,7 +168,11 @@ struct SearchPage: View {
             }
             .screenRow(vertical: Theme.Spacing.large)
         } else if productSearch.hasCompletedSearch {
-            hits(productSearch.searchResults.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+            // The label filter belongs to category browsing, free-text hits stay complete.
+            let products = category == nil
+                ? productSearch.searchResults
+                : productSearch.searchResults.filter { label.matches($0.name) }
+            hits(products.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
         }
     }
 
@@ -172,7 +183,7 @@ struct SearchPage: View {
                 Text(category == nil ? "Keine Treffer für „\(query)“" : "Keine Produkte in diesem Bereich")
                     .font(Theme.Fonts.row)
                     .foregroundStyle(Theme.Colors.ink)
-                Text(category == nil ? "Probiere einen anderen Suchbegriff." : "Suche oben nach einem Produkt.")
+                Text(category == nil ? "Probiere einen anderen Suchbegriff." : "Wähle „Alle“ oder suche oben nach einem Produkt.")
                     .font(Theme.Fonts.secondary)
                     .foregroundStyle(Theme.Colors.secondaryText)
             }

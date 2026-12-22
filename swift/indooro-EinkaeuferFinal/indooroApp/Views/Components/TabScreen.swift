@@ -31,10 +31,13 @@ struct ScreenTitle: View {
     let text: String
 
     var body: some View {
-        Text(text)
-            .font(Theme.Fonts.screenTitle)
+        // One line, a step smaller if needed, before a word is hyphenated.
+        ViewThatFits(in: .horizontal) {
+            Text(text).font(Theme.Fonts.screenTitle).lineLimit(1)
+            Text(text).font(.title.bold()).lineLimit(1)
+            Text(text).font(Theme.Fonts.screenTitle).fixedSize(horizontal: false, vertical: true)
+        }
             .foregroundStyle(Theme.Colors.ink)
-            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }

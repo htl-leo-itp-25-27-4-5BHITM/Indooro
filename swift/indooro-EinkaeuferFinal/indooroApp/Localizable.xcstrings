@@ -1071,6 +1071,36 @@
         }
       }
     },
+    "Bio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bio"
+          }
+        }
+      }
+    },
+    "Demeter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demeter"
+          }
+        }
+      }
+    },
+    "Hilfe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
+          }
+        }
+      }
+    },
     "Kennzeichnung": {
       "localizations": {
         "de": {
@@ -2901,12 +2931,12 @@
         }
       }
     },
-    "Suche oben nach einem Produkt.": {
+    "Wähle „Alle“ oder suche oben nach einem Produkt.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suche oben nach einem Produkt."
+            "value": "Wähle „Alle“ oder suche oben nach einem Produkt."
           }
         }
       }

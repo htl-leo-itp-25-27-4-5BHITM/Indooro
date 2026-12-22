@@ -17,6 +17,7 @@ struct ShoppingListDialog {
     var isImporting = false
     var selecting: ShoppingList?
     var share: Share?
+    var isHelpShown = false
 }
 
 /// Every list action of the „Einkauf“ tab.
@@ -68,6 +69,7 @@ struct ShoppingListMenu: View {
                     Label("Liste löschen", systemImage: "trash")
                 }
             }
+            Button { dialog.isHelpShown = true } label: { Label("Hilfe", systemImage: "questionmark.circle") }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.title2.weight(.semibold))
@@ -161,6 +163,7 @@ struct ShoppingListDialogs: ViewModifier {
                     if completed, let moved = share.moved { listManager.removeSharedSelections(moved, from: share.listID) }
                 }
             }
+            .sheet(isPresented: $dialog.isHelpShown) { PilotIntroduction { dialog.isHelpShown = false } }
             .alert("Aktion fehlgeschlagen", isPresented: isPresent($router.shoppingImportErrorMessage)) {
                 Button("OK", role: .cancel) {}
             } message: {

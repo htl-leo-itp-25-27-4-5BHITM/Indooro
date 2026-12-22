@@ -19,4 +19,11 @@ final class SearchCategoryTests: XCTestCase {
             SearchCategory(name: "Obst", layoutCodes: ["310/1", "310/2"]),
         ])
     }
+
+    func testLabelFilterReadsTheProductName() {
+        let names = ["Bio Joghurt", "Joghurt Natur", "DEMETER Milch"]
+        XCTAssertEqual(names.filter(ProductLabel.all.matches), names)
+        XCTAssertEqual(names.filter(ProductLabel.bio.matches), ["Bio Joghurt"])
+        XCTAssertEqual(names.filter(ProductLabel.demeter.matches), ["DEMETER Milch"])
+    }
 }
