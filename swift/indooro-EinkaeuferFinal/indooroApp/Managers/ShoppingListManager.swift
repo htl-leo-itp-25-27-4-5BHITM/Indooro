@@ -1150,7 +1150,9 @@ final class ShoppingSessionManager: ObservableObject {
             var item = finished
             item.status = .open
             probe.items = [item]
-            let shelf = ShoppingStopResolver.resolve(for: probe, layoutElements: storeContext.floor.elements).stops.first
+            let shelf = ShoppingStopResolver.resolve(
+                for: probe, layoutElements: storeContext.floor.elements, storeCode: storeContext.activeStoreCode
+            ).stops.first
             if let shelf, !resolved.stops.contains(where: { $0.id == shelf.id }) { return shelf }
         }
         return nil

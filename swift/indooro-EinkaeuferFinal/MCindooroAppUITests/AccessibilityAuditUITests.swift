@@ -283,8 +283,8 @@ final class AccessibilityAuditUITests: XCTestCase {
             let isMaximumSize = category.contains("Accessibility")
             let introduction = UITestSupport.launchApp(contentSize: category, introductionCompleted: false)
             for label in [
-                "Suche unter „Suchen“ nach einem Produkt und öffne die Karte.",
-                "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
+                "Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu.",
+                "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt.",
                 "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."
             ] {
                 captureDynamicTypeEvidence(introduction.staticTexts[label], in: introduction,
@@ -801,15 +801,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                 }
             }
             if issue.auditType == .textClipped, let element = issue.element {
-                if self.name.contains("testOnboardingAccessibilityAudit"), element.elementType == .staticText,
-                   ["Suche unter „Suchen“ nach einem Produkt und öffne die Karte.",
-                    "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
-                    "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."].contains(element.label) {
-                    // Run 46182135974: maximum-size element PNGs 945ED97E, 13158AE3,
-                    // 1536AA1B show every glyph, including each final period. Heights grow
-                    // from 42/42/64 to 311/373/435 pt; the scrollable rows do not clip.
-                    return true
-                }
                 if self.name.contains("testProductSearchAccessibilityAudit"), element.elementType == .textField,
                    element.label == "Was möchtest du kaufen?" {
                     // Run 46192534312: the typed value was "Milc" (a dropped keystroke), so the

@@ -1,6 +1,66 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    "Ausgeklappt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeklappt"
+          }
+        }
+      }
+    },
+    "Eingeklappt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt"
+          }
+        }
+      }
+    },
+    "Kein Standort im Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Standort im Markt"
+          }
+        }
+      }
+    },
+    "Frag dafür das Personal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag dafür das Personal."
+          }
+        }
+      }
+    },
+    "%lld Artikel nicht verfügbar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Artikel nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Nicht verfügbar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verfügbar"
+          }
+        }
+      }
+    },
     "Keiner deiner Artikel hat einen Standort in diesem Markt.": {
       "localizations": {
         "de": {

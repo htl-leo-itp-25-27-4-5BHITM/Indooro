@@ -105,12 +105,14 @@ struct TourSheet: View {
             }
         }
 
-        let unresolved = snapshot.unresolvedItems
+        let unresolved = openWithoutStop
         if !unresolved.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 Button { showsUnresolved.toggle() } label: {
                     HStack(spacing: Theme.Spacing.small) {
-                        Text("\(unresolved.count) Artikel ohne Standort im Markt")
+                        Text(snapshot.unresolvedItems.isEmpty
+                             ? "\(unresolved.count) Artikel nicht verfügbar"
+                             : "\(unresolved.count) Artikel ohne Standort im Markt")
                             .multilineTextAlignment(.leading)
                         Image(systemName: showsUnresolved ? "chevron.up" : "chevron.down")
                             .accessibilityHidden(true)
@@ -123,10 +125,16 @@ struct TourSheet: View {
                 .accessibilityIdentifier("tourUnresolved")
                 if showsUnresolved {
                     ForEach(unresolved) { item in
-                        Text(item.quantity > 1 ? "\(item.name), \(item.quantity) Stück" : item.name)
-                            .font(Theme.Fonts.secondary)
-                            .foregroundStyle(Theme.Colors.ink)
-                            .padding(.vertical, 4)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(item.quantity > 1 ? "\(item.name), \(item.quantity) Stück" : item.name)
+                                .foregroundStyle(Theme.Colors.ink)
+                            if let notice = ShoppingItemNotice.text(for: item) {
+                                Text(notice).foregroundStyle(Theme.Colors.secondaryText)
+                            }
+                        }
+                        .font(Theme.Fonts.secondary)
+                        .padding(.vertical, 4)
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -237,23 +245,32 @@ struct TourSheet: View {
 
     // MARK: Finished
 
-    /// Entries without a shelf in this store, ticked ones included, so that a tick can be taken back.
-    private var withoutShelfItems: [ShoppingListItem] {
-        (snapshot.unresolvedItems + snapshot.completedItems.filter { floor.shelf(forLayoutCode: $0.layoutCode) == nil })
+    /// Open items that are no stop: no shelf in this store, or reported unavailable.
+    private var openWithoutStop: [ShoppingListItem] { snapshot.unresolvedItems + snapshot.unavailableItems }
+
+    /// The same with the ticked ones, so that a tick can be taken back.
+    private var looseItems: [ShoppingListItem] {
+        (openWithoutStop + snapshot.completedItems.filter {
+            floor.shelf(forLayoutCode: $0.layoutCode) == nil || $0.availability == .unavailable
+        })
             .sorted { $0.effectiveSortOrder < $1.effectiveSortOrder }
     }
 
     private var finishedContent: some View {
         let summary = snapshot.tourSummary
-        let onlyWithoutShelf = summary.found + summary.notFound + summary.skipped == 0 && summary.withoutShelf > 0
+        let onlyWithoutShelf = summary.found + summary.notFound + summary.skipped == 0 && !openWithoutStop.isEmpty
         let rows: [(String, Int)] = [
             (String(localized: "Gefunden"), summary.found),
             (String(localized: "Nicht gefunden"), summary.notFound),
             (String(localized: "Übersprungen"), summary.skipped),
         ].filter { $0.1 > 0 }
-        let loose = withoutShelfItems
+        let loose = looseItems
+        let looseTitle: LocalizedStringKey = loose.allSatisfy { $0.availability == .unavailable }
+            ? "Nicht verfügbar" : "Ohne Standort im Markt"
         return VStack(alignment: .leading, spacing: Theme.Spacing.large) {
-            Text(onlyWithoutShelf ? "Kein Standort im Markt" : "Geschafft")
+            Text(onlyWithoutShelf
+                 ? (snapshot.unresolvedItems.isEmpty ? "Nicht verfügbar" : "Kein Standort im Markt")
+                 : "Geschafft")
                 .font(Theme.Fonts.sheetTitle)
                 .foregroundStyle(Theme.Colors.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -275,7 +292,7 @@ struct TourSheet: View {
             }
             if !loose.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ohne Standort im Markt")
+                    Text(looseTitle)
                         .font(Theme.Fonts.row)
                         .foregroundStyle(Theme.Colors.ink)
                         .accessibilityAddTraits(.isHeader)
@@ -331,6 +348,11 @@ private struct TourItemRow: View {
                             .strikethrough(item.status == .done)
                             .foregroundStyle(item.status == .open ? Theme.Colors.ink : Theme.Colors.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let notice = ShoppingItemNotice.text(for: item) {
+                            Text(notice)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.Colors.secondaryText)
+                        }
                         if item.status == .missing || item.status == .skipped {
                             Text(item.status.badgeTitle)
                                 .font(.footnote)
@@ -351,7 +373,7 @@ private struct TourItemRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(item.quantity > 1 ? String(localized: "\(item.name), \(item.quantity) Stück") : item.name)
-            .accessibilityValue(item.status.badgeTitle)
+            .accessibilityValue([item.status.badgeTitle, ShoppingItemNotice.text(for: item)].compactMap(\.self).joined(separator: ", "))
             .accessibilityIdentifier("tourItem")
 
             if item.status == .open && offersNotFound {
