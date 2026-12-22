@@ -47,7 +47,8 @@ final class AppModel {
         listManager = ShoppingListManager(repository: dependencies.shoppingRepository)
         sessionManager = ShoppingSessionManager(
             listManager: listManager, storeContext: storeContext, beaconManager: beaconManager,
-            navigationSession: navigationSession, repository: dependencies.shoppingRepository
+            navigationSession: navigationSession, repository: dependencies.shoppingRepository,
+            defaults: dependencies.defaults
         )
         planningSearch = ProductSearchStore(client: client)
         mapSearch = ProductSearchStore(client: client)
