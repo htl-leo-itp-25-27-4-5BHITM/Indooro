@@ -49,8 +49,13 @@ final class NavigationRecorder: ObservableObject {
 
     // MARK: - Steuerung
 
+    /// Unlike `isRecording` without a delay.
+    var isActive: Bool { queue.sync { active } }
+    /// A simulated walk is no measurement: while it runs, `start()` does nothing.
+    var isSimulating: () -> Bool = { false }
+
     func start() {
-        guard !active else { return }
+        guard !active, !isSimulating() else { return }
         let directory = Self.recordingsDirectory
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

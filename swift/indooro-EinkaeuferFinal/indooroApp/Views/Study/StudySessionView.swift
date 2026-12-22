@@ -4,10 +4,9 @@ import SwiftUI
 
 struct StudySessionView: View {
     @ObservedObject var store: StudySessionStore
-    @ObservedObject var beaconManager: BeaconManager
     @ObservedObject var storeContext: StoreContext
     @StateObject private var products: ProductSearchStore
-    private let apiClient: any APIClientProtocol
+    private let model: AppModel
     @State private var testId = ""
     @State private var query = ""
     @State private var note = ""
@@ -18,9 +17,8 @@ struct StudySessionView: View {
 
     init(model: AppModel) {
         store = model.studyStore
-        beaconManager = model.beaconManager
         storeContext = model.storeContext
-        apiClient = model.apiClient
+        self.model = model
         _products = StateObject(wrappedValue: ProductSearchStore(client: model.apiClient))
     }
 
@@ -133,7 +131,7 @@ struct StudySessionView: View {
         do { try action(); store.errorMessage = nil } catch { store.errorMessage = error.localizedDescription }
     }
     private func begin(_ no: Int) {
-        perform { try store.start(taskNo: no, positioningMode: beaconManager.trackingMode == .beacon ? "mit_ortung" : "ohne_ortung") }
+        perform { try model.startStudyTask(no: no) }
     }
     private func prepareAndStart(_ task: StudyTask) {
         guard task.condition == .app && (task.layoutCode?.isEmpty ?? true) else { begin(task.no); return }
@@ -141,7 +139,7 @@ struct StudySessionView: View {
         Task { @MainActor in
             defer { resolvingTask = nil }
             do {
-                let result = await apiClient.sendResult(LegacyGETEndpoint(path: "/products/\(task.productId)"))
+                let result = await model.apiClient.sendResult(LegacyGETEndpoint(path: "/products/\(task.productId)"))
                 let raw: RawJSON
                 switch result {
                 case .failure(let error): store.errorMessage = PilotHTTP.message(for: error); return

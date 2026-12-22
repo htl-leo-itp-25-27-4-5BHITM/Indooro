@@ -148,6 +148,7 @@ struct StoreMapPage: View {
         .sheet(isPresented: $showSettings) {
             SettingsSheet(
                 trackingMode: trackingModeBinding,
+                offersSimulation: offersSimulation,
                 mapScale: $mapScale,
                 tapSetsTarget: Binding(
                     get: { beaconManager.tapSetsTarget },
@@ -750,7 +751,14 @@ struct StoreMapPage: View {
                 Label("QR-Code scannen", systemImage: "qrcode.viewfinder")
             }
         } label: {
-            if beaconManager.isPositionTrusted {
+            if beaconManager.position?.source == .simulated {
+                Text("Simulierter Standort")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, IndooroTokens.Spacing.value14px)
+                    .frame(minHeight: 44)
+                    .background(MapGlassSurface(cornerRadius: 22))
+            } else if beaconManager.isPositionTrusted {
                 Image(systemName: nextTapSetsPosition ? "location.fill" : "location")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Color.a11yBrandGreenText)
@@ -779,7 +787,7 @@ struct StoreMapPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(beaconManager.isPositionTrusted
-            ? "Position festlegen"
+            ? (beaconManager.position?.source == .simulated ? "Simulierter Standort, Position festlegen" : "Position festlegen")
             : "\(navigationSession.navigationStatusMessage ?? "Position ungenau"), festlegen")
         .accessibilityIdentifier(beaconManager.isPositionTrusted ? "positionMenu" : "positionBanner")
     }
@@ -1213,10 +1221,18 @@ struct StoreMapPage: View {
         }
     }
 
+    private var offersSimulation: Bool {
+        #if DEBUG
+        model.canSimulate
+        #else
+        false
+        #endif
+    }
+
     private var trackingModeBinding: Binding<TrackingMode> {
         Binding(
             get: { beaconManager.trackingMode },
-            set: { beaconManager.setTrackingMode($0) }
+            set: { model.setTrackingMode($0) }
         )
     }
 

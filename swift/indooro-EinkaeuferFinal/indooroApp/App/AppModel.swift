@@ -30,10 +30,14 @@ final class AppModel {
     let studyStore: StudySessionStore
     let upsellModel: UpsellModel
 
+    #if DEBUG
+    @ObservationIgnored let simulatedWalk: SimulatedWalk
+    #endif
+
     @ObservationIgnored private var subscriptions: Set<AnyCancellable> = []
     @ObservationIgnored private var hasStarted = false
 
-    init(dependencies: AppDependencies) {
+    init(dependencies: AppDependencies, studyStore: StudySessionStore? = nil) {
         let client = dependencies.apiClient
         apiClient = client
         storeContext = StoreContext(client: client, cache: dependencies.layoutCache, defaults: dependencies.defaults)
@@ -47,8 +51,11 @@ final class AppModel {
         planningSearch = ProductSearchStore(client: client)
         mapSearch = ProductSearchStore(client: client)
         recipeStore = RecipeStore(client: client)
-        studyStore = StudySessionStore(enabled: AppEnvironment.isStudyModeEnabled)
+        self.studyStore = studyStore ?? StudySessionStore(enabled: AppEnvironment.isStudyModeEnabled)
         upsellModel = UpsellModel(client: client)
+        #if DEBUG
+        simulatedWalk = SimulatedWalk(beaconManager: beaconManager, navigationSession: navigationSession)
+        #endif
         connect()
     }
 
@@ -202,6 +209,33 @@ final class AppModel {
         sessionManager.replan()
     }
 
+    // MARK: - Positioning mode
+
+    /// „Simulation“ (DEBUG builds only) is refused while a recording or a study task runs.
+    func setTrackingMode(_ mode: TrackingMode) {
+        #if DEBUG
+        if mode == .simulated, !canSimulate { return }
+        let endsSimulation = beaconManager.trackingMode == .simulated && mode != .simulated
+        #endif
+        beaconManager.setTrackingMode(mode)
+        #if DEBUG
+        if beaconManager.trackingMode == .simulated { simulatedWalk.start() } else { simulatedWalk.stop() }
+        if endsSimulation { planFromTheFloor(forgettingPosition: true) }
+        #endif
+    }
+
+    /// A study task measures real shopping, so it ends the simulation first.
+    func startStudyTask(no: Int) throws {
+        #if DEBUG
+        if beaconManager.trackingMode == .simulated { setTrackingMode(.debugNoBeacons) }
+        #endif
+        try studyStore.start(taskNo: no, positioningMode: beaconManager.trackingMode == .beacon ? "mit_ortung" : "ohne_ortung")
+    }
+
+    #if DEBUG
+    var canSimulate: Bool { beaconManager.canSimulate && studyStore.running == nil }
+    #endif
+
     // MARK: - Suggestions (full profile only)
 
     func acceptSuggestion(_ suggestion: UpsellSuggestion, prompt: UpsellPrompt) {
@@ -289,19 +323,24 @@ final class AppModel {
         if isOtherStore, previous?.store != nil { router.targetProduct = nil }
         for search in [planningSearch, mapSearch] { search.setActiveStore(code: storeContext.activeStoreCode) }
 
-        navigationSession.useActiveLayout(isOtherStore: isOtherStore)
         if let store = layout.store, layout.origin == .manual {
             upsellModel.authorizePlanPreloading(for: store, reason: "manual_store_tap")
         }
-        if sessionManager.isActive {
-            sessionManager.sync(event: .layoutChanged)
-            preloadTourSuggestions()
-        } else if router.targetProduct != nil {
-            navigateToTarget()
-        }
+        planFromTheFloor(forgettingPosition: isOtherStore)
+        if sessionManager.isActive { preloadTourSuggestions() }
 
         openMapIfRequested()
         if isOtherStore || layout.origin != previous?.origin { showMapIfNothingToPick() }
+    }
+
+    /// Tour or single target planned again on the active floor.
+    private func planFromTheFloor(forgettingPosition: Bool) {
+        navigationSession.useActiveLayout(forgettingPosition: forgettingPosition)
+        if sessionManager.isActive {
+            sessionManager.sync(event: .layoutChanged)
+        } else if router.targetProduct != nil {
+            navigateToTarget()
+        }
     }
 
     /// Route to the shelf of the shown product; without a product or without a shelf there is no target.

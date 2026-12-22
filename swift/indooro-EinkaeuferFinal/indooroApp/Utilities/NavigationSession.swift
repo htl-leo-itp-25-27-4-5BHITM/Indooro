@@ -87,7 +87,10 @@ final class NavigationSession: ObservableObject {
     ) {
         self.beaconManager = beaconManager
         self.storeContext = storeContext
-        isArrivalPositioningEnabled = { [weak beaconManager] in beaconManager?.trackingMode == .beacon }
+        isArrivalPositioningEnabled = { [weak beaconManager] in
+            guard let mode = beaconManager?.trackingMode else { return false }
+            return mode != .debugNoBeacons
+        }
         arrivalDetector = ArrivalSuggestionDetector(config: arrivalConfig)
         core.layoutChanged(graph: storeContext.navigationGraph, entrance: storeContext.layout?.graph.entrance)
         subscribe()
@@ -115,8 +118,9 @@ final class NavigationSession: ObservableObject {
                 }
             }
         } else {
+            // Both publishers send on the main actor. Without a queue in between, no old sample can arrive after a
+            // reset (other store, end of the simulation).
             beaconManager.navigationSamples
-                .receive(on: DispatchQueue.main)
                 .sink { [weak self] sample in
                     MainActor.assumeIsolated { self?.handle(sample) }
                 }
@@ -124,7 +128,6 @@ final class NavigationSession: ObservableObject {
         }
 
         beaconManager.manualCalibrations
-            .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 MainActor.assumeIsolated { self?.manualCalibration(at: SIMD2<Float>(event.mapPoint)) }
             }
@@ -250,10 +253,11 @@ final class NavigationSession: ObservableObject {
         core.configureQuality(config, aisleLookup: lookup)
     }
 
-    /// Called by `AppModel` for every new floor plan. Position, progress and target of another store mean nothing here,
-    /// so the core starts afresh; a running tour is planned again by `ShoppingSessionManager` right after this.
-    func useActiveLayout(isOtherStore: Bool) {
-        if isOtherStore {
+    /// Called by `AppModel` for every new floor plan. With `forgettingPosition` (other store, end of the simulation)
+    /// position, progress and target mean nothing any more, so the core starts afresh; a running tour is planned again
+    /// by `ShoppingSessionManager` right after this.
+    func useActiveLayout(forgettingPosition: Bool) {
+        if forgettingPosition {
             core = NavigationSessionCore()
             appliedAisleConfidence = false
             snapshotPosition = nil

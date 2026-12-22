@@ -3,6 +3,8 @@ import SwiftUI
 
 struct SettingsSheet: View {
     @Binding var trackingMode: TrackingMode
+    /// DEBUG only: „Simulation“ is offered as a mode.
+    var offersSimulation = false
     @Binding var mapScale: Double
     @Binding var tapSetsTarget: Bool
     let canShowAR: Bool
@@ -44,6 +46,14 @@ struct SettingsSheet: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .tag(TrackingMode.debugNoBeacons)
+                        #if DEBUG
+                        if offersSimulation {
+                            Text(TrackingMode.simulated.title)
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .tag(TrackingMode.simulated)
+                        }
+                        #endif
                     } label: {
                         Text("Modus")
                             .foregroundStyle(.primary)
@@ -135,6 +145,7 @@ struct SettingsSheet: View {
                         get: { recorder.isRecording },
                         set: { $0 ? recorder.start() : recorder.stop() }
                     ))
+                    .disabled(trackingMode == .simulated)
 
                     Picker("Szenario", selection: $recorder.selectedScenario) {
                         Text("keins").tag(SessionScenario?.none)

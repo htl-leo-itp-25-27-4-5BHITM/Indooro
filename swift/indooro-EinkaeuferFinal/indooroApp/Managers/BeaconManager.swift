@@ -85,6 +85,10 @@ struct NavigationRoute: Equatable {
 enum TrackingMode: String, CaseIterable, Identifiable {
     case beacon
     case debugNoBeacons
+    #if DEBUG
+    /// The position comes from `SimulatedWalk`; radio and compass are off.
+    case simulated
+    #endif
 
     var id: String { rawValue }
 
@@ -94,6 +98,10 @@ enum TrackingMode: String, CaseIterable, Identifiable {
             return "Mit Ortung"
         case .debugNoBeacons:
             return "Ohne Ortung"
+        #if DEBUG
+        case .simulated:
+            return String(localized: "Simulation")
+        #endif
         }
     }
 }
@@ -237,6 +245,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             trackingMode = .debugNoBeacons
         }
         NavigationRecorder.shared.layoutProvider = { [weak self] in self?.currentLayoutRecord }
+        NavigationRecorder.shared.isSimulating = { [weak self] in self?.trackingMode == .simulated }
         #endif
         if AppEnvironment.isShadowPositioningEnabled {
             shadowPositioning = ShadowPositioning(dependencies: dependencies, legacyPosition: { [weak self] in self?.userPosition })
@@ -287,6 +296,13 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         guard trackingMode != mode else {
             return
         }
+        #if DEBUG
+        if mode == .simulated {
+            guard canSimulate else { return }
+        } else if trackingMode == .simulated {
+            setPosition(nil)
+        }
+        #endif
 
         trackingMode = mode
 
@@ -299,24 +315,52 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             configureBeaconScanningForCurrentMode()
 
         case .debugNoBeacons:
-            shadowPositioning?.stop()
-            stopIBeaconRanging()
-            stopBeaconScan()
-            clearBeaconMeasurements()
-            tapSetsTarget = false
-            // Ohne Beacons gibt es keine Solver-Position; nur eine manuelle Position bleibt vertraut.
-            if !manualPositionHolds { distrustPosition() }
-            navigationSamples.send(
-                NavigationSample(
-                    projectedPosition: nil,
-                    confidence: 1,
-                    timestamp: Date().timeIntervalSince1970,
-                    isTrusted: false
-                )
-            )
-            navigationStatusMessage = nil
+            turnRadioOff()
+        #if DEBUG
+        case .simulated:
+            turnRadioOff()
+            stopHeadingUpdates()
+            publishUserHeading(nil)
+            isUserHeadingReliable = false
+        #endif
         }
     }
+
+    private func turnRadioOff() {
+        shadowPositioning?.stop()
+        stopIBeaconRanging()
+        stopBeaconScan()
+        clearBeaconMeasurements()
+        tapSetsTarget = false
+        // Ohne Beacons gibt es keine Solver-Position; nur eine manuelle Position bleibt vertraut.
+        if !manualPositionHolds { distrustPosition() }
+        navigationSamples.send(
+            NavigationSample(
+                projectedPosition: nil,
+                confidence: 1,
+                timestamp: Date().timeIntervalSince1970,
+                isTrusted: false
+            )
+        )
+        navigationStatusMessage = nil
+    }
+
+    #if DEBUG
+    /// A recording must never contain simulated positions, and the shadow estimator would replace them in the route.
+    var canSimulate: Bool {
+        !NavigationRecorder.shared.isActive && !AppEnvironment.isShadowPositioningEnabled
+    }
+
+    /// Only for `SimulatedWalk`; ignored in every other mode.
+    func publishSimulatedPosition(_ point: CGPoint, at timestamp: TimeInterval) {
+        guard trackingMode == .simulated else { return }
+        manualPositionHolds = false
+        setPosition(ShopperPosition(point: point, source: .simulated, isTrusted: true))
+        navigationSamples.send(
+            NavigationSample(projectedPosition: SIMD2<Float>(point), confidence: 1, timestamp: timestamp, isTrusted: true)
+        )
+    }
+    #endif
 
     /// Position set by the shopper: `.manual` for a tap on the map, `.anchor` for a scanned QR code.
     /// It counts as trusted until a trusted beacon tick arrives or another store is opened.
@@ -1167,6 +1211,11 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         case .debugNoBeacons:
             stopBeaconScan()
             stopHeadingUpdates()
+        #if DEBUG
+        case .simulated:
+            stopBeaconScan()
+            stopHeadingUpdates()
+        #endif
         }
     }
 
