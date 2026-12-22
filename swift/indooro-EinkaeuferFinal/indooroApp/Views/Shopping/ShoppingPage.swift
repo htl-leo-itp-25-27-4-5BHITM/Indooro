@@ -19,7 +19,11 @@ struct ShoppingPage: View {
         let open = list.map { listManager.openItems(in: $0.id) } ?? []
         let finished = (list?.items ?? []).filter { $0.status.isCompleted }.sorted { $0.updatedAt > $1.updatedAt }
         // The same resolution the tour is planned from: one stop per shelf, items without a shelf are no stop.
-        let resolved = list.map { ShoppingStopResolver.resolve(for: $0, layoutElements: storeContext.floor.elements) }
+        let resolved = list.map {
+            ShoppingStopResolver.resolve(
+                for: $0, layoutElements: storeContext.floor.elements, storeCode: storeContext.activeStoreCode
+            )
+        }
 
         List {
             header(openCount: open.count, stopCount: resolved?.stops.count ?? 0, finishedCount: finished.count)
@@ -51,8 +55,8 @@ struct ShoppingPage: View {
         .tabScreen(storeContext: storeContext)
         .safeAreaInset(edge: .bottom, spacing: 0) { dock(hasOpenItems: !open.isEmpty) }
         .modifier(ShoppingListDialogs(listManager: listManager, dialog: $dialog))
-        .onAppear { preloadSuggestions() }
-        .onChange(of: list?.id) { preloadSuggestions() }
+        .onAppear { listOpened() }
+        .onChange(of: list?.id) { listOpened() }
         .onChange(of: open.compactMap(\.productID)) { preloadSuggestions() }
         .onChange(of: storeContext.activeStore?.id) { preloadSuggestions() }
     }
@@ -87,8 +91,9 @@ struct ShoppingPage: View {
         return String(localized: "\(items), \(stops) im Markt")
     }
 
-    private func row(_ item: ShoppingListItem) -> some View {
-        ShoppingItemRow(
+    private func row(_ stored: ShoppingListItem) -> some View {
+        let item = stored.seen(inStore: storeContext.activeStoreCode)
+        return ShoppingItemRow(
             item: item,
             shelfText: storeContext.floor.location(ofLayoutCode: item.layoutCode),
             hasFloor: !storeContext.floor.elements.isEmpty,
@@ -111,6 +116,11 @@ struct ShoppingPage: View {
         .padding(.horizontal, Theme.Spacing.margin)
         .padding(.vertical, Theme.Spacing.medium)
         .background(Theme.Colors.page)
+    }
+
+    private func listOpened() {
+        if let list { model.listOpened(list.id) }
+        preloadSuggestions()
     }
 
     private func preloadSuggestions() {

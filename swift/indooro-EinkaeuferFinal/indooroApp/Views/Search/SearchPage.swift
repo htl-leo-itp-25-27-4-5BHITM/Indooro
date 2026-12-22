@@ -191,9 +191,7 @@ struct SearchPage: View {
         } else {
             RowGroupTitle(text: products.count == 1 ? String(localized: "1 Treffer") : String(localized: "\(products.count) Treffer"))
             ForEach(products, id: \.self) { product in
-                let item = listManager.selectedList?.items.first {
-                    $0.productID == product.id && $0.layoutCode == product.layoutCode && $0.status == .open
-                }
+                let item = listManager.openItem(for: product)
                 SearchResultRow(
                     product: product,
                     shelfText: storeContext.floor.location(ofLayoutCode: product.layoutCode),
