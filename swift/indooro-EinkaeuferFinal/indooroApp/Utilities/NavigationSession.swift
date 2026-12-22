@@ -15,8 +15,8 @@ struct ArrivalSuggestion: Equatable {
 
 /// Einziger Besitzer von Plan, aktivem Stopp, aktiver Route und Fortschritt (design.md D1).
 /// Die Logik liegt in `NavigationSessionCore` (testbar im Package); diese Huelle veroeffentlicht den
-/// Zustand fuer SwiftUI und abonniert `BeaconManager` (projizierte Position, Konfidenz, Kalibrierung,
-/// Zielwuensche, Layoutwechsel) mit genau einem Satz Combine-Abonnements.
+/// Zustand fuer SwiftUI und abonniert `BeaconManager` (projizierte Position, Konfidenz, Kalibrierung) mit genau
+/// einem Satz Combine-Abonnements. Ziele und Layoutwechsel meldet `AppModel`.
 @MainActor
 final class NavigationSession: ObservableObject {
     nonisolated deinit {}
@@ -52,8 +52,12 @@ final class NavigationSession: ObservableObject {
     @Published private(set) var arrivalSuggestionAcceptedCount = 0
     @Published private(set) var arrivalSuggestionRejectedCount = 0
 
-    /// Ob „Mit Ortung“ aktiv ist. Wird in `attach(to:)` gesetzt; ohne Verbindung gilt „aus“.
-    var isArrivalPositioningEnabled: () -> Bool = { false }
+    /// Arrival suggestions need a moving position; replaced in tests, which must not start the radio.
+    var isArrivalPositioningEnabled: () -> Bool
+
+    /// Ways between the stops after the active one, in tour order. Only for drawing; computed when the plan or the
+    /// floor plan changes, never on a position update.
+    @Published private(set) var laterLegs: [NavigationRoute] = []
 
     /// Name aus der alten Schnittstelle; Views binden weiter daran.
     var navigationStatusMessage: String? { statusMessage }
@@ -64,8 +68,10 @@ final class NavigationSession: ObservableObject {
     private var arrivalDetector: ArrivalSuggestionDetector
     /// Zeitstempel des letzten Positionsticks (gleiche Uhr wie der Detektor), fuer „Noch nicht“.
     private var lastTickTimestamp: TimeInterval = 0
-    private weak var beaconManager: BeaconManager?
-    private weak var storeContext: StoreContext?
+    private let beaconManager: BeaconManager
+    private let storeContext: StoreContext
+    private var laterLegsPlan: [NavigationStop] = []
+    private var laterLegsRevision = 0
     private var cancellables = Set<AnyCancellable>()
     /// Snapshot-Modus (Schalter `AppEnvironment.isShadowPositioningEnabled`): Positionsticks kommen aus dem
     /// `PositionSnapshot`-Strom der Engine statt aus `BeaconManager.navigationSamples`.
@@ -74,8 +80,17 @@ final class NavigationSession: ObservableObject {
     private var snapshotPosition: SIMD2<Float>?
     private var snapshotTrusted = false
 
-    init(arrivalConfig: ArrivalSuggestionConfig = NavigationSession.arrivalSuggestionConfig()) {
+    init(
+        beaconManager: BeaconManager,
+        storeContext: StoreContext,
+        arrivalConfig: ArrivalSuggestionConfig = NavigationSession.arrivalSuggestionConfig()
+    ) {
+        self.beaconManager = beaconManager
+        self.storeContext = storeContext
+        isArrivalPositioningEnabled = { [weak beaconManager] in beaconManager?.trackingMode == .beacon }
         arrivalDetector = ArrivalSuggestionDetector(config: arrivalConfig)
+        core.layoutChanged(graph: storeContext.navigationGraph, entrance: storeContext.layout?.graph.entrance)
+        subscribe()
     }
 
     /// Standardwerte der Ankunftserkennung, mit optionalem Feldtuning aus AppEnvironment (nur DEBUG).
@@ -90,20 +105,7 @@ final class NavigationSession: ObservableObject {
 
     // MARK: - Verbindung zu BeaconManager (7.8)
 
-    func attach(to beaconManager: BeaconManager, storeContext: StoreContext) {
-        guard self.beaconManager !== beaconManager else { return }
-        self.beaconManager = beaconManager
-        self.storeContext = storeContext
-        cancellables.removeAll()
-        snapshotTask?.cancel()
-        snapshotTask = nil
-        usesSnapshotStream = false
-        isArrivalPositioningEnabled = { [weak beaconManager] in beaconManager?.trackingMode == .beacon }
-
-        layoutStoreID = storeContext.activeStore?.id
-        core.layoutChanged(graph: storeContext.navigationGraph, entrance: storeContext.layout?.graph.entrance)
-        publish()
-
+    private func subscribe() {
         if let snapshots = beaconManager.positionSnapshots() {
             usesSnapshotStream = true
             snapshotTask = Task { [weak self] in
@@ -128,27 +130,6 @@ final class NavigationSession: ObservableObject {
             }
             .store(in: &cancellables)
 
-        beaconManager.navigationTargetRequests
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] request in
-                MainActor.assumeIsolated {
-                    switch request {
-                    case .set(let point):
-                        self?.setSingleTarget(point)
-                    case .clear:
-                        self?.clearTarget()
-                    }
-                }
-            }
-            .store(in: &cancellables)
-
-        storeContext.$layout
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                MainActor.assumeIsolated { self?.applyActiveLayout() }
-            }
-            .store(in: &cancellables)
     }
 
     // MARK: - Ereignisse (design.md D1)
@@ -250,7 +231,7 @@ final class NavigationSession: ObservableObject {
     /// unveraendert; der Lookup wird je Layout-Revision neu gebaut (`SpatialAisles`).
     private func applyQualityConfigurationIfNeeded() {
         let enabled = AppEnvironment.isAisleConfidenceEnabled
-        let revision = storeContext?.layoutRevision
+        let revision = storeContext.layoutRevision
         guard enabled != appliedAisleConfidence || (enabled && revision != appliedLayoutRevision) else { return }
         appliedAisleConfidence = enabled
         appliedLayoutRevision = revision
@@ -260,23 +241,19 @@ final class NavigationSession: ObservableObject {
         }
         var config = StabilizedNavigationConfig.default.quality
         config.aislePosteriorEnabled = true
-        var lookup: NavigationAisleLookup?
-        if let floor = storeContext?.floor {
-            lookup = SpatialAisles(
-                gridWidth: Int(floor.width),
-                gridHeight: Int(floor.height),
-                elements: floor.elements
-            ).lookup
-        }
+        let floor = storeContext.floor
+        let lookup = SpatialAisles(
+            gridWidth: Int(floor.width),
+            gridHeight: Int(floor.height),
+            elements: floor.elements
+        ).lookup
         core.configureQuality(config, aisleLookup: lookup)
     }
 
-    /// Another store: position, progress and target of the old floor mean nothing on the new one, so the core starts
-    /// afresh; a running tour is planned again by `ShoppingSessionManager` on the same layout event.
-    private func applyActiveLayout() {
-        let storeID = storeContext?.activeStore?.id
-        if storeID != layoutStoreID {
-            layoutStoreID = storeID
+    /// Called by `AppModel` for every new floor plan. Position, progress and target of another store mean nothing here,
+    /// so the core starts afresh; a running tour is planned again by `ShoppingSessionManager` right after this.
+    func useActiveLayout(isOtherStore: Bool) {
+        if isOtherStore {
             core = NavigationSessionCore()
             appliedAisleConfidence = false
             snapshotPosition = nil
@@ -286,12 +263,10 @@ final class NavigationSession: ObservableObject {
         layoutChanged()
     }
 
-    private var layoutStoreID: UUID?
-
     func layoutChanged(plan: [NavigationStop]? = nil) {
         applyQualityConfigurationIfNeeded()
         seedPosition()
-        core.layoutChanged(graph: storeContext?.navigationGraph, entrance: storeContext?.layout?.graph.entrance, plan: plan)
+        core.layoutChanged(graph: storeContext.navigationGraph, entrance: storeContext.layout?.graph.entrance, plan: plan)
         publish()
     }
 
@@ -398,14 +373,44 @@ final class NavigationSession: ObservableObject {
             if let snapshotPosition { core.seedPosition(snapshotPosition, trusted: snapshotTrusted) }
             return
         }
-        guard let position = beaconManager?.userPosition else { return }
+        guard let position = beaconManager.userPosition else { return }
         core.seedPosition(
             SIMD2<Float>(Float(position.x), Float(position.y)),
-            trusted: beaconManager?.isPositionTrusted ?? false
+            trusted: beaconManager.isPositionTrusted
+        )
+    }
+
+    private func updateLaterLegs() {
+        let stops = core.mode == .tour ? core.plan : []
+        let revision = storeContext.layoutRevision
+        guard stops != laterLegsPlan || revision != laterLegsRevision else { return }
+        laterLegsPlan = stops
+        laterLegsRevision = revision
+        // A scratch core draws each leg with the same rules as the active route; `IndooroKit` exposes no other way.
+        var planner = NavigationSessionCore()
+        planner.layoutChanged(graph: storeContext.navigationGraph)
+        assign(\.laterLegs, zip(stops, stops.dropFirst()).compactMap { from, to in
+            planner.stopTour()
+            planner.manualCalibration(at: from.routeEndpoint)
+            planner.setSingleTarget(to.routeEndpoint)
+            return planner.activeRoute.map { NavigationRoute(points: $0.points) }
+        })
+    }
+
+    var studyCounters: StudyCounters {
+        StudyCounters(
+            routeBuildCount: routeBuildCount,
+            rerouteCount: rerouteCount,
+            stopChangeWithoutEventCount: stopChangeWithoutEventCount,
+            manualPositionCount: manualPositionCount,
+            arrivalSuggestionShownCount: arrivalSuggestionShownCount,
+            arrivalSuggestionAcceptedCount: arrivalSuggestionAcceptedCount,
+            arrivalSuggestionRejectedCount: arrivalSuggestionRejectedCount
         )
     }
 
     private func publish() {
+        updateLaterLegs()
         assign(\.mode, core.mode)
         assign(\.plan, core.plan)
         assign(\.activeStopID, core.activeStopID)

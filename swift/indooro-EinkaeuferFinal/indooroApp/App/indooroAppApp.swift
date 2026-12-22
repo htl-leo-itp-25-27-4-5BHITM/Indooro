@@ -9,12 +9,11 @@ import SwiftUI
 
 @main
 struct indooroAppApp: App {
-    private let dependencies = AppDependencies.live
+    @State private var model = AppModel(dependencies: .live)
 
     var body: some Scene {
         WindowGroup {
-            ContentView(dependencies: dependencies)
-                .environment(\.appDependencies, dependencies)
+            ContentView(model: model)
         }
     }
 }

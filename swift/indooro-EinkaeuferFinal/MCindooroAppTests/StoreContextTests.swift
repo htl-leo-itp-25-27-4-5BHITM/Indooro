@@ -173,6 +173,6 @@ final class StoreContextTests: XCTestCase {
         await context.select(b).value
         await beacons.useDetectedStore(a, identityKey: "k")
         XCTAssertNil(beacons.suggestedStore, "A store the shopper chose is not questioned")
-        XCTAssertEqual(beacons.shelves.count, 3)
+        XCTAssertEqual(context.floor.elements.count, 3)
     }
 }

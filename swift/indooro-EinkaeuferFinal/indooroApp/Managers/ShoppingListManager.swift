@@ -793,6 +793,46 @@ enum ShoppingSyncEvent {
     case routeModeToggled
     case replanRequested
     case layoutChanged
+    /// „Rückgängig“: this stop is open again and becomes the active one.
+    case stopReopened(id: String)
+}
+
+/// The stop a tour left last, so that „Rückgängig“ can bring it back.
+struct LeftStop: Equatable {
+    let id: String
+    let title: String
+    let itemIDs: [UUID]
+}
+
+/// „Stopp 2 von 5“.
+struct TourProgress: Equatable {
+    let stopNumber: Int
+    let stopCount: Int
+    var text: String { String(localized: "Stopp \(stopNumber) von \(stopCount)") }
+}
+
+/// Result of a tour, counted in list entries.
+struct TourSummary: Equatable {
+    /// Status done.
+    let found: Int
+    /// Skipped or not found.
+    let skipped: Int
+    /// Still open, because no shelf of the active store carries them.
+    let withoutShelf: Int
+}
+
+extension ShoppingRouteSnapshot {
+    /// `nil` once no stop is left.
+    var tourProgress: TourProgress? {
+        currentStopNumber.map { TourProgress(stopNumber: $0, stopCount: totalStopCount) }
+    }
+
+    var isFinished: Bool { currentStop == nil }
+
+    var tourSummary: TourSummary {
+        let found = completedItems.count { $0.status == .done }
+        return TourSummary(found: found, skipped: completedItems.count - found, withoutShelf: unresolvedItems.count)
+    }
 }
 
 extension ShoppingStop {
@@ -808,6 +848,8 @@ final class ShoppingSessionManager: ObservableObject {
     @Published private(set) var activeListID: UUID?
     @Published private(set) var routeMode: ShoppingRouteMode = .optimized
     @Published private(set) var snapshot: ShoppingRouteSnapshot?
+    /// `nil`: nothing to undo.
+    @Published private(set) var lastLeftStop: LeftStop?
     @Published private(set) var revision = 0
 
     private let listManager: ShoppingListManager
@@ -844,12 +886,14 @@ final class ShoppingSessionManager: ObservableObject {
     func startSession(
         for listID: UUID
     ) {
+        if listID != activeListID { lastLeftStop = nil }
         activeListID = listID
         persistState()
         sync()
     }
 
     func stopSession() {
+        lastLeftStop = nil
         activeListID = nil
         snapshot = nil
         navigationSession.stopTour()
@@ -945,9 +989,18 @@ final class ShoppingSessionManager: ObservableObject {
         } else {
             navigationSession.stopCompleted()
         }
+        lastLeftStop = LeftStop(id: currentStop.id, title: currentStop.title, itemIDs: currentStop.itemIDs)
         listManager.markItems(currentStop.itemIDs, in: activeListID, status: status)
         // Die Stoppmenge entspricht jetzt dem gespeicherten Plan: nur der Snapshot wird neu aufgebaut.
         sync()
+    }
+
+    /// Opens the items of the stop left last and makes that stop the active one again; the other stops keep their order.
+    func reopenLastLeftStop() {
+        guard let activeListID, let stop = lastLeftStop else { return }
+        lastLeftStop = nil
+        listManager.markItems(stop.itemIDs, in: activeListID, status: .open)
+        sync(event: .stopReopened(id: stop.id))
     }
 
     // MARK: - Planung
@@ -984,6 +1037,14 @@ final class ShoppingSessionManager: ObservableObject {
             }
         case .layoutChanged:
             navigationSession.layoutChanged(plan: fullPlan())
+        case .stopReopened(let id):
+            let stops = storedSnapshot(resolved: resolved).orderedStops.map(\.navigationStop)
+            let plan = stops.filter { $0.id == id } + stops.filter { $0.id != id }
+            if navigationSession.mode == .tour {
+                navigationSession.replanRequested(plan: plan)
+            } else {
+                navigationSession.startTour(plan: plan)
+            }
         case .listChanged:
             guard navigationSession.mode == .tour else {
                 navigationSession.startTour(plan: fullPlan())

@@ -28,12 +28,6 @@ struct NavigationSample {
     var display: PositionDisplay?
 }
 
-/// Zielwunsch von BeaconManager (Produkt-Ziel, Storewechsel) an die Navigations-Session.
-enum NavigationTargetRequest {
-    case set(SIMD2<Float>)
-    case clear
-}
-
 struct ManualCalibrationEvent: Equatable {
     let revision: Int
     let mapPoint: CGPoint
@@ -108,17 +102,11 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     // MARK: - Public state
 
     @Published var beacons: [IndooroBeacon] = []
-    /// Floor plan of `StoreContext`, forwarded for `MapView`. Removed with the screen rebuild.
-    var shelves: [LayoutElement] { storeContext.floor.elements }
-    var gridWidth: Double { storeContext.floor.width }
-    var gridHeight: Double { storeContext.floor.height }
 
     /// The one position of the shopper, with its source and trust; `nil` = unknown.
     @Published private(set) var position: ShopperPosition?
     var userPosition: CGPoint? { position?.point }
     var isPositionTrusted: Bool { position?.isTrusted ?? false }
-    /// For `MapView`. Removed with the screen rebuild.
-    var rawUserPosition: CGPoint? { position?.point }
     @Published var userHeadingRadians: Float?
     @Published var isUserHeadingReliable = false
 
@@ -191,9 +179,8 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     private let navigationConfig = StabilizedNavigationConfig.default
 
-    /// Ausgang zur Navigations-Session (Abonnement in `NavigationSession.attach`).
+    /// Ausgang zur Navigations-Session (Abonnement in `NavigationSession`).
     let navigationSamples = PassthroughSubject<NavigationSample, Never>()
-    let navigationTargetRequests = PassthroughSubject<NavigationTargetRequest, Never>()
     let manualCalibrations = PassthroughSubject<ManualCalibrationEvent, Never>()
     /// Positionsschaetzer hinter `PositionEstimating` (Standard `trilateration`: Messspeicher, Solver, Schaetzer,
     /// Projektion), gemeinsam mit `NavigationReplay`. Wird einmal gebaut und bei Layoutwechsel nur `reconfigure`d,
@@ -239,7 +226,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
     #endif
 
-    init(storeContext: StoreContext, dependencies: AppDependencies = .live) {
+    init(storeContext: StoreContext, dependencies: AppDependencies) {
         self.storeContext = storeContext
         storeDetection = APIStoreDetectionBackend(client: dependencies.apiClient)
         super.init()
@@ -287,24 +274,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     #endif
 
     // MARK: - Public controls
-
-    func setTargetProduct(_ product: Product?) {
-        guard let product else {
-            navigationTargetRequests.send(.clear)
-            return
-        }
-
-        if let shelf = shelves.first(where: { $0.matchesProductLayoutCode(product.layoutCode) }) {
-            let tx = shelf.x + (shelf.width ?? 1) / 2
-            let ty = shelf.y + (shelf.height ?? 1) / 2
-            navigationTargetRequests.send(.set(SIMD2<Float>(Float(tx), Float(ty))))
-        } else {
-            AppLog.positioning.warning("Kein Regal gefunden fuer \(product.name, privacy: .private) (Code: \(product.layoutCode, privacy: .private))")
-            navigationTargetRequests.send(.clear)
-        }
-    }
-
-
 
     func clearDebugLog() {
         #if DEBUG

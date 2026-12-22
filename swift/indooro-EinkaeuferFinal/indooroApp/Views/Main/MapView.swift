@@ -3,6 +3,7 @@ import SwiftUI
 import IndooroNavigation
 
 struct MapView: View {
+    @ObservedObject var storeContext: StoreContext
     @ObservedObject var beaconManager: BeaconManager
     @ObservedObject var navigationSession: NavigationSession
     let pixelsPerMeter: Double
@@ -37,41 +38,26 @@ struct MapView: View {
     /// few metres per screen.
     static let maximumStartZoom = 2.0
 
-    /// The one place that turns the manager's values into a `ShopperPosition` until the manager publishes it
-    /// itself. A point equal to the last tap or QR calibration, or any point without beacons, is the
-    /// shopper's own input; everything else comes from the beacons.
-    static func shopperPosition(
-        point: CGPoint?, isTrusted: Bool, usesBeacons: Bool, ownInputPoint: CGPoint?
-    ) -> ShopperPosition? {
-        guard let point else { return nil }
-        let source: PositionSource = !usesBeacons || point == ownInputPoint ? .manual : .beacon
-        return ShopperPosition(point: point, source: source, isTrusted: isTrusted)
-    }
-
     private var floorScene: StoreFloorScene {
-        let shelves = beaconManager.shelves
+        let floor = storeContext.floor
         // No diagnosis setting exists yet and "Ohne Ortung" is the everyday mode, so grid and beacons need an
         // explicit opt-in (launch argument `-mapDiagnostics YES`).
         let showsDiagnostics = showsDebugMapElements && UserDefaults.standard.bool(forKey: "mapDiagnostics")
         return StoreFloorScene(
             floor: StoreFloor(
-                elements: shelves,
-                width: max(1.0, beaconManager.gridWidth),
-                height: max(1.0, beaconManager.gridHeight)
+                elements: floor.elements,
+                width: max(1.0, floor.width),
+                height: max(1.0, floor.height)
             ),
-            position: Self.shopperPosition(
-                point: beaconManager.userPosition ?? beaconManager.rawUserPosition,
-                isTrusted: beaconManager.isPositionTrusted,
-                usesBeacons: beaconManager.trackingMode == .beacon,
-                ownInputPoint: beaconManager.manualCalibrationEvent?.mapPoint
-            ),
+            position: beaconManager.position,
             headingRadians: beaconManager.isUserHeadingReliable ? beaconManager.userHeadingRadians : nil,
             stops: shoppingStops,
             activeStopID: activeShoppingStopID,
             route: navigationSession.remainingRoute.cgPoints,
+            laterLegs: navigationSession.laterLegs.map(\.cgPoints),
             target: showsShoppingSession ? nil : navigationSession.targetPosition,
             targetShelfID: showsShoppingSession ? nil : targetProduct.flatMap { product in
-                shelves.first { $0.matchesProductLayoutCode(product.layoutCode) }?.id
+                floor.elements.first { $0.matchesProductLayoutCode(product.layoutCode) }?.id
             },
             showsDiagnostics: showsDiagnostics,
             beacons: beaconManager.beacons

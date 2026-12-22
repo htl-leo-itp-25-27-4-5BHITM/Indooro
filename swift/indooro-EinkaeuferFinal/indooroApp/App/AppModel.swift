@@ -1,0 +1,371 @@
+import Combine
+import IndooroModels
+import IndooroNavigation
+import IndooroNetworking
+import Observation
+import SwiftUI
+
+/// Creates every store of the app once and connects them. Views read the stores and call the intents below; no view
+/// wires two stores together. This class keeps no fact of its own (design.md of rebuild-ios-shopper-experience,
+/// decisions 1 and 2).
+///
+/// The stores are `ObservableObject`s: a view that shows their values takes them as `@ObservedObject`, because reading
+/// them through `AppModel` alone does not redraw the view.
+@Observable
+@MainActor
+final class AppModel {
+    nonisolated deinit {}
+
+    let router = AppRouter()
+    /// The only API client of the app.
+    let apiClient: any APIClientProtocol
+    let storeContext: StoreContext
+    let beaconManager: BeaconManager
+    let navigationSession: NavigationSession
+    let listManager: ShoppingListManager
+    let sessionManager: ShoppingSessionManager
+    let planningSearch: ProductSearchStore
+    let mapSearch: ProductSearchStore
+    let recipeStore: RecipeStore
+    let studyStore: StudySessionStore
+    let upsellModel: UpsellModel
+
+    @ObservationIgnored private var subscriptions: Set<AnyCancellable> = []
+    @ObservationIgnored private var hasStarted = false
+
+    init(dependencies: AppDependencies) {
+        let client = dependencies.apiClient
+        apiClient = client
+        storeContext = StoreContext(client: client, cache: dependencies.layoutCache, defaults: dependencies.defaults)
+        beaconManager = BeaconManager(storeContext: storeContext, dependencies: dependencies)
+        navigationSession = NavigationSession(beaconManager: beaconManager, storeContext: storeContext)
+        listManager = ShoppingListManager(repository: dependencies.shoppingRepository)
+        sessionManager = ShoppingSessionManager(
+            listManager: listManager, storeContext: storeContext, beaconManager: beaconManager,
+            navigationSession: navigationSession, repository: dependencies.shoppingRepository
+        )
+        planningSearch = ProductSearchStore(client: client)
+        mapSearch = ProductSearchStore(client: client)
+        recipeStore = RecipeStore(client: client)
+        studyStore = StudySessionStore(enabled: AppEnvironment.isStudyModeEnabled)
+        upsellModel = UpsellModel(client: client)
+        connect()
+    }
+
+    /// First appearance of the app: opens the last store and continues a stored tour. Further calls do nothing.
+    func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
+        storeContext.restoreLastStore()
+        sessionManager.sync()
+    }
+
+    // MARK: - Store
+
+    /// Opens `store` and closes the store picker once its floor plan is active. If loading fails, the previous store
+    /// stays active, the picker stays open and `storeContext.selection` carries the message.
+    @discardableResult
+    func selectStore(_ store: MobileStoreSummary) -> Task<Void, Never> {
+        let load = storeContext.select(store)
+        return Task {
+            await load.value
+            if storeContext.activeStore?.id == store.id, storeContext.selection == .ready { closeStorePicker() }
+        }
+    }
+
+    func openStorePicker() {
+        clearTarget()
+        withAnimation(.snappy(duration: 0.28)) { router.isStorePickerPresented = true }
+    }
+
+    /// „Filiale erkannt – öffnen?“ answered with „Öffnen“.
+    func openSuggestedStore() {
+        guard let store = beaconManager.suggestedStore else { return }
+        beaconManager.dismissSuggestedStore()
+        selectStore(store)
+    }
+
+    /// The map tab came on screen: loads the store list if needed and shows the floor plan instead of the picker when
+    /// there is nothing to pick (detected store, running tour, offline copy without a store list).
+    func mapAppeared() {
+        openMapIfRequested()
+        showMapIfNothingToPick()
+        guard storeContext.stores.isEmpty else { return }
+        Task {
+            await storeContext.refreshStores()
+            showMapIfNothingToPick()
+        }
+    }
+
+    // MARK: - Single product
+
+    /// Shows `product` on the map. Ends a running tour, because the map has one goal at a time.
+    func show(product: Product) {
+        stopTour()
+        router.showOnMap(product)
+        mapSearch.clearSearch()
+        navigateToTarget()
+    }
+
+    /// „Route starten“ for a single product.
+    func startRoute(to product: Product) {
+        if router.targetProduct != product || sessionManager.isActive {
+            show(product: product)
+        } else {
+            navigateToTarget()
+        }
+        withAnimation { router.targetGuidance.start(product) }
+    }
+
+    /// „Route beenden“: the product stays marked on the map.
+    func stopRoute() {
+        withAnimation { router.targetGuidance.end() }
+    }
+
+    func clearTarget() {
+        withAnimation { router.targetProduct = nil }
+        navigateToTarget()
+    }
+
+    // MARK: - Shopping list
+
+    /// Adds `product` to the selected list.
+    func add(product: Product) {
+        _ = listManager.addProduct(product, to: listManager.selectedList?.id)
+    }
+
+    /// Open item becomes done, every other item becomes open again. Without `listID`: list on tour, else selected list.
+    func toggleItem(_ item: ShoppingListItem, in listID: UUID? = nil) {
+        setStatus(item.status == .open ? .done : .open, of: item, in: listID)
+    }
+
+    /// The shopper could not find the item: it leaves the tour like a skipped stop.
+    func markItemNotFound(_ item: ShoppingListItem, in listID: UUID? = nil) {
+        setStatus(.skipped, of: item, in: listID)
+    }
+
+    func deleteList(_ listID: UUID) {
+        if sessionManager.activeListID == listID { stopTour() }
+        listManager.deleteList(listID)
+    }
+
+    // MARK: - Tour
+
+    func startTour(listID: UUID) {
+        listManager.selectList(listID)
+        upsellModel.resetSession()
+        router.openMapForShoppingSession()
+        mapSearch.clearSearch()
+        planningSearch.clearSearch()
+        sessionManager.startSession(for: listID)
+        openMapIfRequested()
+    }
+
+    func stopTour() {
+        upsellModel.clearPrompt(reason: "stop_shopping_session")
+        sessionManager.stopSession()
+    }
+
+    func completeCurrentStop() {
+        let stop = sessionManager.snapshot?.currentStop
+        sessionManager.markCurrentStopDone()
+        offerSuggestion(after: stop)
+    }
+
+    func skipCurrentStop() {
+        let stop = sessionManager.snapshot?.currentStop
+        sessionManager.skipCurrentStop()
+        offerSuggestion(after: stop)
+    }
+
+    /// „Rückgängig“: the items of the stop left last are open again and that stop is the current one, also after the
+    /// last stop of the tour. `sessionManager.lastLeftStop` says whether there is something to undo.
+    func undoLastStopCompletion() {
+        upsellModel.clearPrompt(reason: "stop_reopened")
+        sessionManager.reopenLastLeftStop()
+    }
+
+    /// „Bist du bei …?“ answered with „Ja, erledigt“.
+    func confirmArrival() {
+        if navigationSession.acceptArrivalSuggestion() != nil { completeCurrentStop() }
+    }
+
+    func rejectArrival() {
+        navigationSession.rejectArrivalSuggestion()
+    }
+
+    func toggleRouteMode() {
+        sessionManager.toggleRouteMode()
+    }
+
+    func replan() {
+        sessionManager.replan()
+    }
+
+    // MARK: - Suggestions (full profile only)
+
+    func acceptSuggestion(_ suggestion: UpsellSuggestion, prompt: UpsellPrompt) {
+        _ = listManager.addProduct(suggestion.product.product, to: prompt.listID, addedFromUpsell: true)
+        upsellModel.accept(suggestion, prompt: prompt)
+    }
+
+    /// Prepares suggestions for a list that is shown but not on tour.
+    func preloadSuggestions(for list: ShoppingList) {
+        guard sessionManager.activeListID != list.id else { return }
+        upsellModel.preloadPlan(
+            for: list, stops: [], unresolvedItems: [], store: storeContext.activeStore, source: "shopping_list"
+        )
+    }
+
+    // MARK: - App events
+
+    /// Lists are written with a delay of 300 ms; leaving the app writes them at once.
+    func saveNow() async {
+        await sessionManager.drainPendingWrites()
+        await listManager.flush()
+    }
+
+    func featureProfileChanged() {
+        upsellModel.resetSession()
+        if !AppEnvironment.allowsExtendedFeatures && router.selectedSection == .recipes { router.open(.start) }
+    }
+
+    func receiveShoppingTransfer(_ url: URL) {
+        router.receiveShoppingTransfer(Result { try ShoppingTransferService.loadPackage(from: url) })
+    }
+
+    // MARK: - Wiring
+
+    private func connect() {
+        storeContext.layoutChanges
+            .sink { [weak self] previous in self?.activeLayoutChanged(from: previous) }
+            .store(in: &subscriptions)
+        // The next two publishers send before the property changes, so the work waits for the next main-queue turn.
+        storeContext.$stores.dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.openMapIfRequested() }
+            .store(in: &subscriptions)
+        sessionManager.$snapshot
+            .map { [$0?.listID.uuidString, $0?.currentStop?.id] }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.preloadTourSuggestions() }
+            .store(in: &subscriptions)
+        // The lists are already changed when `revision` is sent, so the tour follows without a frame in between.
+        listManager.$revision.dropFirst()
+            .sink { [weak self] _ in
+                guard let self, sessionManager.isActive else { return }
+                sessionManager.sync()
+            }
+            .store(in: &subscriptions)
+
+        for search in [planningSearch, mapSearch] {
+            search.storeProvider = { [weak storeContext] in storeContext?.activeStore }
+            search.$errorMessage
+                .removeDuplicates()
+                .compactMap(\.self)
+                .sink { [weak studyStore] in studyStore?.recordError($0) }
+                .store(in: &subscriptions)
+        }
+
+        studyStore.onStartAppTask = { [weak self] task in
+            guard let self else { return }
+            router.isStudySessionPresented = false
+            router.pendingLastStoreLayoutOpenRequest = UUID()
+            show(product: Product(id: task.productId, name: task.productName, price: 0, layoutCode: task.layoutCode ?? ""))
+            openMapIfRequested()
+        }
+        studyStore.counterSnapshot = { [weak navigationSession] in navigationSession?.studyCounters ?? StudyCounters() }
+    }
+
+    /// Everything that depends on the floor follows here, in this order, before any view draws the new floor.
+    ///
+    /// Another store during a tour: the tour goes on. Its open items are looked up on the new floor and planned again;
+    /// items without a shelf there are listed as such, done items stay done. A single target belongs to the old
+    /// store's assortment and is dropped.
+    private func activeLayoutChanged(from previous: ActiveLayout?) {
+        guard let layout = storeContext.layout else { return }
+        let isOtherStore = previous?.store?.id != layout.store?.id
+        if isOtherStore, previous?.store != nil { router.targetProduct = nil }
+        for search in [planningSearch, mapSearch] { search.setActiveStore(code: storeContext.activeStoreCode) }
+
+        navigationSession.useActiveLayout(isOtherStore: isOtherStore)
+        if let store = layout.store, layout.origin == .manual {
+            upsellModel.authorizePlanPreloading(for: store, reason: "manual_store_tap")
+        }
+        if sessionManager.isActive {
+            sessionManager.sync(event: .layoutChanged)
+            preloadTourSuggestions()
+        } else if router.targetProduct != nil {
+            navigateToTarget()
+        }
+
+        openMapIfRequested()
+        if isOtherStore || layout.origin != previous?.origin { showMapIfNothingToPick() }
+    }
+
+    /// Route to the shelf of the shown product; without a product or without a shelf there is no target.
+    private func navigateToTarget() {
+        guard !sessionManager.isActive else { return }
+        guard let product = router.targetProduct,
+              let shelf = storeContext.floor.elements.first(where: { $0.matchesProductLayoutCode(product.layoutCode) }) else {
+            navigationSession.clearTarget()
+            return
+        }
+        navigationSession.setSingleTarget(
+            CGPoint(x: shelf.x + (shelf.width ?? 1) / 2, y: shelf.y + (shelf.height ?? 1) / 2)
+        )
+    }
+
+    /// A started tour asks for the map. Without a store yet, the only released store is opened; with several, the
+    /// request waits until the shopper picked one.
+    private func openMapIfRequested() {
+        guard router.pendingLastStoreLayoutOpenRequest != nil else { return }
+        if storeContext.activeStore != nil {
+            router.pendingLastStoreLayoutOpenRequest = nil
+            closeStorePicker()
+        } else if storeContext.stores.count == 1 {
+            selectStore(storeContext.stores[0])
+        }
+    }
+
+    private func showMapIfNothingToPick() {
+        guard let layout = storeContext.layout, layout.store != nil else { return }
+        let isOfflineWithoutList = storeContext.stores.isEmpty && storeContext.listErrorMessage != nil
+        if layout.origin == .beacon || sessionManager.isActive || isOfflineWithoutList { closeStorePicker() }
+    }
+
+    private func closeStorePicker() {
+        guard router.isStorePickerPresented else { return }
+        withAnimation(.snappy(duration: 0.28)) { router.isStorePickerPresented = false }
+    }
+
+    private func setStatus(_ status: ShoppingListItemStatus, of item: ShoppingListItem, in listID: UUID?) {
+        guard let listID = listID ?? sessionManager.activeListID ?? listManager.selectedList?.id else { return }
+        listManager.updateItemStatus(item.id, in: listID, status: status)
+        guard status != .open, item.productID != nil, let list = listManager.list(with: listID) else { return }
+        upsellModel.showOpportunity(
+            opportunityId: UpsellModel.itemOpportunityId(for: item), checkedItems: [item], list: list,
+            store: storeContext.activeStore, source: "shopping_list"
+        )
+        preloadSuggestions(for: list)
+    }
+
+    private func offerSuggestion(after stop: ShoppingStop?) {
+        guard let stop, let list = listManager.list(with: sessionManager.activeListID) else { return }
+        upsellModel.showOpportunity(
+            opportunityId: UpsellModel.stationOpportunityId(for: stop), checkedItems: stop.items, list: list,
+            store: storeContext.activeStore, source: "shopping_session"
+        )
+        preloadTourSuggestions()
+    }
+
+    private func preloadTourSuggestions() {
+        guard sessionManager.isActive, let list = listManager.list(with: sessionManager.activeListID) else { return }
+        upsellModel.preloadPlan(
+            for: list, stops: sessionManager.snapshot?.orderedStops ?? [],
+            unresolvedItems: sessionManager.snapshot?.unresolvedItems ?? [],
+            store: storeContext.activeStore, source: "shopping_session"
+        )
+    }
+}

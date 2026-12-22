@@ -495,13 +495,10 @@ private enum ProductCertificationFilter: String, CaseIterable, Identifiable {
 
 struct ProductsPage: View {
     @ObservedObject var listManager: ShoppingListManager
-    @ObservedObject var sessionManager: ShoppingSessionManager
     @ObservedObject var storeContext: StoreContext
     @ObservedObject var productSearch: ProductSearchStore
 
-    let onNavigateToProduct: (Product) -> Void
-    let onAddToList: (Product) -> Void
-
+    @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     @State private var searchText = ""
     @State private var selectedCategory: ShoppingCategoryFilter?
@@ -885,11 +882,11 @@ struct ProductsPage: View {
                         isInShoppingList: listManager.containsProduct(product),
                         shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: storeContext.floor.elements)?.primary,
                         onNavigate: {
-                            onNavigateToProduct(product)
+                            model.show(product: product)
                             clearDiscovery()
                         },
                         onAddToList: {
-                            onAddToList(product)
+                            model.add(product: product)
                         }
                     )
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
@@ -1182,15 +1179,6 @@ struct ProductsPage: View {
         }
 
         listManager.removeItem(item.id, from: selectedList.id)
-        syncActiveSessionIfNeeded(for: selectedList.id)
-    }
-
-    private func syncActiveSessionIfNeeded(for listID: UUID) {
-        guard sessionManager.activeListID == listID else {
-            return
-        }
-
-        sessionManager.sync()
     }
 
     private func dismissKeyboard() {
@@ -1285,13 +1273,10 @@ struct ShoppingListsPage: View {
     @ObservedObject var listManager: ShoppingListManager
     @ObservedObject var sessionManager: ShoppingSessionManager
     @ObservedObject var storeContext: StoreContext
-    var upsellStore: UpsellModel
     @Binding var pendingImportPackage: ShoppingTransferPackage?
     @Binding var importErrorMessage: String?
 
-    let onStartSession: (UUID) -> Void
-    let onStopSession: () -> Void
-
+    @Environment(AppModel.self) private var model
     @State private var showCreateAlert = false
     @State private var newListName = ""
     @State private var renameTarget: ShoppingList?
@@ -1584,10 +1569,7 @@ struct ShoppingListsPage: View {
 
                         if listManager.lists.count > 1 {
                             Button(role: .destructive) {
-                                if sessionManager.activeListID == list.id {
-                                    onStopSession()
-                                }
-                                listManager.deleteList(list.id)
+                                model.deleteList(list.id)
                             } label: {
                             Label("Liste löschen", systemImage: "trash")
                             }
@@ -1609,20 +1591,20 @@ struct ShoppingListsPage: View {
                 if sessionManager.activeListID == list.id {
                     HStack(spacing: IndooroTokens.Spacing.value10px) {
                         Button("Tour fortsetzen") {
-                            onStartSession(list.id)
+                            model.startTour(listID: list.id)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(accent)
 
                         Button("Beenden") {
-                            onStopSession()
+                            model.stopTour()
                         }
                         .buttonStyle(.bordered)
                         .tint(accent)
                     }
                 } else {
                     Button("Tour starten") {
-                        onStartSession(list.id)
+                        model.startTour(listID: list.id)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(accent)
@@ -1682,7 +1664,7 @@ struct ShoppingListsPage: View {
                         locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                         isCompleted: false,
                         onToggle: {
-                            completeItem(item, status: .done, source: "shopping_list")
+                            model.toggleItem(item, in: selectedList?.id)
                         }
                     )
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -1710,7 +1692,7 @@ struct ShoppingListsPage: View {
                             locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                             isCompleted: false,
                             onToggle: {
-                                completeItem(item, status: .missing, source: "shopping_list")
+                                model.markItemNotFound(item, in: selectedList?.id)
                             }
                         )
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -1746,12 +1728,7 @@ struct ShoppingListsPage: View {
                             locationText: shelfPrimaryText(for: item, shelves: storeContext.floor.elements),
                             isCompleted: true,
                             onToggle: {
-                                if let selectedList {
-                                    listManager.updateItemStatus(item.id, in: selectedList.id, status: .open)
-                                    if sessionManager.activeListID == selectedList.id {
-                                        sessionManager.sync()
-                                    }
-                                }
+                                model.toggleItem(item, in: selectedList?.id)
                             }
                         )
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -1787,49 +1764,8 @@ struct ShoppingListsPage: View {
         return "Prüfe kurz deine Artikel und starte dann deine Einkaufstour."
     }
 
-    private func completeItem(
-        _ item: ShoppingListItem,
-        status: ShoppingListItemStatus,
-        source: String
-    ) {
-        guard let selectedList else {
-            return
-        }
-
-        listManager.updateItemStatus(item.id, in: selectedList.id, status: status)
-        if sessionManager.activeListID == selectedList.id {
-            sessionManager.sync()
-        }
-
-        guard item.productID != nil,
-              let updatedList = listManager.list(with: selectedList.id) else {
-            return
-        }
-
-        upsellStore.showOpportunity(
-            opportunityId: UpsellModel.itemOpportunityId(for: item),
-            checkedItems: [item],
-            list: updatedList,
-            store: activeStore,
-            source: source
-        )
-        preloadUpcomingUpsells(for: updatedList)
-    }
-
-    private func preloadUpcomingUpsells(for list: ShoppingList? = nil) {
-        guard let list = list ?? selectedList else {
-            return
-        }
-        guard sessionManager.activeListID != list.id else {
-            return
-        }
-        upsellStore.preloadPlan(
-            for: list,
-            stops: [],
-            unresolvedItems: [],
-            store: activeStore,
-            source: "shopping_list"
-        )
+    private func preloadUpcomingUpsells() {
+        if let selectedList { model.preloadSuggestions(for: selectedList) }
     }
 
     private func handleFileImport(_ result: Result<URL, Error>) {
@@ -1883,9 +1819,6 @@ struct ShoppingListsPage: View {
         }
 
         listManager.removeSharedSelections(movedSelections, from: presentation.sourceListID)
-        if sessionManager.activeListID == presentation.sourceListID {
-            sessionManager.sync()
-        }
     }
 
     private func importAsNewList(_ package: ShoppingTransferPackage, preferredName: String) {
@@ -1895,9 +1828,6 @@ struct ShoppingListsPage: View {
 
     private func mergeImport(_ package: ShoppingTransferPackage, into listID: UUID) {
         listManager.mergePackage(package, into: listID)
-        if sessionManager.activeListID == listID {
-            sessionManager.sync()
-        }
         pendingImportPackage = nil
     }
 

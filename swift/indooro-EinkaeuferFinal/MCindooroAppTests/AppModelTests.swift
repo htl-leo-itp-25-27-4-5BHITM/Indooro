@@ -1,0 +1,178 @@
+import CoreGraphics
+import IndooroModels
+import XCTest
+@testable import MCindooroApp
+
+/// The intents of `AppModel` with the real stores behind them; only the API client is a double.
+@MainActor
+final class AppModelTests: XCTestCase {
+    private var client: FakeAPIClient!
+    private var model: AppModel!
+
+    private let bread = Product(id: 1, name: "Brot", price: 1, layoutCode: "310/1")
+    private let milk = Product(id: 2, name: "Milch", price: 1, layoutCode: "320/1")
+    private let water = Product(id: 3, name: "Wasser", price: 1, layoutCode: "330/1")
+    private let unknown = Product(id: 4, name: "Kerze", price: 1, layoutCode: "999/9")
+
+    override func setUp() async throws {
+        client = FakeAPIClient()
+        client.answers[StoreFixtures.layoutPath(StoreFixtures.storeA)] = .success(StoreFixtures.layout(["310/1", "320/1", "330/1"]))
+        client.answers[StoreFixtures.layoutPath(StoreFixtures.storeB)] = .success(StoreFixtures.layout(["320/1"]))
+        var dependencies = AppDependencies.preview
+        dependencies.apiClient = client
+        model = AppModel(dependencies: dependencies)
+        await model.selectStore(StoreFixtures.storeA).value
+    }
+
+    private var tour: ShoppingSessionManager { model.sessionManager }
+
+    private func startTour(_ products: [Product]) throws {
+        products.forEach { model.add(product: $0) }
+        model.startTour(listID: try XCTUnwrap(model.listManager.selectedList?.id))
+    }
+
+    // MARK: Store
+
+    func testSelectionClosesThePickerOnlyOnSuccess() async {
+        XCTAssertFalse(model.router.isStorePickerPresented)
+        model.openStorePicker()
+        client.answers[StoreFixtures.layoutPath(StoreFixtures.storeB)] = .failure(.offline)
+        await model.selectStore(StoreFixtures.storeB).value
+        XCTAssertTrue(model.router.isStorePickerPresented)
+        XCTAssertEqual(model.storeContext.activeStore?.id, StoreFixtures.storeA.id)
+        XCTAssertNotNil(model.storeContext.selectionErrorMessage)
+    }
+
+    func testSearchesFollowTheActiveStore() async {
+        XCTAssertEqual(model.mapSearch.activeStoreCode, "A-1")
+        await model.selectStore(StoreFixtures.storeB).value
+        XCTAssertEqual(model.mapSearch.activeStoreCode, "B-1")
+        XCTAssertEqual(model.planningSearch.activeStoreCode, "B-1")
+    }
+
+    // MARK: Single product
+
+    func testProductTargetRouteAndClear() {
+        model.show(product: milk)
+        XCTAssertEqual(model.router.selectedSection, .map)
+        XCTAssertEqual(model.navigationSession.targetPosition, CGPoint(x: 9, y: 4.5))
+        XCTAssertFalse(model.router.targetGuidance.isActive(for: milk))
+        model.startRoute(to: milk)
+        XCTAssertTrue(model.router.targetGuidance.isActive(for: milk))
+        XCTAssertGreaterThan(model.navigationSession.remainingRoute.pointCount, 1)
+        model.clearTarget()
+        XCTAssertNil(model.navigationSession.targetPosition)
+        XCTAssertFalse(model.router.targetGuidance.isActive(for: milk))
+    }
+
+    func testAnotherStoreDropsTheTargetAndReloadKeepsIt() async {
+        model.show(product: milk)
+        await model.selectStore(StoreFixtures.storeA).value
+        XCTAssertEqual(model.router.targetProduct, milk)
+        XCTAssertNotNil(model.navigationSession.targetPosition)
+        await model.selectStore(StoreFixtures.storeB).value
+        XCTAssertNil(model.router.targetProduct)
+        XCTAssertNil(model.navigationSession.targetPosition)
+    }
+
+    // MARK: Tour
+
+    func testTourFromStartToFinish() throws {
+        try startTour([bread, milk, water, unknown])
+        XCTAssertEqual(tour.snapshot?.tourProgress?.text, "Stopp 1 von 3")
+        XCTAssertEqual(model.navigationSession.laterLegs.count, 2)
+
+        model.completeCurrentStop()
+        XCTAssertEqual(tour.snapshot?.tourProgress, TourProgress(stopNumber: 2, stopCount: 3))
+        XCTAssertEqual(model.navigationSession.laterLegs.count, 1)
+        model.skipCurrentStop()
+        model.completeCurrentStop()
+
+        let snapshot = try XCTUnwrap(tour.snapshot)
+        XCTAssertTrue(snapshot.isFinished)
+        XCTAssertNil(snapshot.tourProgress)
+        XCTAssertEqual(snapshot.tourSummary, TourSummary(found: 2, skipped: 1, withoutShelf: 1))
+        XCTAssertTrue(tour.isActive)
+        model.stopTour()
+        XCTAssertFalse(tour.isActive)
+        XCTAssertNil(tour.snapshot)
+    }
+
+    func testUndoBringsTheLastStopBack() throws {
+        try startTour([bread, milk])
+        let first = try XCTUnwrap(tour.snapshot?.currentStop)
+        model.completeCurrentStop()
+        XCTAssertEqual(tour.lastLeftStop?.title, first.title)
+        model.undoLastStopCompletion()
+        XCTAssertEqual(tour.snapshot?.currentStop?.id, first.id)
+        XCTAssertEqual(model.navigationSession.activeStopID, first.id)
+        XCTAssertEqual(tour.snapshot?.tourProgress, TourProgress(stopNumber: 1, stopCount: 2))
+        XCTAssertNil(tour.lastLeftStop)
+        model.undoLastStopCompletion()
+        XCTAssertEqual(tour.snapshot?.currentStop?.id, first.id)
+    }
+
+    func testUndoAfterTheLastStopResumesTheTour() throws {
+        try startTour([bread])
+        model.skipCurrentStop()
+        XCTAssertEqual(tour.snapshot?.isFinished, true)
+        model.undoLastStopCompletion()
+        XCTAssertEqual(tour.snapshot?.isFinished, false)
+        XCTAssertEqual(model.navigationSession.mode, .tour)
+        XCTAssertEqual(model.listManager.selectedList?.openItemCount, 1)
+    }
+
+    func testListChangesReachTheTour() throws {
+        try startTour([bread, milk])
+        model.add(product: water)
+        XCTAssertEqual(tour.snapshot?.totalStopCount, 3)
+        let milkItem = try XCTUnwrap(model.listManager.selectedList?.items.first { $0.productID == 2 })
+        model.markItemNotFound(milkItem)
+        XCTAssertEqual(tour.snapshot?.orderedStops.count, 2)
+        XCTAssertEqual(tour.snapshot?.tourSummary.skipped, 1)
+        model.toggleItem(try XCTUnwrap(model.listManager.selectedList?.items.first { $0.productID == 2 }))
+        XCTAssertEqual(tour.snapshot?.orderedStops.count, 3)
+    }
+
+    func testAnotherStoreDuringATourPlansTheOpenItemsAgain() async throws {
+        try startTour([bread, milk, water])
+        model.beaconManager.setManualUserPosition(CGPoint(x: 10, y: 10))
+        await model.selectStore(StoreFixtures.storeB).value
+
+        XCTAssertTrue(tour.isActive)
+        XCTAssertEqual(tour.snapshot?.orderedStops.count, 1)
+        XCTAssertEqual(tour.snapshot?.currentStop?.items.map(\.productID), [2])
+        XCTAssertEqual(tour.snapshot?.tourSummary.withoutShelf, 2)
+        XCTAssertEqual(model.navigationSession.activeStopID, tour.snapshot?.currentStop?.id)
+        XCTAssertNil(model.beaconManager.position)
+        XCTAssertEqual(model.navigationSession.routeOriginKind, .entrance)
+    }
+
+    func testFailedSelectionDuringATourChangesNothing() async throws {
+        try startTour([bread, milk])
+        let before = tour.snapshot?.orderedStops.map(\.id)
+        client.answers[StoreFixtures.layoutPath(StoreFixtures.storeB)] = .failure(.offline)
+        await model.selectStore(StoreFixtures.storeB).value
+        XCTAssertEqual(tour.snapshot?.orderedStops.map(\.id), before)
+        XCTAssertEqual(model.storeContext.floor.elements.count, 4)
+    }
+
+    func testTourWithoutStoreOpensTheOnlyReleasedStore() async throws {
+        let fresh = AppModel(dependencies: {
+            var dependencies = AppDependencies.preview
+            dependencies.apiClient = client
+            return dependencies
+        }())
+        client.answers["/mobile/stores"] = .success(Data("""
+        [{"id": "\(StoreFixtures.storeA.id.uuidString)", "storeCode": "A-1", "name": "Markt A", "city": "Linz"}]
+        """.utf8))
+        fresh.add(product: bread)
+        fresh.startTour(listID: try XCTUnwrap(fresh.listManager.selectedList?.id))
+        XCTAssertTrue(fresh.router.isStorePickerPresented)
+        fresh.mapAppeared()
+        let opened = await eventually { !fresh.router.isStorePickerPresented }
+        XCTAssertTrue(opened)
+        XCTAssertEqual(fresh.storeContext.activeStore?.storeCode, "A-1")
+        XCTAssertEqual(fresh.sessionManager.snapshot?.orderedStops.count, 1)
+    }
+}

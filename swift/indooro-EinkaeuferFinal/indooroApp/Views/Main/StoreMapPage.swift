@@ -3,30 +3,19 @@ import SwiftUI
 import MapKit
 
 struct StoreMapPage: View {
-    @ObservedObject var storeContext: StoreContext
-    @ObservedObject var beaconManager: BeaconManager
-    @ObservedObject var navigationSession: NavigationSession
-    @ObservedObject var shoppingListManager: ShoppingListManager
-    @ObservedObject var shoppingSessionManager: ShoppingSessionManager
-    @ObservedObject var productSearch: ProductSearchStore
-    var upsellStore: UpsellModel
-
-    @Binding var targetProduct: Product?
-    @Binding var pendingLastStoreLayoutOpenRequest: UUID?
-
-    let onNavigateToProduct: (Product) -> Void
-    let onAddToList: (Product) -> Void
+    let model: AppModel
+    @ObservedObject private var storeContext: StoreContext
+    @ObservedObject private var beaconManager: BeaconManager
+    @ObservedObject private var navigationSession: NavigationSession
+    @ObservedObject private var shoppingListManager: ShoppingListManager
+    @ObservedObject private var shoppingSessionManager: ShoppingSessionManager
+    @ObservedObject private var productSearch: ProductSearchStore
 
     @Environment(AppRouter.self) private var router
     @State private var searchText = ""
-    @State private var targetGuidance = TargetGuidance()
     @State private var showARRoute = false
     @State private var mapScale: Double = 1.0
     @State private var showSettings = false
-    @State private var isShowingStoreOverview = true
-    /// Store whose map the shopper opened. Coming back to the "Karte" tab shows that map again,
-    /// not the store list; only the back button returns to the list.
-    @MainActor private static var openedStoreID: UUID?
     @State private var nextTapSetsPosition = false
     @State private var showAnchorScanner = false
     @State private var anchorScanStatusMessage: String?
@@ -34,7 +23,6 @@ struct StoreMapPage: View {
     @State private var pendingStoreSwitchPayload: AnchorPayload?
     /// Gescannter Anker, der nach dem Store-Wechsel automatisch gesetzt wird.
     @State private var pendingAnchorScan: PendingAnchorScan?
-    @State private var pendingStoreSelectionID: UUID?
     /// Heights of the floating controls; the map centres the floor in the area between them.
     @State private var topChromeHeight: CGFloat = 0
     @State private var searchBarHeight: CGFloat = 0
@@ -60,17 +48,23 @@ struct StoreMapPage: View {
     @ScaledMetric(relativeTo: .title) private var targetIconSize: CGFloat = 34
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    init(model: AppModel) {
+        self.model = model
+        storeContext = model.storeContext
+        beaconManager = model.beaconManager
+        navigationSession = model.navigationSession
+        shoppingListManager = model.listManager
+        shoppingSessionManager = model.sessionManager
+        productSearch = model.mapSearch
+    }
+
+    private var targetProduct: Product? { router.targetProduct }
+
     private var activeShoppingSnapshot: ShoppingRouteSnapshot? {
         shoppingSessionManager.snapshot
     }
 
     private var activeStore: MobileStoreSummary? { storeContext.activeStore }
-
-    /// Offline-Start: die Filialliste ist leer (kein Netz), aber eine Offline-Kopie des Stores ist aktiv.
-    /// Dann gibt es in der Filialuebersicht nichts zu waehlen und die Karte wird direkt gezeigt.
-    private var hasOfflineStoreLayoutWithoutStoreList: Bool {
-        storeContext.stores.isEmpty && storeContext.listErrorMessage != nil && activeStore != nil
-    }
 
     private var displayUserPosition: CGPoint? {
         beaconManager.userPosition
@@ -107,7 +101,7 @@ struct StoreMapPage: View {
 
     var body: some View {
         ZStack {
-            if isShowingStoreOverview {
+            if router.isStorePickerPresented {
                 storeOverviewView
                     // Map overlay (fixed-width store cards): same accepted cap as the layout overlays.
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -117,80 +111,18 @@ struct StoreMapPage: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .onAppear {
-            if storeContext.stores.isEmpty {
-                Task { await storeContext.refreshStores() }
-            }
-            preloadUpcomingSessionUpsells()
-            if openLastStoreLayoutIfRequested() {
-                return
-            }
-            selectOnlyStoreIfOpenRequested()
-            // A running shopping tour with a selected store always goes straight to that store's map.
-            // Without this, "Tour starten" could land here after the open request was already consumed
-            // and fall back to the store list for manually chosen stores.
-            let hasActiveTourStore = shoppingSessionManager.activeListID != nil && activeStore != nil
-            withAnimation(.snappy(duration: 0.2)) {
-                isShowingStoreOverview = !((storeContext.layout?.origin == .beacon)
-                    || hasOfflineStoreLayoutWithoutStoreList
-                    || hasActiveTourStore
-                    || stillShowsOpenedStore)
-            }
-        }
-        .onChange(of: isShowingStoreOverview, initial: false) { _, showsOverview in
-            if !showsOverview { Self.openedStoreID = activeStore?.id }
-        }
-        .onChange(of: storeContext.stores, initial: false) { _, _ in
-            selectOnlyStoreIfOpenRequested()
-            fitStorePins()
-        }
-        .onChange(of: activeStore?.id, initial: false) { _, newValue in
-            guard newValue != nil else { return }
-            let shouldOpenLayout = (storeContext.layout?.origin == .beacon)
-                || pendingStoreSelectionID == newValue
-                || hasOfflineStoreLayoutWithoutStoreList
-            if shouldOpenLayout {
-                pendingStoreSelectionID = nil
-                clearSearchAndDismissKeyboard()
-                withAnimation(.snappy(duration: 0.28)) {
-                    isShowingStoreOverview = false
-                }
-            }
-        }
-        .onChange(of: activeStore?.id, initial: false) { _, _ in
-            _ = openLastStoreLayoutIfRequested()
-            resolvePendingAnchorScan()
-        }
-        .onChange(of: storeContext.layout?.origin, initial: false) { _, newValue in
-            guard newValue == .beacon, activeStore != nil else { return }
-            pendingStoreSelectionID = nil
+        .onAppear { model.mapAppeared() }
+        .onChange(of: router.isStorePickerPresented, initial: false) { _, showsPicker in
+            nextTapSetsPosition = false
             clearSearchAndDismissKeyboard()
-            withAnimation(.snappy(duration: 0.28)) {
-                isShowingStoreOverview = false
-            }
+            if showsPicker { fitStorePins() }
         }
-        .onChange(of: pendingLastStoreLayoutOpenRequest, initial: false) { _, _ in
-            _ = openLastStoreLayoutIfRequested()
-        }
+        .onChange(of: storeContext.stores, initial: false) { _, _ in fitStorePins() }
+        .onChange(of: activeStore?.id, initial: false) { _, _ in resolvePendingAnchorScan() }
         .onChange(of: storeContext.selection, initial: false) { _, selection in
-            guard storeContext.loadingStore == nil else { return }
             if case .failed = selection, pendingAnchorScan != nil {
                 pendingAnchorScan = nil
-                anchorScanStatusMessage = "Filiale konnte nicht geladen werden."
-            }
-            if shoppingSessionManager.activeListID != nil {
-                shoppingSessionManager.sync()
-                preloadUpcomingSessionUpsells()
-            }
-            if let pendingStoreSelectionID,
-               activeStore?.id == pendingStoreSelectionID {
-                self.pendingStoreSelectionID = nil
-                clearSearchAndDismissKeyboard()
-                withAnimation(.snappy(duration: 0.28)) {
-                    isShowingStoreOverview = false
-                }
-            } else if pendingStoreSelectionID != nil {
-                pendingStoreSelectionID = nil
+                anchorScanStatusMessage = String(localized: "Filiale konnte nicht geladen werden.")
             }
         }
         .onChange(of: searchText, initial: false) { _, newValue in
@@ -202,21 +134,10 @@ struct StoreMapPage: View {
             }
         }
         .onChange(of: shoppingSessionManager.activeListID, initial: false) { _, newValue in
-            guard newValue != nil else { return }
-            targetGuidance.end()
-            clearSearchAndDismissKeyboard()
-            preloadUpcomingSessionUpsells()
-        }
-        .onChange(of: activeShoppingSnapshot?.currentStop?.id, initial: false) { _, _ in
-            preloadUpcomingSessionUpsells()
-        }
-        .onChange(of: activeStore?.id, initial: false) { _, _ in
-            preloadUpcomingSessionUpsells()
+            if newValue != nil { clearSearchAndDismissKeyboard() }
         }
         .onChange(of: targetProduct, initial: false) { _, newValue in
-            targetGuidance.targetChanged(to: newValue)
-            guard newValue == nil else { return }
-            searchText = ""
+            if newValue == nil { searchText = "" }
         }
         .fullScreenCover(isPresented: $showARRoute) {
             ARRouteContainerView(beaconManager: beaconManager, navigationSession: navigationSession)
@@ -270,7 +191,7 @@ struct StoreMapPage: View {
                         }
                         pendingStoreSwitchPayload = nil
                         anchorScanStatusMessage = "Filiale wird geladen …"
-                        storeContext.select(target)
+                        model.selectStore(target)
                     }
                     Button("Abbrechen", role: .cancel) {
                         pendingStoreSwitchPayload = nil
@@ -359,24 +280,6 @@ struct StoreMapPage: View {
         }
     }
 
-    @discardableResult
-    private func openLastStoreLayoutIfRequested() -> Bool {
-        guard pendingLastStoreLayoutOpenRequest != nil else { return false }
-
-        // Keep the request while the store is still loading; the active-store change retries it.
-        guard activeStore != nil else {
-            return false
-        }
-        pendingLastStoreLayoutOpenRequest = nil
-
-        pendingStoreSelectionID = nil
-        clearSearchAndDismissKeyboard()
-        withAnimation(.snappy(duration: 0.28)) {
-            isShowingStoreOverview = false
-        }
-        return true
-    }
-
     /// Map-first layout: the floor plan fills the screen; the controls float above it.
     /// Top: one bar (back, store, settings, search) and the position chip. Bottom: product or tour panel.
     /// Search results float over the map and never move it.
@@ -389,6 +292,7 @@ struct StoreMapPage: View {
 
             ZStack(alignment: .top) {
                 MapView(
+                    storeContext: storeContext,
                     beaconManager: beaconManager,
                     navigationSession: navigationSession,
                     pixelsPerMeter: basePixelsPerMeter,
@@ -443,12 +347,11 @@ struct StoreMapPage: View {
                 ForEach(storePins) { pin in
                     Annotation(pin.store.name, coordinate: pin.coordinate) {
                         Button {
-                            selectStore(pin.store)
+                            model.selectStore(pin.store)
                         } label: {
-                            StorePinMarker(isLoading: pendingStoreSelectionID == pin.store.id)
+                            StorePinMarker(isLoading: storeContext.loadingStore?.id == pin.store.id)
                         }
                         .buttonStyle(.plain)
-                        .disabled(pendingStoreSelectionID != nil)
                     }
                 }
             }
@@ -476,7 +379,7 @@ struct StoreMapPage: View {
                 Spacer(minLength: 0)
 
                 if case .failed(let store, let message) = storeContext.selection {
-                    storeErrorRow("\(store.name): \(message)", retryLabel: "\(store.name) erneut laden") { selectStore(store) }
+                    storeErrorRow("\(store.name): \(message)", retryLabel: "\(store.name) erneut laden") { model.selectStore(store) }
                 }
 
                 storeOverviewBottomPanel
@@ -561,9 +464,9 @@ struct StoreMapPage: View {
                             ForEach(storePins) { pin in
                                 StoreOverviewCard(
                                     store: pin.store,
-                                    isLoading: pendingStoreSelectionID == pin.store.id,
+                                    isLoading: storeContext.loadingStore?.id == pin.store.id,
                                     accent: accent,
-                                    action: { selectStore(pin.store) }
+                                    action: { model.selectStore(pin.store) }
                                 )
                             }
                         }
@@ -627,10 +530,10 @@ struct StoreMapPage: View {
                 HStack(spacing: IndooroTokens.Spacing.value8px) {
                     ForEach(storesWithoutCoordinates) { store in
                         Button {
-                            selectStore(store)
+                            model.selectStore(store)
                         } label: {
                             HStack(spacing: IndooroTokens.Spacing.value6px) {
-                                if pendingStoreSelectionID == store.id {
+                                if storeContext.loadingStore?.id == store.id {
                                     ProgressView()
                                         .controlSize(.small)
                                 } else {
@@ -648,7 +551,6 @@ struct StoreMapPage: View {
                             .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
-                        .disabled(pendingStoreSelectionID != nil)
                         .accessibilityLabel("\(store.name), \(store.displaySubtitle)")
                         .accessibilityIdentifier("storeChip-\(store.storeCode)")
                     }
@@ -682,7 +584,7 @@ struct StoreMapPage: View {
     private var mapPageHeader: some View {
         HStack(alignment: .center, spacing: IndooroTokens.Spacing.value4px) {
             Button {
-                showStoreOverview()
+                model.openStorePicker()
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.body.weight(.semibold))
@@ -965,10 +867,10 @@ struct StoreMapPage: View {
                     navigateLabel: "Auf Karte zeigen",
                     shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: storeContext.floor.elements)?.primary,
                     onNavigate: {
-                        onNavigateToProduct(product)
+                        model.show(product: product)
                         clearSearchAndDismissKeyboard()
                     },
-                    onAddToList: { onAddToList(product) },
+                    onAddToList: { model.add(product: product) },
                     sitsOnMaterial: true
                 )
             }
@@ -1023,13 +925,6 @@ struct StoreMapPage: View {
         .background(MapGlassSurface(cornerRadius: IndooroTokens.Radius.value22px))
     }
 
-    /// Erledigt-Pfad (auch fuer „Ja, erledigt“ des Ankunftsvorschlags): bestehende Route ueber den Session-Manager.
-    private func completeCurrentStop() {
-        let completedStop = activeShoppingSnapshot?.currentStop
-        shoppingSessionManager.markCurrentStopDone()
-        requestUpsellForCompletedStop(completedStop)
-    }
-
     /// Nicht blockierender Vorschlag oberhalb des Tour-Panels; die Erledigt-Schaltfläche bleibt frei.
     private func arrivalSuggestionBanner(_ suggestion: ArrivalSuggestion) -> some View {
         let question = "Bist du bei \(suggestion.title)?"
@@ -1042,10 +937,7 @@ struct StoreMapPage: View {
 
             HStack(spacing: IndooroTokens.Spacing.value8px) {
                 Button {
-                    // Bestaetigt: der Detektor zaehlt, danach der bestehende Erledigt-Pfad.
-                    if navigationSession.acceptArrivalSuggestion() != nil {
-                        completeCurrentStop()
-                    }
+                    model.confirmArrival()
                 } label: {
                     Text("Ja, erledigt")
                         .font(.subheadline.weight(.semibold))
@@ -1057,7 +949,7 @@ struct StoreMapPage: View {
                 .accessibilityIdentifier("arrivalSuggestionYes")
 
                 Button {
-                    navigationSession.rejectArrivalSuggestion()
+                    model.rejectArrival()
                 } label: {
                     Text("Noch nicht")
                         .font(.subheadline.weight(.semibold))
@@ -1091,20 +983,10 @@ struct StoreMapPage: View {
                     routeOriginText: routeOriginText,
                     locationText: { stop in stopLocationText(for: stop) },
                     onOpenList: { router.open(.shopping) },
-                    onMarkCurrentStopDone: {
-                        completeCurrentStop()
-                    },
-                    onSkipCurrentStop: {
-                        let skippedStop = activeShoppingSnapshot?.currentStop
-                        shoppingSessionManager.skipCurrentStop()
-                        requestUpsellForCompletedStop(skippedStop)
-                    },
-                    onToggleMode: {
-                        shoppingSessionManager.toggleRouteMode()
-                    },
-                    onReplan: {
-                        shoppingSessionManager.replan()
-                    }
+                    onMarkCurrentStopDone: { model.completeCurrentStop() },
+                    onSkipCurrentStop: { model.skipCurrentStop() },
+                    onToggleMode: { model.toggleRouteMode() },
+                    onReplan: { model.replan() }
                 )
             }
             .padding(.horizontal, IndooroTokens.Spacing.value12px)
@@ -1112,7 +994,7 @@ struct StoreMapPage: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if let target = targetProduct {
             Group {
-                if targetGuidance.isActive(for: target) {
+                if router.targetGuidance.isActive(for: target) {
                     targetRoutePanel(target)
                 } else {
                     productPanel(target)
@@ -1211,7 +1093,7 @@ struct StoreMapPage: View {
 
             HStack(spacing: IndooroTokens.Spacing.value10px) {
                 Button {
-                    startRouteToTarget(target)
+                    model.startRoute(to: target)
                 } label: {
                     Label("Route starten", systemImage: "location.north.circle.fill")
                         .font(.subheadline.weight(.semibold))
@@ -1227,7 +1109,7 @@ struct StoreMapPage: View {
                     MapInfoPill(title: "Geplant", systemImage: "checkmark.circle.fill", tint: Color.a11yBrandGreenText)
                 } else {
                     Button {
-                        onAddToList(target)
+                        model.add(product: target)
                     } label: {
                         // At accessibility sizes the icon alone leaves "Route starten" room for its label;
                         // VoiceOver still reads "Einplanen".
@@ -1272,7 +1154,7 @@ struct StoreMapPage: View {
             }
 
             Button {
-                withAnimation { targetGuidance.end() }
+                model.stopRoute()
             } label: {
                 Label("Route beenden", systemImage: "stop.circle.fill")
                     .font(.subheadline.weight(.semibold))
@@ -1290,9 +1172,7 @@ struct StoreMapPage: View {
 
     private var closeTargetButton: some View {
         Button {
-            withAnimation {
-                targetProduct = nil
-            }
+            model.clearTarget()
         } label: {
             Image(systemName: "xmark")
                 .font(.caption.weight(.bold))
@@ -1382,76 +1262,6 @@ struct StoreMapPage: View {
         )
     }
 
-    /// Fresh launch without an active store: a tour start asks for the map, so use the only released store.
-    private func selectOnlyStoreIfOpenRequested() {
-        guard pendingLastStoreLayoutOpenRequest != nil,
-              activeStore == nil,
-              storeContext.stores.count == 1,
-              let store = storeContext.stores.first else { return }
-        selectStore(store)
-    }
-
-    private func selectStore(_ store: MobileStoreSummary) {
-        guard pendingStoreSelectionID == nil else {
-            return
-        }
-
-        upsellStore.authorizePlanPreloading(for: store, reason: "manual_store_tap")
-        pendingStoreSelectionID = store.id
-        targetProduct = nil
-        navigationSession.clearTarget()
-        storeContext.select(store)
-    }
-
-    private func requestUpsellForCompletedStop(_ stop: ShoppingStop?) {
-        guard let stop,
-              let activeListID = shoppingSessionManager.activeListID,
-              let list = shoppingListManager.list(with: activeListID) else {
-            return
-        }
-
-        upsellStore.showOpportunity(
-            opportunityId: UpsellModel.stationOpportunityId(for: stop),
-            checkedItems: stop.items,
-            list: list,
-            store: activeStore,
-            source: "shopping_session"
-        )
-        preloadUpcomingSessionUpsells()
-    }
-
-    private func preloadUpcomingSessionUpsells() {
-        guard let activeListID = shoppingSessionManager.activeListID,
-              let list = shoppingListManager.list(with: activeListID) else {
-            return
-        }
-        upsellStore.preloadPlan(
-            for: list,
-            stops: activeShoppingSnapshot?.orderedStops ?? [],
-            unresolvedItems: activeShoppingSnapshot?.unresolvedItems ?? [],
-            store: activeStore,
-            source: "shopping_session"
-        )
-    }
-
-    /// The shopper opened this store's map earlier and its layout is still the active one.
-    private var stillShowsOpenedStore: Bool {
-        guard let opened = Self.openedStoreID else { return false }
-        return activeStore?.id == opened
-    }
-
-    private func showStoreOverview() {
-        Self.openedStoreID = nil
-        pendingStoreSelectionID = nil
-        nextTapSetsPosition = false
-        targetProduct = nil
-        clearSearchAndDismissKeyboard()
-        withAnimation(.snappy(duration: 0.28)) {
-            isShowingStoreOverview = true
-        }
-        fitStorePins()
-    }
-
     private func fitStorePins() {
         let region = region(for: storePins)
         withAnimation(.easeInOut(duration: 0.25)) {
@@ -1512,12 +1322,6 @@ struct StoreMapPage: View {
     private func stopLocationText(for stop: ShoppingStop) -> String? {
         guard let layoutCode = stop.items.compactMap(\.layoutCode).first else { return nil }
         return ShelfLocationDescriptor.make(layoutCode: layoutCode, shelves: storeContext.floor.elements)?.primary
-    }
-
-    private func startRouteToTarget(_ target: Product) {
-        beaconManager.setTargetProduct(target)
-        targetProduct = target
-        withAnimation { targetGuidance.start(target) }
     }
 
     private var targetStatusPill: some View {

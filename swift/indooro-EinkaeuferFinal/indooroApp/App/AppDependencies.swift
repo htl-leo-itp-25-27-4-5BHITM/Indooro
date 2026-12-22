@@ -12,6 +12,8 @@ import SwiftUI
 struct AppDependencies: Sendable {
     var apiClient: any APIClientProtocol
     var layoutCache: LayoutCacheStore
+    var shoppingRepository: ShoppingListRepository
+    var defaults: UserDefaults
     var clock: any PositioningClock
     /// Fabriken statt Instanzen: Funk- und Sensor-Adapter entstehen erst, wenn die Ortung sie braucht
     /// (CoreLocation und CoreBluetooth fragen sonst beim Erzeugen Berechtigungen an).
@@ -23,6 +25,8 @@ struct AppDependencies: Sendable {
         AppDependencies(
             apiClient: AppEnvironment.apiClient,
             layoutCache: LayoutCacheStore(),
+            shoppingRepository: ShoppingPersistence.shared,
+            defaults: .standard,
             clock: SystemPositioningClock(),
             makeBeaconRadio: { CoreLocationBeaconRadio() },
             makeHeadingProvider: { CoreLocationHeadingProvider() },
@@ -34,6 +38,8 @@ struct AppDependencies: Sendable {
     static func test(
         apiClient: any APIClientProtocol,
         layoutCache: LayoutCacheStore,
+        shoppingRepository: ShoppingListRepository,
+        defaults: UserDefaults,
         clock: any PositioningClock = SystemPositioningClock(),
         radio: any BeaconRadio,
         heading: any HeadingProvider,
@@ -42,6 +48,8 @@ struct AppDependencies: Sendable {
         AppDependencies(
             apiClient: apiClient,
             layoutCache: layoutCache,
+            shoppingRepository: shoppingRepository,
+            defaults: defaults,
             clock: clock,
             makeBeaconRadio: { radio },
             makeHeadingProvider: { heading },
@@ -78,27 +86,18 @@ private struct IdleMotion: MotionProvider {
 }
 
 extension AppDependencies {
-    /// Vorschau: offline, ohne Funkmodul und mit einem Layout-Cache in einem temporaeren Ordner.
+    /// Offline, without radio, with empty lists and settings in a new temporary folder on every call.
     static var preview: AppDependencies {
-        .test(
+        let name = "indooro-preview-\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        return .test(
             apiClient: SilentAPIClient(),
-            layoutCache: LayoutCacheStore(
-                directory: FileManager.default.temporaryDirectory.appendingPathComponent("indooro-preview-cache")
-            ),
+            layoutCache: LayoutCacheStore(directory: directory.appendingPathComponent("layouts")),
+            shoppingRepository: ShoppingListRepository(directory: directory.appendingPathComponent("lists"), defaults: UserDefaults(suiteName: name)!),
+            defaults: UserDefaults(suiteName: name)!,
             radio: IdleRadio(),
             heading: IdleHeading(),
             motion: IdleMotion()
         )
-    }
-}
-
-private struct AppDependenciesKey: EnvironmentKey {
-    static let defaultValue = AppDependencies.live
-}
-
-extension EnvironmentValues {
-    var appDependencies: AppDependencies {
-        get { self[AppDependenciesKey.self] }
-        set { self[AppDependenciesKey.self] = newValue }
     }
 }

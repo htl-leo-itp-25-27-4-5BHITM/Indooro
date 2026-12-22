@@ -6,7 +6,8 @@ struct StudySessionView: View {
     @ObservedObject var store: StudySessionStore
     @ObservedObject var beaconManager: BeaconManager
     @ObservedObject var storeContext: StoreContext
-    @StateObject private var products = ProductSearchStore()
+    @StateObject private var products: ProductSearchStore
+    private let apiClient: any APIClientProtocol
     @State private var testId = ""
     @State private var query = ""
     @State private var note = ""
@@ -14,6 +15,14 @@ struct StudySessionView: View {
     @State private var confirmsDeletion = false
     @State private var resolvingTask: Int?
     @Environment(\.dismiss) private var dismiss
+
+    init(model: AppModel) {
+        store = model.studyStore
+        beaconManager = model.beaconManager
+        storeContext = model.storeContext
+        apiClient = model.apiClient
+        _products = StateObject(wrappedValue: ProductSearchStore(client: model.apiClient))
+    }
 
     var body: some View {
         NavigationStack {
@@ -115,7 +124,7 @@ struct StudySessionView: View {
                     perform { try store.deleteAll() }; exportFiles = []
                 }
             } message: { Text("Alle lokalen Studien-Sitzungen werden entfernt. Bereits geteilte Dateien bleiben bestehen.") }
-            .onAppear { products.storeProvider = { [weak storeContext] in storeContext?.activeStore } }
+            .onAppear { products.storeProvider = { [storeContext] in storeContext.activeStore } }
             .onChange(of: products.errorMessage) { _, message in if let message { store.recordError(message) } }
         }
     }
@@ -132,7 +141,7 @@ struct StudySessionView: View {
         Task { @MainActor in
             defer { resolvingTask = nil }
             do {
-                let result = await AppEnvironment.apiClient.sendResult(LegacyGETEndpoint(path: "/products/\(task.productId)"))
+                let result = await apiClient.sendResult(LegacyGETEndpoint(path: "/products/\(task.productId)"))
                 let raw: RawJSON
                 switch result {
                 case .failure(let error): store.errorMessage = PilotHTTP.message(for: error); return

@@ -43,19 +43,6 @@ final class StoreMapStyleTests: XCTestCase {
         XCTAssertEqual(style(.simulated, false), .simulated)
     }
 
-    func testAdapterDerivesSource() {
-        let point = CGPoint(x: 2, y: 3)
-        func source(_ usesBeacons: Bool, _ ownInput: CGPoint?) -> PositionSource? {
-            MapView.shopperPosition(
-                point: point, isTrusted: true, usesBeacons: usesBeacons, ownInputPoint: ownInput
-            )?.source
-        }
-        XCTAssertEqual(source(false, nil), .manual)
-        XCTAssertEqual(source(true, point), .manual)
-        XCTAssertEqual(source(true, CGPoint(x: 9, y: 9)), .beacon)
-        XCTAssertNil(MapView.shopperPosition(point: nil, isTrusted: false, usesBeacons: true, ownInputPoint: nil))
-    }
-
     private func rgb(_ color: Color, _ appearance: UIUserInterfaceStyle) -> RGB {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: appearance))

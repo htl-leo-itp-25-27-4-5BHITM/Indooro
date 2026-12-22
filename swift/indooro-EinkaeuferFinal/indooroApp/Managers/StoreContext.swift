@@ -85,7 +85,11 @@ final class StoreContext: ObservableObject {
     @Published private(set) var listState: StoreListState = .idle
     @Published private(set) var selection: StoreSelectionState = .none
     /// `nil` only if even the bundled plan is missing.
-    @Published private(set) var layout: ActiveLayout?
+    @Published private(set) var layout: ActiveLayout? {
+        didSet { layoutChanges.send(oldValue) }
+    }
+    /// Sent after `layout` changed, with the previous value. Unlike `$layout`, every property here is already the new one.
+    let layoutChanges = PassthroughSubject<ActiveLayout?, Never>()
 
     private let client: any APIClientProtocol
     private let cache: LayoutCacheStore
