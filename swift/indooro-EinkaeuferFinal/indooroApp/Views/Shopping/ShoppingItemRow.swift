@@ -56,21 +56,20 @@ struct ShoppingItemRow: View {
             .accessibilityValue(AccessibilityText.shoppingItemValue(isChecked: isFinished))
             .accessibilityHint(isFinished ? "Markiert den Artikel als offen" : "Markiert den Artikel als erledigt")
 
-            if item.quantity > 1 {
-                Menu { quantityActions } label: {
-                    Text(verbatim: "\(item.quantity)×")
-                        .font(.body)
-                        .foregroundStyle(Theme.Colors.secondaryText)
-                        .frame(minWidth: Theme.minimumHitSize, minHeight: Theme.minimumHitSize, alignment: .trailing)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Menge \(item.quantity) von \(item.name) ändern")
+            Menu { quantityActions } label: {
+                Text(verbatim: "\(item.quantity)×")
+                    .font(.body)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+                    .frame(minWidth: Theme.minimumHitSize, minHeight: Theme.minimumHitSize, alignment: .trailing)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Menge \(item.quantity) von \(item.name) ändern")
         }
         .contextMenu { quantityActions }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button(role: .destructive) { onQuantity(0) } label: { Label("Löschen", systemImage: "trash") }
+                .tint(.red)
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button { onQuantity(item.quantity + 1) } label: { Label("Eins mehr", systemImage: "plus") }

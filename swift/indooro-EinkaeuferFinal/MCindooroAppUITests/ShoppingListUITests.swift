@@ -38,4 +38,41 @@ final class ShoppingListUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Erledigt"].exists, "Abschnitt „Erledigt“ fehlt")
         XCTAssertFalse(app.buttons["Einkauf starten"].exists)
     }
+    /// Long press opens the quantity menu without ticking; a single item can be changed; destructive actions ask first.
+    func testRowMenuQuantityAndTheQuestionsBeforeDeleting() {
+        let app = UITestSupport.launchApp()
+        UITestSupport.searchAndPlanFirstResult("Milch", in: app)
+        UITestSupport.openTab("Einkauf", in: app)
+
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND value == %@", UITestSupport.milkShelfLabel, "Offen")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: UITestSupport.timeout), "Artikelzeile fehlt")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Menge 1 von ")).firstMatch.exists)
+
+        row.press(forDuration: 1.2)
+        let more = app.buttons["Eins mehr"]
+        XCTAssertTrue(more.waitForExistence(timeout: UITestSupport.timeout), "Langes Drücken öffnet das Menü nicht")
+        more.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Menge 2 von ")).firstMatch
+            .waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertFalse(app.staticTexts["Alles erledigt"].exists, "Langes Drücken darf nicht abhaken")
+
+        row.swipeLeft()
+        let delete = app.buttons["Löschen"]
+        XCTAssertTrue(delete.waitForExistence(timeout: UITestSupport.timeout))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "swipe-delete"
+        shot.lifetime = .keepAlways
+        add(shot)
+        row.swipeRight()
+
+        row.tap()
+        XCTAssertTrue(app.staticTexts["Alles erledigt"].waitForExistence(timeout: UITestSupport.timeout))
+        app.buttons["Mehr"].firstMatch.tap()
+        app.buttons["Erledigtes entfernen"].tap()
+        let alert = app.alerts["Erledigtes entfernen?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: UITestSupport.timeout), "Rückfrage fehlt")
+        alert.buttons["Entfernen"].tap()
+        XCTAssertTrue(app.buttons["Artikel suchen"].waitForExistence(timeout: UITestSupport.timeout))
+    }
+
 }
