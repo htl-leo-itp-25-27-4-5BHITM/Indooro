@@ -18,6 +18,7 @@ struct ShoppingListDialog {
     var selecting: ShoppingList?
     var share: Share?
     var isHelpShown = false
+    var isEndingTour = false
 }
 
 /// Every list action of the „Einkauf“ tab.
@@ -42,7 +43,7 @@ struct ShoppingListMenu: View {
                 }
             }
             if isOnTour {
-                Button { model.stopTour() } label: { Label("Einkauf beenden", systemImage: "xmark.circle") }
+                Button { dialog.isEndingTour = true } label: { Label("Einkauf beenden", systemImage: "xmark.circle") }
             }
             Button {
                 dialog.name = ""
@@ -163,6 +164,7 @@ struct ShoppingListDialogs: ViewModifier {
                     if completed, let moved = share.moved { listManager.removeSharedSelections(moved, from: share.listID) }
                 }
             }
+            .modifier(EndTourAlert(isPresented: $dialog.isEndingTour))
             .sheet(isPresented: $dialog.isHelpShown) { PilotIntroduction { dialog.isHelpShown = false } }
             .alert("Aktion fehlgeschlagen", isPresented: isPresent($router.shoppingImportErrorMessage)) {
                 Button("OK", role: .cancel) {}

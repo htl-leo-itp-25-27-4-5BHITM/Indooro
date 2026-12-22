@@ -106,12 +106,7 @@ struct StoreMapPage: View {
         .fullScreenCover(isPresented: $showsARRoute) {
             ARRouteContainerView(beaconManager: beaconManager, navigationSession: navigationSession)
         }
-        .alert("Einkauf beenden?", isPresented: $confirmsTourEnd) {
-            Button("Beenden", role: .destructive) { model.stopTour() }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
-            Text("Abgehakte Artikel bleiben abgehakt.")
-        }
+        .modifier(EndTourAlert(isPresented: $confirmsTourEnd))
         // The dimmed map is inactive while settings is modal. Keep its map labels
         // out of the accessibility tree as well (run 46287261279 exposed both trees).
         .accessibilityHidden(showsSettings)

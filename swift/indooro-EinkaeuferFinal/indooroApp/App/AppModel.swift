@@ -91,9 +91,8 @@ final class AppModel {
         }
     }
 
-    /// The shopper wants to change the store.
+    /// The shopper wants to change the store. The shown product stays until another store is active.
     func openStorePicker() {
-        clearTarget()
         presentStorePicker()
     }
 

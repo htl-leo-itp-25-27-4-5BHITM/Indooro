@@ -8,6 +8,7 @@ struct ShoppingImportPreviewSheet: View {
     let onImportAsNewList: (String) -> Void
     let onMergeIntoList: (UUID) -> Void
 
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var mergeTargetID: UUID?
@@ -88,7 +89,7 @@ struct ShoppingImportPreviewSheet: View {
                                     .foregroundStyle(item.status == .open ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                             }
 
-                            Text("Regal: \(item.layoutCode)")
+                            Text(model.storeContext.floor.location(ofLayoutCode: item.layoutCode) ?? String(localized: "ohne Standort im Markt"))
                                 .font(.caption)
                                 .foregroundStyle(Color.a11ySecondaryText)
                         }
@@ -155,6 +156,7 @@ struct ShoppingItemSelectionSheet: View {
     let onShareCopy: ([ShoppingShareSelection]) -> Void
     let onShareMove: ([ShoppingShareSelection]) -> Void
 
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var selectedQuantities: [UUID: Int] = [:]
 
@@ -245,7 +247,7 @@ struct ShoppingItemSelectionSheet: View {
                                             }
                                         }
 
-                                        Text(item.layoutCode.map { "Regal: \($0)" } ?? "Freier Eintrag")
+                                        Text(model.storeContext.floor.location(ofLayoutCode: item.layoutCode) ?? String(localized: "ohne Standort im Markt"))
                                             .font(.caption)
                                             .foregroundStyle(Color.a11ySecondaryText)
 

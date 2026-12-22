@@ -122,7 +122,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     @Published var manualCalibrationEvent: ManualCalibrationEvent?
 
 
-    @Published var tapSetsTarget = true
+    @Published var tapSetsTarget = false
     @Published private(set) var trackingMode: TrackingMode = .debugNoBeacons
     @Published private(set) var bluetoothState: CBManagerState = .unknown
     @Published private(set) var locationAuthorization: CLAuthorizationStatus = .notDetermined
