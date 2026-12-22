@@ -318,6 +318,8 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         scrollView.maximumZoomScale = maximumZoomScale
 
         let hostingController = UIHostingController(rootView: content)
+        // The camera computes offsets in content coordinates; safe-area padding would shift the floor under the chrome.
+        hostingController.safeAreaRegions = []
         hostingController.view.backgroundColor = .clear
         hostingController.view.frame = CGRect(origin: .zero, size: contentSize)
         scrollView.addSubview(hostingController.view)
