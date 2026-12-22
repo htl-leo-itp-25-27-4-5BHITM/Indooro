@@ -68,7 +68,10 @@ struct MapView: View {
     }
 
     private var startsAtEntrance: Bool {
-        if case .lastStop = navigationSession.routeOriginKind { false } else { true }
+        // A finished tour has no route, so no start either.
+        if showsShoppingSession, activeShoppingStopID == nil { return false }
+        if case .lastStop = navigationSession.routeOriginKind { return false }
+        return true
     }
 
     /// Where the camera looks: during a tour the whole floor while it stays legible, otherwise the current leg;
@@ -125,7 +128,7 @@ struct MapView: View {
             let floorHeightMeters = scene.floor.height
             let free = CGSize(
                 width: max(80, geometry.size.width - 2 * mapMargin),
-                height: max(80, visibleHeight - 2 * mapMargin)
+                height: max(40, visibleHeight - 2 * mapMargin)
             )
             let fittedPixelsPerMeter = Self.maximumStartZoom
                 * Double(max(80, geometry.size.width - 2 * mapMargin)) / floorWidthMeters

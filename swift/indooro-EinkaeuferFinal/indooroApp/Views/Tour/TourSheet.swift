@@ -215,7 +215,11 @@ struct TourSheet: View {
         } else {
             String(localized: "\(area) abgehakt")
         }
-        return HStack(spacing: Theme.Spacing.medium) {
+        // Stacked at accessibility sizes, so „Rückgängig“ is not broken apart.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.medium))
+        return layout {
             Text(text)
                 .font(Theme.Fonts.secondary)
                 .foregroundStyle(Theme.Colors.ink)
@@ -226,6 +230,7 @@ struct TourSheet: View {
                 .buttonStyle(QuietButtonStyle())
         }
         .padding(.horizontal, Theme.Spacing.large)
+        .padding(.top, dynamicTypeSize.isAccessibilitySize ? Theme.Spacing.small : 0)
         .background(Theme.Colors.brandTint, in: RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
         .accessibilityIdentifier("undoBar")
     }

@@ -183,7 +183,7 @@ struct StoreFloorView: View {
                 return CGRect(x: origin.x, y: origin.y, width: end.x - origin.x, height: end.y - origin.y)
             }
         let x = min(max(anchor.x - size.width / 2, 4), max(4, floorSize.x - size.width - 4))
-        let candidates = [14.0, 40, 72].flatMap { gap in
+        let candidates = [14.0, 40].flatMap { gap in
             [
                 // Beside the entrance first: shelf labels sit above and below their shelves.
                 CGPoint(x: anchor.x + gap, y: anchor.y - size.height / 2),
