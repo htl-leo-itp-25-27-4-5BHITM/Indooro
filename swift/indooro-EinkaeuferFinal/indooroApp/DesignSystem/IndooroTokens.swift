@@ -447,6 +447,74 @@ enum IndooroTokens {
         static let paletteHexFff4f2 = SwiftUI.Color(.sRGB, red: 1, green: 0.9568627450980393, blue: 0.9490196078431372, opacity: 1)
         /// color.palette.hex-ffffff
         static let paletteHexFfffff = SwiftUI.Color(.sRGB, red: 1, green: 1, blue: 1, opacity: 1)
+        /// color.palette.hex-11201c
+        static let paletteHex11201c = SwiftUI.Color(.sRGB, red: 0.06666666666666667, green: 0.12549019607843137, blue: 0.10980392156862745, opacity: 1)
+        /// color.palette.hex-e2efeb
+        static let paletteHexE2efeb = SwiftUI.Color(.sRGB, red: 0.8862745098039215, green: 0.9372549019607843, blue: 0.9215686274509803, opacity: 1)
+        /// color.palette.hex-f7f8f6
+        static let paletteHexF7f8f6 = SwiftUI.Color(.sRGB, red: 0.9686274509803922, green: 0.9725490196078431, blue: 0.9647058823529412, opacity: 1)
+        /// color.palette.hex-e8ece9
+        static let paletteHexE8ece9 = SwiftUI.Color(.sRGB, red: 0.9098039215686274, green: 0.9254901960784314, blue: 0.9137254901960784, opacity: 1)
+        /// color.palette.hex-e1e5e2
+        static let paletteHexE1e5e2 = SwiftUI.Color(.sRGB, red: 0.8823529411764706, green: 0.8980392156862745, blue: 0.8862745098039215, opacity: 1)
+        /// color.palette.hex-7a8782
+        static let paletteHex7a8782 = SwiftUI.Color(.sRGB, red: 0.47843137254901963, green: 0.5294117647058824, blue: 0.5098039215686274, opacity: 1)
+        /// color.palette.hex-7a3fb5
+        static let paletteHex7a3fb5 = SwiftUI.Color(.sRGB, red: 0.47843137254901963, green: 0.24705882352941178, blue: 0.7098039215686275, opacity: 1)
+        /// color.palette.hex-5b2a8c
+        static let paletteHex5b2a8c = SwiftUI.Color(.sRGB, red: 0.3568627450980392, green: 0.16470588235294117, blue: 0.5490196078431373, opacity: 1)
+        /// color.palette.hex-f1e8fa
+        static let paletteHexF1e8fa = SwiftUI.Color(.sRGB, red: 0.9450980392156862, green: 0.9098039215686274, blue: 0.9803921568627451, opacity: 1)
+        /// color.palette.hex-e7eeeb
+        static let paletteHexE7eeeb = SwiftUI.Color(.sRGB, red: 0.9058823529411765, green: 0.9333333333333333, blue: 0.9215686274509803, opacity: 1)
+        /// color.palette.hex-123a32
+        static let paletteHex123a32 = SwiftUI.Color(.sRGB, red: 0.07058823529411765, green: 0.22745098039215686, blue: 0.19607843137254902, opacity: 1)
+        /// color.palette.hex-101614
+        static let paletteHex101614 = SwiftUI.Color(.sRGB, red: 0.06274509803921569, green: 0.08627450980392157, blue: 0.0784313725490196, opacity: 1)
+        /// color.palette.hex-1b2320
+        static let paletteHex1b2320 = SwiftUI.Color(.sRGB, red: 0.10588235294117647, green: 0.13725490196078433, blue: 0.12549019607843137, opacity: 1)
+        /// color.palette.hex-2d3733
+        static let paletteHex2d3733 = SwiftUI.Color(.sRGB, red: 0.17647058823529413, green: 0.21568627450980393, blue: 0.2, opacity: 1)
+        /// color.palette.hex-e0c8f5
+        static let paletteHexE0c8f5 = SwiftUI.Color(.sRGB, red: 0.8784313725490196, green: 0.7843137254901961, blue: 0.9607843137254902, opacity: 1)
+        /// color.palette.hex-33204a
+        static let paletteHex33204a = SwiftUI.Color(.sRGB, red: 0.2, green: 0.12549019607843137, blue: 0.2901960784313726, opacity: 1)
+        /// color.palette.hex-cfe6c9
+        static let paletteHexCfe6c9 = SwiftUI.Color(.sRGB, red: 0.8117647058823529, green: 0.9019607843137255, blue: 0.788235294117647, opacity: 1)
+        /// color.palette.hex-23461f
+        static let paletteHex23461f = SwiftUI.Color(.sRGB, red: 0.13725490196078433, green: 0.27450980392156865, blue: 0.12156862745098039, opacity: 1)
+        /// color.palette.hex-4f8a48
+        static let paletteHex4f8a48 = SwiftUI.Color(.sRGB, red: 0.30980392156862746, green: 0.5411764705882353, blue: 0.2823529411764706, opacity: 1)
+        /// color.palette.hex-cadcf3
+        static let paletteHexCadcf3 = SwiftUI.Color(.sRGB, red: 0.792156862745098, green: 0.8627450980392157, blue: 0.9529411764705882, opacity: 1)
+        /// color.palette.hex-1d3c66
+        static let paletteHex1d3c66 = SwiftUI.Color(.sRGB, red: 0.11372549019607843, green: 0.23529411764705882, blue: 0.4, opacity: 1)
+        /// color.palette.hex-4a78b5
+        static let paletteHex4a78b5 = SwiftUI.Color(.sRGB, red: 0.2901960784313726, green: 0.47058823529411764, blue: 0.7098039215686275, opacity: 1)
+        /// color.palette.hex-f0ddb6
+        static let paletteHexF0ddb6 = SwiftUI.Color(.sRGB, red: 0.9411764705882353, green: 0.8666666666666667, blue: 0.7137254901960784, opacity: 1)
+        /// color.palette.hex-5a3f0e
+        static let paletteHex5a3f0e = SwiftUI.Color(.sRGB, red: 0.35294117647058826, green: 0.24705882352941178, blue: 0.054901960784313725, opacity: 1)
+        /// color.palette.hex-9c741c
+        static let paletteHex9c741c = SwiftUI.Color(.sRGB, red: 0.611764705882353, green: 0.4549019607843137, blue: 0.10980392156862745, opacity: 1)
+        /// color.palette.hex-c4e4ea
+        static let paletteHexC4e4ea = SwiftUI.Color(.sRGB, red: 0.7686274509803922, green: 0.8941176470588236, blue: 0.9176470588235294, opacity: 1)
+        /// color.palette.hex-113f48
+        static let paletteHex113f48 = SwiftUI.Color(.sRGB, red: 0.06666666666666667, green: 0.24705882352941178, blue: 0.2823529411764706, opacity: 1)
+        /// color.palette.hex-2f8593
+        static let paletteHex2f8593 = SwiftUI.Color(.sRGB, red: 0.1843137254901961, green: 0.5215686274509804, blue: 0.5764705882352941, opacity: 1)
+        /// color.palette.hex-ecd0c5
+        static let paletteHexEcd0c5 = SwiftUI.Color(.sRGB, red: 0.9254901960784314, green: 0.8156862745098039, blue: 0.7725490196078432, opacity: 1)
+        /// color.palette.hex-5e2a18
+        static let paletteHex5e2a18 = SwiftUI.Color(.sRGB, red: 0.3686274509803922, green: 0.16470588235294117, blue: 0.09411764705882353, opacity: 1)
+        /// color.palette.hex-b0644a
+        static let paletteHexB0644a = SwiftUI.Color(.sRGB, red: 0.6901960784313725, green: 0.39215686274509803, blue: 0.2901960784313726, opacity: 1)
+        /// color.palette.hex-dbd1ee
+        static let paletteHexDbd1ee = SwiftUI.Color(.sRGB, red: 0.8588235294117647, green: 0.8196078431372549, blue: 0.9333333333333333, opacity: 1)
+        /// color.palette.hex-38275f
+        static let paletteHex38275f = SwiftUI.Color(.sRGB, red: 0.2196078431372549, green: 0.15294117647058825, blue: 0.37254901960784315, opacity: 1)
+        /// color.palette.hex-7a64b0
+        static let paletteHex7a64b0 = SwiftUI.Color(.sRGB, red: 0.47843137254901963, green: 0.39215686274509803, blue: 0.6901960784313725, opacity: 1)
         /// color.admin.page
         static let adminPage = SwiftUI.Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
