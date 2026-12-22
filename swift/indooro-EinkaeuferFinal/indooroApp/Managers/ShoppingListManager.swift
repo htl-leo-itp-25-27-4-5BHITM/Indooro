@@ -993,7 +993,7 @@ final class ShoppingSessionManager: ObservableObject {
             for: list, layoutElements: floor.elements, accessCells: accessCells, storeCode: storeContext.activeStoreCode
         )
 
-        apply(event: event, resolved: resolved)
+        apply(event: event, resolved: resolved, list: list)
         snapshot = storedSnapshot(resolved: resolved)
         revision += 1
     }
@@ -1068,15 +1068,23 @@ final class ShoppingSessionManager: ObservableObject {
 
     private func apply(
         event: ShoppingSyncEvent,
-        resolved: ResolvedShoppingList
+        resolved: ResolvedShoppingList,
+        list: ShoppingList
     ) {
-        func fullPlan() -> [NavigationStop] {
+        func fullPlan(from start: SIMD2<Float>? = nil) -> [NavigationStop] {
             ShoppingStopResolver.orderedStops(
                 resolved.stops,
-                start: planningStart(),
+                start: start ?? planningStart(),
                 graph: storeContext.navigationGraph,
                 mode: routeMode
             ).map(\.navigationStop)
+        }
+
+        /// A tour that has to be started again (app start) goes on from the shelf finished last.
+        func startTour() {
+            let left = lastLeftShelf(resolved, list: list)
+            let start = beaconManager.userPosition == nil ? left.map { SIMD2<Float>($0.mapPoint) } : nil
+            navigationSession.startTour(plan: fullPlan(from: start), after: left?.navigationStop)
         }
 
         switch event {
@@ -1093,18 +1101,16 @@ final class ShoppingSessionManager: ObservableObject {
                 navigationSession.startTour(plan: fullPlan())
             }
         case .layoutChanged:
+            guard navigationSession.mode == .tour else {
+                startTour()
+                return
+            }
             navigationSession.layoutChanged(plan: fullPlan())
         case .stopReopened(let id):
-            let stops = storedSnapshot(resolved: resolved).orderedStops.map(\.navigationStop)
-            let plan = stops.filter { $0.id == id } + stops.filter { $0.id != id }
-            if navigationSession.mode == .tour {
-                navigationSession.replanRequested(plan: plan)
-            } else {
-                navigationSession.startTour(plan: plan)
-            }
+            navigationSession.stopReopened(id: id, stops: resolved.stops.map(\.navigationStop))
         case .listChanged:
             guard navigationSession.mode == .tour else {
-                navigationSession.startTour(plan: fullPlan())
+                startTour()
                 return
             }
             let planStops = resolved.stops.map(\.planStop)
@@ -1122,6 +1128,19 @@ final class ShoppingSessionManager: ObservableObject {
                 navigationSession.listChanged(plan: plan.map(\.navigationStop))
             }
         }
+    }
+
+    /// Shelf of the item finished last on this tour that has nothing open any more.
+    private func lastLeftShelf(_ resolved: ResolvedShoppingList, list: ShoppingList) -> ShoppingStop? {
+        for finished in resolved.completedItems {
+            var probe = list
+            var item = finished
+            item.status = .open
+            probe.items = [item]
+            let shelf = ShoppingStopResolver.resolve(for: probe, layoutElements: storeContext.floor.elements).stops.first
+            if let shelf, !resolved.stops.contains(where: { $0.id == shelf.id }) { return shelf }
+        }
+        return nil
     }
 
     /// Snapshot aus dem gespeicherten Plan der Session: gleiche Reihenfolge, aktiver Stopp zuerst.
