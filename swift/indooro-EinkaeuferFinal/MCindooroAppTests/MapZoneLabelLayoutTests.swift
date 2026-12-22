@@ -137,6 +137,19 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         XCTAssertFalse(placed[0].rect.intersects(marker))
     }
 
+    /// A tour stop sits in the middle of its thin shelf; the shelf must not lose its name.
+    func testShelfWithMarkerOnItKeepsItsLabel() throws {
+        let elements = [try element(1, "Milchprodukte", 4, 3, w: 6), try element(2, "Obst", 14, 3, w: 6)]
+        let marker = CGRect(x: 84, y: 35, width: 28, height: 28)
+        let placed = MapZoneLabelLayout.placements(
+            MapZoneLabelLayout.zones(from: elements), blocks: elements.map(MapZoneLabelLayout.rect(of:)),
+            pixelsPerMeter: 14, zoomScale: 1, floorSize: CGSize(width: 30, height: 20),
+            obstacles: [marker], priorityID: 1
+        )
+        XCTAssertEqual(placed.map(\.zone.title), ["Milchprodukte", "Obst"])
+        XCTAssertFalse(placed[0].rect.intersects(marker))
+    }
+
     private func place(
         _ zones: [MapZoneLabelLayout.Zone], _ elements: [LayoutElement], zoom: Double
     ) -> [MapZoneLabelLayout.Placement] {

@@ -184,6 +184,7 @@ enum MapZoneLabelLayout {
     ///   - blocks: all drawn blocks in metres.
     ///   - obstacles: screen rects no label may touch (markers).
     ///   - avoid: screen rects a label stays clear of if it can (route).
+    ///   - priorityID: element whose zone is placed first (target or active stop).
     static func placements(
         _ zones: [Zone],
         blocks: [CGRect] = [],
@@ -192,7 +193,8 @@ enum MapZoneLabelLayout {
         fontSize: CGFloat = minimumFontSize,
         floorSize: CGSize? = nil,
         obstacles: [CGRect] = [],
-        avoid: [CGRect] = []
+        avoid: [CGRect] = [],
+        priorityID: Int64? = nil
     ) -> [Placement] {
         let scale = CGFloat(pixelsPerMeter * zoomScale)
         func screen(_ rect: CGRect) -> CGRect {
@@ -202,6 +204,8 @@ enum MapZoneLabelLayout {
         let screenBlocks = blocks.map(screen)
         let ranked = zones.enumerated().sorted { lhs, rhs in
             let a = lhs.element, b = rhs.element
+            let aFirst = priorityID.map(a.memberIDs.contains) ?? false
+            if aFirst != (priorityID.map(b.memberIDs.contains) ?? false) { return aFirst }
             if a.isLandmark != b.isLandmark { return a.isLandmark }
             if a.area != b.area { return a.area > b.area }
             if a.title != b.title { return a.title < b.title }
@@ -228,12 +232,17 @@ enum MapZoneLabelLayout {
                     x = min(max(x, floor.minX), max(floor.minX, floor.maxX - size.width))
                     y = min(max(y, floor.minY), max(floor.minY, floor.maxY - size.height))
                 }
+                // A marker on the block itself: also try just beyond it.
+                let onHost = obstacles.filter { $0.intersects(host) }
                 return [
                     CGPoint(x: x, y: host.minY - besideGap - size.height),
                     CGPoint(x: x, y: host.maxY + besideGap),
                     CGPoint(x: host.maxX + besideGap, y: y),
                     CGPoint(x: host.minX - besideGap - size.width, y: y),
                 ].map { CGRect(origin: $0, size: size) }
+                + onHost.flatMap { marker in
+                    [marker.minY - size.height, marker.maxY].map { CGRect(origin: CGPoint(x: x, y: $0), size: size) }
+                }
             }
 
             var placed: Placement?
@@ -271,6 +280,7 @@ struct MapZoneLabelLayer: View {
     var floorSize: CGSize?
     var obstacles: [CGRect] = []
     var avoid: [CGRect] = []
+    var priorityID: Int64?
 
     var body: some View {
         MapZoneLabelContent(layer: self)
@@ -293,7 +303,7 @@ private struct MapZoneLabelContent: View {
             MapZoneLabelLayout.zones(from: layer.elements),
             blocks: layer.elements.filter { !$0.isAnchor && $0.type != "beacon" }.map(MapZoneLabelLayout.rect(of:)),
             pixelsPerMeter: layer.pixelsPerMeter, zoomScale: zoom, fontSize: fontSize,
-            floorSize: layer.floorSize, obstacles: layer.obstacles, avoid: layer.avoid
+            floorSize: layer.floorSize, obstacles: layer.obstacles, avoid: layer.avoid, priorityID: layer.priorityID
         )
         ZStack(alignment: .topLeading) {
             ForEach(placements, id: \.zone.memberIDs) { placement in

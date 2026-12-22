@@ -88,7 +88,7 @@ struct StoreFloorView: View {
                 elements: flag == nil ? floor.elements : floor.elements.filter { $0.type != "entrance" },
                 pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale,
                 floorSize: CGSize(width: floor.width, height: floor.height),
-                obstacles: markerRects, avoid: routeRects
+                obstacles: markerRects, avoid: routeRects, priorityID: scene.highlightedShelfID
             )
             .frame(width: width, height: height, alignment: .topLeading)
 
@@ -156,7 +156,8 @@ struct StoreFloorView: View {
         Path { path in path.addLines(points.map(floorPoint)) }
     }
 
-    /// The flag sits below, above or beside the entrance: the first place that covers no block.
+    /// The flag sits below, above or beside the entrance: the first place that covers no block and, if possible,
+    /// not the route.
     private func flagRect(at point: CGPoint) -> CGRect {
         let text = MapZoneLabelLayout.textSize(Self.flagText, fontSize: MapZoneLabelLayout.minimumFontSize)
         let size = CGSize(width: text.width + 36, height: text.height + 12)
@@ -176,8 +177,9 @@ struct StoreFloorView: View {
             CGPoint(x: anchor.x + 14, y: anchor.y - size.height / 2),
         ].map { CGRect(origin: $0, size: size) }
         let floor = CGRect(x: 0, y: 0, width: floorSize.x, height: floorSize.y)
-        return candidates.first { rect in floor.contains(rect) && !blocks.contains { rect.intersects($0) } }
-            ?? candidates[0]
+        let route = routeRects
+        let free = candidates.filter { rect in floor.contains(rect) && !blocks.contains { rect.intersects($0) } }
+        return free.first { rect in !route.contains { rect.intersects($0) } } ?? free.first ?? candidates[0]
     }
 
     private func square(_ center: CGPoint, _ side: CGFloat) -> CGRect {
@@ -186,8 +188,9 @@ struct StoreFloorView: View {
 
     /// Screen areas of the markers; labels never cover them.
     private var markerRects: [CGRect] {
+        // The markers are round, so their box is taken a little smaller.
         var rects = scene.stops.map {
-            square(screen($0.mapPoint), MapStopMarker.diameter(isActive: $0.id == scene.activeStopID))
+            square(screen($0.mapPoint), MapStopMarker.diameter(isActive: $0.id == scene.activeStopID) - 4)
         }
         if let target = scene.target {
             let tip = screen(target), size = TargetMapMarker.size
