@@ -944,7 +944,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // overlay elements as "partially unsupported". Accepted design decision
                 // (2026-11-28), not a false positive; any other map finding still fails.
                 let cappedOverlayLabels = ["Ich bin hier", "QR-Code scannen", "Position setzen",
-                                           "Position ungenau", "UI-Testmarkt", "Produkt suchen",
+                                           "Position ungenau", "Standort unbekannt", "UI-Testmarkt", "Produkt suchen",
                                            "Festlegen", "Tippen setzt Ziel", "Tippen setzt Position"]
                 if [.staticText, .button, .textField].contains(element.elementType),
                    (cappedOverlayLabels.contains(element.label)
