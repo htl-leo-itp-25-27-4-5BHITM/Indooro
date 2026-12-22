@@ -106,11 +106,22 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: UITestSupport.timeout))
         start.tap()
         UITestSupport.openStoreIfOverviewShown(in: app)
-        XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.staticTexts["Stopp 1 von 1"].waitForExistence(timeout: UITestSupport.timeout))
         // Audit the active tour's list and next-stop controls after the route has been created.
-        UITestSupport.openTab("Einkauf", in: app)
+        // The tab bar is hidden during the tour; „Mehr“ leads to the list.
+        app.buttons["tourMore"].tap()
+        app.buttons["Liste"].tap()
         XCTAssertTrue(app.buttons["Tour fortsetzen"].waitForExistence(timeout: UITestSupport.timeout))
         XCTAssertTrue(app.staticTexts["Nächster Stopp"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        try audit(app)
+    }
+
+    func testTourSheetAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp()
+        UITestSupport.searchAndPlanFirstResult("Milch", in: app)
+        UITestSupport.openStoreLayout(in: app)
+        UITestSupport.startTourFromList(in: app)
+        XCTAssertTrue(app.staticTexts["Stopp 1 von 1"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
     }
 
