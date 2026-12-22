@@ -47,7 +47,8 @@ final class AppModel {
         listManager = ShoppingListManager(repository: dependencies.shoppingRepository)
         sessionManager = ShoppingSessionManager(
             listManager: listManager, storeContext: storeContext, beaconManager: beaconManager,
-            navigationSession: navigationSession, repository: dependencies.shoppingRepository
+            navigationSession: navigationSession, repository: dependencies.shoppingRepository,
+            defaults: dependencies.defaults
         )
         planningSearch = ProductSearchStore(client: client)
         mapSearch = ProductSearchStore(client: client)
@@ -160,9 +161,9 @@ final class AppModel {
         setStatus(item.status == .open ? .done : .open, of: item, in: listID)
     }
 
-    /// The shopper could not find the item: it leaves the tour like a skipped stop.
+    /// The shopper could not find the item: it leaves the tour.
     func markItemNotFound(_ item: ShoppingListItem, in listID: UUID? = nil) {
-        setStatus(.skipped, of: item, in: listID)
+        setStatus(.missing, of: item, in: listID)
     }
 
     func deleteList(_ listID: UUID) {
@@ -401,6 +402,13 @@ final class AppModel {
 
     private func setStatus(_ status: ShoppingListItemStatus, of item: ShoppingListItem, in listID: UUID?) {
         guard let listID = listID ?? sessionManager.activeListID ?? listManager.selectedList?.id else { return }
+        // The last open item of the current stop leaves the stop, with „Rückgängig“ like „Alles gefunden“.
+        if status != .open, listID == sessionManager.activeListID, let stop = sessionManager.snapshot?.currentStop,
+           stop.itemIDs == [item.id] {
+            sessionManager.advanceCurrentStop(status: status)
+            offerSuggestion(after: stop)
+            return
+        }
         listManager.updateItemStatus(item.id, in: listID, status: status)
         guard status != .open, item.productID != nil, let list = listManager.list(with: listID) else { return }
         upsellModel.showOpportunity(

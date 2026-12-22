@@ -1,5 +1,6 @@
 import CoreGraphics
 import IndooroModels
+import IndooroPersistence
 import XCTest
 @testable import MCindooroApp
 
@@ -91,7 +92,7 @@ final class AppModelTests: XCTestCase {
         let snapshot = try XCTUnwrap(tour.snapshot)
         XCTAssertTrue(snapshot.isFinished)
         XCTAssertNil(snapshot.tourProgress)
-        XCTAssertEqual(snapshot.tourSummary, TourSummary(found: 2, skipped: 1, withoutShelf: 1))
+        XCTAssertEqual(snapshot.tourSummary, TourSummary(found: 2, notFound: 0, skipped: 1, withoutShelf: 1))
         XCTAssertTrue(tour.isActive)
         model.stopTour()
         XCTAssertFalse(tour.isActive)
@@ -129,9 +130,69 @@ final class AppModelTests: XCTestCase {
         let milkItem = try XCTUnwrap(model.listManager.selectedList?.items.first { $0.productID == 2 })
         model.markItemNotFound(milkItem)
         XCTAssertEqual(tour.snapshot?.orderedStops.count, 2)
-        XCTAssertEqual(tour.snapshot?.tourSummary.skipped, 1)
+        XCTAssertEqual(tour.snapshot?.tourSummary.notFound, 1)
+        XCTAssertEqual(tour.snapshot?.tourSummary.skipped, 0)
         model.toggleItem(try XCTUnwrap(model.listManager.selectedList?.items.first { $0.productID == 2 }))
         XCTAssertEqual(tour.snapshot?.orderedStops.count, 3)
+    }
+
+    func testNotFoundOnTheLastItemLeavesTheStopAndCanBeUndone() throws {
+        try startTour([bread])
+        let item = try XCTUnwrap(tour.snapshot?.currentStop?.items.first)
+        model.markItemNotFound(item)
+        XCTAssertEqual(model.listManager.selectedList?.items.first?.status, .missing)
+        XCTAssertEqual(tour.snapshot?.isFinished, true)
+        XCTAssertEqual(tour.snapshot?.tourSummary, TourSummary(found: 0, notFound: 1, skipped: 0, withoutShelf: 0))
+        model.undoLastStopCompletion()
+        XCTAssertEqual(tour.snapshot?.currentStop?.items.map(\.id), [item.id])
+    }
+
+    /// Bread is ticked on an earlier tour that was ended; milk and water are new on the same list.
+    private func startSecondTour() throws {
+        try startTour([bread])
+        model.completeCurrentStop()
+        model.stopTour()
+        try startTour([milk, water])
+    }
+
+    func testASecondTourOnTheSameListCountsOnlyWhatWasOpenAtItsStart() throws {
+        try startSecondTour()
+        XCTAssertEqual(tour.snapshot?.tourProgress?.text, "Stopp 1 von 2")
+        XCTAssertEqual(tour.snapshot?.completedItems, [])
+        model.completeCurrentStop()
+        model.completeCurrentStop()
+        XCTAssertEqual(tour.snapshot?.tourSummary, TourSummary(found: 2, notFound: 0, skipped: 0, withoutShelf: 0))
+    }
+
+    func testReopeningAnEarlierItemBringsItIntoTheTour() throws {
+        try startSecondTour()
+        let earlier = { try XCTUnwrap(self.model.listManager.selectedList?.items.first { $0.productID == 1 }) }
+        model.toggleItem(try earlier())
+        XCTAssertEqual(tour.snapshot?.totalStopCount, 3)
+        model.toggleItem(try earlier())
+        XCTAssertEqual(tour.snapshot?.tourSummary.found, 1)
+    }
+
+    func testARestartKeepsTheScopeOfTheTour() async throws {
+        let suite = "tour-restart-\(UUID().uuidString)"
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        func launch() async -> AppModel {
+            var dependencies = AppDependencies.preview
+            dependencies.apiClient = client
+            dependencies.defaults = UserDefaults(suiteName: suite)!
+            dependencies.shoppingRepository = ShoppingListRepository(directory: directory, defaults: dependencies.defaults)
+            let launched = AppModel(dependencies: dependencies)
+            await launched.selectStore(StoreFixtures.storeA).value
+            return launched
+        }
+        model = await launch()
+        try startSecondTour()
+        model.completeCurrentStop()
+        await model.saveNow()
+
+        model = await launch()
+        XCTAssertEqual(tour.snapshot?.tourProgress?.text, "Stopp 2 von 2")
+        XCTAssertEqual(tour.snapshot?.tourSummary.found, 1)
     }
 
     func testAnotherStoreDuringATourPlansTheOpenItemsAgain() async throws {

@@ -12,8 +12,7 @@ struct SearchCategory: Equatable, Identifiable {
     static func inStore(_ elements: [LayoutElement]) -> [SearchCategory] {
         var codes: [String: Set<String>] = [:]
         for element in elements where element.type == "shelf" {
-            let name = element.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            guard !name.isEmpty, let code = element.category, !code.isEmpty else { continue }
+            guard let name = element.productArea, let code = element.category, !code.isEmpty else { continue }
             codes[name, default: []].insert(code)
         }
         return codes

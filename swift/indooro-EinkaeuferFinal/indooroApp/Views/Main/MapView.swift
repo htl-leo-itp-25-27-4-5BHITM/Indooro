@@ -12,15 +12,16 @@ struct MapView: View {
     @Binding var nextTapSetsPosition: Bool
     let targetProduct: Product?
     let shoppingStops: [ShoppingStop]
+    /// Number of the first stop, so that map and tour sheet count the same.
+    var firstStopNumber = 1
     let activeShoppingStopID: String?
     let showsShoppingSession: Bool
+    /// False for a searched product until „Weg zeigen“.
+    var showsRoute = true
     /// Height covered by floating controls at the top (safe area included).
     let topInset: CGFloat
-    /// Height covered at the bottom right now (tab bar plus bottom panel); the floor is centred above it.
+    /// Height covered at the bottom (tab bar plus bottom sheet); the floor is sized and centred above it.
     let bottomInset: CGFloat
-    /// Bottom height used to size the floor. Smaller than `bottomInset` while a panel is open, so opening
-    /// or expanding the panel moves the floor instead of shrinking it.
-    var fitBottomInset: CGFloat = 0
     let showsDebugMapElements: Bool
     /// VoiceOver-Zusammenfassung der Karte (Ziel, Entfernung, Route, Positionsqualität).
     let accessibilitySummary: String
@@ -52,9 +53,10 @@ struct MapView: View {
             position: beaconManager.position,
             headingRadians: beaconManager.isUserHeadingReliable ? beaconManager.userHeadingRadians : nil,
             stops: shoppingStops,
+            firstStopNumber: firstStopNumber,
             activeStopID: activeShoppingStopID,
-            route: navigationSession.remainingRoute.cgPoints,
-            laterLegs: navigationSession.laterLegs.map(\.cgPoints),
+            route: showsRoute ? navigationSession.remainingRoute.cgPoints : [],
+            laterLegs: showsRoute ? navigationSession.laterLegs.map(\.cgPoints) : [],
             target: showsShoppingSession ? nil : navigationSession.targetPosition,
             targetShelfID: showsShoppingSession ? nil : targetProduct.flatMap { product in
                 floor.elements.first { $0.matchesProductLayoutCode(product.layoutCode) }?.id
@@ -76,17 +78,20 @@ struct MapView: View {
             CGPoint(x: $0.x + padding.width, y: $0.y + padding.height)
         }
         var subject = "floor"
-        if let target = navigationSession.targetPosition {
+        if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
+            // All open stops stay in view, so the shopper sees where the tour goes next.
+            points += shoppingStops.map { scaled($0.mapPoint) }
+            subject = "stop \(stop.id)"
+        } else if showsRoute, let target = navigationSession.targetPosition {
+            // Before „Weg zeigen“ the whole floor stays in view: it shows where the shelf is.
             points.append(scaled(target))
             subject = "target \(Int(target.x * 10)),\(Int(target.y * 10))"
-        } else if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
-            points.append(scaled(stop.mapPoint))
-            subject = "stop \(stop.id)"
         }
         guard !points.isEmpty else {
             return MapCameraFocus(
                 rect: floorRect,
-                key: "floor",
+                // A sheet of another height centres the floor again; the chip row above must not.
+                key: "floor \(Int(bottomInset))",
                 fitsWholeRect: true,
                 fitMargin: 0,
                 bounds: floorRect
@@ -110,7 +115,7 @@ struct MapView: View {
             // (a landscape floor on a portrait phone overflows sideways), at most `maximumStartZoom` times the
             // size at which it fits completely, so text stays sharp when zooming in. The map starts at the
             // overview zoom (whole floor visible) and cannot be zoomed out beyond it.
-            let visibleHeight = max(0, geometry.size.height - topInset - fitBottomInset)
+            let visibleHeight = max(0, geometry.size.height - topInset - bottomInset)
             let mapMargin: CGFloat = IndooroTokens.Spacing.value8px
             let floorWidthMeters = scene.floor.width
             let floorHeightMeters = scene.floor.height
@@ -211,7 +216,7 @@ struct MapView: View {
                                 .allowsHitTesting(false)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(AccessibilityText.stopMarkerLabel(
-                                    index: index + 1, name: stop.title, isActive: false
+                                    index: firstStopNumber + index, name: storeContext.floor.area(of: stop), isActive: false
                                 ))
                                 .accessibilityValue(stop.id == activeShoppingStopID ? "Aktuell, offen" : "Offen")
                                 .accessibilityHint(Text("Artikel: \(stop.itemNamesPreview)"))
@@ -313,6 +318,8 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         scrollView.maximumZoomScale = maximumZoomScale
 
         let hostingController = UIHostingController(rootView: content)
+        // The camera computes offsets in content coordinates; safe-area padding would shift the floor under the chrome.
+        hostingController.safeAreaRegions = []
         hostingController.view.backgroundColor = .clear
         hostingController.view.frame = CGRect(origin: .zero, size: contentSize)
         scrollView.addSubview(hostingController.view)

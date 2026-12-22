@@ -59,7 +59,7 @@ final class AccessibilityUITests: XCTestCase {
         }
     }
 
-    /// Tour bei XXL: Kartenzusammenfassung für VoiceOver und das Tour-Panel mit „Erledigt“.
+    /// Tour bei XXL: Kartenzusammenfassung für VoiceOver und das Tour-Panel mit „Alles gefunden“.
     func testMapSummaryAndTourPanelAtAccessibilityXXL() {
         let app = UITestSupport.launchApp(contentSize: Self.accessibilityXXL)
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
@@ -78,9 +78,9 @@ final class AccessibilityUITests: XCTestCase {
 
         UITestSupport.openStoreIfOverviewShown(in: app)
         guard UITestSupport.requireExists(
-            app.staticTexts["Route ab Eingang"],
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "ab Eingang ca.")).firstMatch,
             label: "xxl-route-ab-eingang",
-            failure: "„Route ab Eingang“ erscheint nicht nach dem Tour-Start",
+            failure: "Entfernung ab Eingang erscheint nicht nach dem Tour-Start",
             in: app
         ) else { return }
 
@@ -105,10 +105,10 @@ final class AccessibilityUITests: XCTestCase {
         let panel = app.descendants(matching: .any).matching(identifier: "tourPanel").firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: UITestSupport.timeout), "Tour-Panel „tourPanel“ fehlt")
 
-        let done = app.buttons["Erledigt"]
-        XCTAssertTrue(done.waitForExistence(timeout: UITestSupport.timeout), "„Erledigt“ fehlt im Tour-Panel bei XXL")
+        let done = app.buttons["Alles gefunden"]
+        XCTAssertTrue(done.waitForExistence(timeout: UITestSupport.timeout), "„Alles gefunden“ fehlt im Tour-Panel bei XXL")
         scrollUntilHittable(done, in: app)
-        XCTAssertTrue(done.isHittable, "„Erledigt“ ist bei XXL nicht tippbar")
+        XCTAssertTrue(done.isHittable, "„Alles gefunden“ ist bei XXL nicht tippbar")
     }
 
     /// Bei Standardgröße hat das Einplanen-Ziel mindestens 44 × 44 pt.

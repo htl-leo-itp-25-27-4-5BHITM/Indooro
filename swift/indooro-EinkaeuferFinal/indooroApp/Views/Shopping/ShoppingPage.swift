@@ -90,9 +90,7 @@ struct ShoppingPage: View {
     private func row(_ item: ShoppingListItem) -> some View {
         ShoppingItemRow(
             item: item,
-            shelfText: item.layoutCode.flatMap {
-                ShelfLocationDescriptor.make(layoutCode: $0, shelves: storeContext.floor.elements)?.primary
-            },
+            shelfText: storeContext.floor.location(ofLayoutCode: item.layoutCode),
             hasFloor: !storeContext.floor.elements.isEmpty,
             onToggle: { model.toggleItem(item, in: list?.id) },
             onQuantity: { quantity in

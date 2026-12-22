@@ -51,7 +51,8 @@ extension LayoutElement {
 
         guard let categoryBase else { return nil }
         let formatted = LayoutElement.formattedCategoryTitle(from: categoryBase)
-        return formatted == "Regal" ? nil : formatted
+        // „310“ is a category code, not a name for shoppers.
+        return formatted == "Regal" || formatted.allSatisfy(\.isNumber) ? nil : formatted
     }
 
     var isEmptyMapZone: Bool {

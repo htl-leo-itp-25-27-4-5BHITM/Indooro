@@ -12,10 +12,7 @@ final class SimulatedWalkUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         UITestSupport.searchAndPlanFirstResult("Brot", in: app)
         UITestSupport.openStoreLayout(in: app)
-        UITestSupport.openTab("Einkauf", in: app)
-        let startTour = app.buttons["Tour starten"]
-        XCTAssertTrue(startTour.waitForExistence(timeout: UITestSupport.timeout), "„Tour starten“ fehlt")
-        startTour.tap()
+        UITestSupport.startTourFromList(in: app)
 
         let settings = app.buttons["Einstellungen"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: UITestSupport.timeout), "Einstellungen fehlen auf der Karte")
@@ -26,7 +23,7 @@ final class SimulatedWalkUITests: XCTestCase {
         app.navigationBars["Einstellungen"].buttons.firstMatch.tap()
 
         let label = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Simulierter Standort")).firstMatch
+            .matching(NSPredicate(format: "label == %@", "Simulierter Standort, keine Messung")).firstMatch
         XCTAssertTrue(label.waitForExistence(timeout: UITestSupport.timeout), "Die Simulation ist nicht gekennzeichnet")
 
         let yes = app.buttons["arrivalSuggestionYes"].firstMatch

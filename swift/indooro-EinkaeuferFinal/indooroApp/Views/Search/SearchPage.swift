@@ -196,7 +196,7 @@ struct SearchPage: View {
                 }
                 SearchResultRow(
                     product: product,
-                    shelfText: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: storeContext.floor.elements)?.primary,
+                    shelfText: storeContext.floor.location(ofLayoutCode: product.layoutCode),
                     quantity: item?.quantity ?? 0,
                     onShow: {
                         isTyping = false
