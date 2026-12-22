@@ -58,9 +58,12 @@ struct TargetSheet: View {
             layout {
                 if shelf != nil {
                     if isRouteShown {
-                        Button("Weg ausblenden") { model.stopRoute() }
-                            .buttonStyle(SecondaryButtonStyle())
-                            .frame(maxWidth: .infinity)
+                        Button {
+                            model.stopRoute()
+                        } label: {
+                            Text("Weg ausblenden").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
                     } else {
                         Button("Weg zeigen") { model.startRoute(to: product) }
                             .buttonStyle(PrimaryButtonStyle())

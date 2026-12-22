@@ -41,3 +41,13 @@ struct MapSheet<Content: View, Actions: View>: View {
         }
     }
 }
+
+/// Text-only action with a full-size hit area (a frame around a plain button does not grow it).
+struct QuietButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(minWidth: Theme.minimumHitSize, minHeight: Theme.minimumHitSize)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}

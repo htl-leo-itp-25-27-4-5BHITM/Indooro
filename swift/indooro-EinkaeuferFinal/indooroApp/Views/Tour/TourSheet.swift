@@ -185,8 +185,7 @@ struct TourSheet: View {
             Button("Rückgängig") { model.undoLastStopCompletion() }
                 .font(Theme.Fonts.secondary.weight(.semibold))
                 .foregroundStyle(Theme.Colors.brandText)
-                .frame(minWidth: Theme.minimumHitSize, minHeight: Theme.minimumHitSize)
-                .buttonStyle(.plain)
+                .buttonStyle(QuietButtonStyle())
         }
         .padding(.horizontal, Theme.Spacing.large)
         .background(Theme.Colors.brandTint, in: RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous))
@@ -235,8 +234,7 @@ struct TourSheet: View {
             Button("Liste ansehen") { model.router.open(.shopping) }
                 .font(Theme.Fonts.secondary.weight(.semibold))
                 .foregroundStyle(Theme.Colors.brandText)
-                .frame(maxWidth: .infinity, minHeight: Theme.minimumHitSize)
-                .buttonStyle(.plain)
+                .buttonStyle(QuietButtonStyle())
         }
     }
 }
@@ -292,8 +290,7 @@ private struct TourItemRow: View {
                 Button("Nicht gefunden") { model.markItemNotFound(item) }
                     .font(.footnote)
                     .foregroundStyle(Theme.Colors.secondaryText)
-                    .frame(minWidth: Theme.minimumHitSize, minHeight: Theme.minimumHitSize)
-                    .buttonStyle(.plain)
+                    .buttonStyle(QuietButtonStyle())
                     .accessibilityLabel("\(item.name) nicht gefunden")
             }
         }

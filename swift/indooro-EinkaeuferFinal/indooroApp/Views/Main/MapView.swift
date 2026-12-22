@@ -78,17 +78,20 @@ struct MapView: View {
             CGPoint(x: $0.x + padding.width, y: $0.y + padding.height)
         }
         var subject = "floor"
-        if let target = navigationSession.targetPosition {
+        if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
+            // All open stops stay in view, so the shopper sees where the tour goes next.
+            points += shoppingStops.map { scaled($0.mapPoint) }
+            subject = "stop \(stop.id)"
+        } else if showsRoute, let target = navigationSession.targetPosition {
+            // Before „Weg zeigen“ the whole floor stays in view: it shows where the shelf is.
             points.append(scaled(target))
             subject = "target \(Int(target.x * 10)),\(Int(target.y * 10))"
-        } else if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
-            points.append(scaled(stop.mapPoint))
-            subject = "stop \(stop.id)"
         }
         guard !points.isEmpty else {
             return MapCameraFocus(
                 rect: floorRect,
-                key: "floor",
+                // A sheet of another height centres the floor again; the chip row above must not.
+                key: "floor \(Int(bottomInset))",
                 fitsWholeRect: true,
                 fitMargin: 0,
                 bounds: floorRect
