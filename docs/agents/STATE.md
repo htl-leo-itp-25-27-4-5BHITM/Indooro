@@ -60,7 +60,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Turn guidance banner | NOT WIRED | `GuidanceBannerView` has no caller |
 | Offers and offer stop in route | NOT WIRED | endpoint and rules exist in `IndooroKit` only |
 | Offline store package | NOT WIRED | package module not linked into the app; offline start uses the older layout cache |
-| List refresh by product ids | NOT WIRED | endpoint and coordinator have no caller |
+| List refresh by product ids | UNVERIFIED | runs on store change, list open, tour start and a reopened item; a place counts only in its store. Unit tests with a fake client. Not yet: refresh on app activation, section „Nicht verfügbar“, unavailable items in the tour sheet |
 | Entrance detection, device RSSI offsets, aisle confidence halo (`positionQuality`, `haloRadiusMeters`) | NOT WIRED | library or CLI only; the untrusted-position banner and marker ring are a different feature and are wired (`positionBanner`, `PositionUITests`) |
 | Recipes, upsell prompts, AR route preview, automatic store switch | PARTIAL | exist in profile `full` only; hidden in the shipped app; AR has no automated test |
 | Grid-Bayes estimator | PARTIAL | DEBUG builds only; acceptance gate not met |

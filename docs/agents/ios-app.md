@@ -14,7 +14,7 @@ Root: `swift/indooro-EinkaeuferFinal` (all paths below relative to it unless the
 | Path | Role |
 |---|---|
 | `swift/indooro-EinkaeuferFinal/indooroApp/App` | `indooroAppApp.swift` (`@main`), `AppModel.swift` (creates and connects all stores), `AppRouter.swift`, `AppDependencies.swift`, `AppEnvironment.swift` (+`AppEnvironment+API.swift`) |
-| `swift/indooro-EinkaeuferFinal/indooroApp/Managers` | state: `StoreContext` (store list, active store, floor plan, graph), `BeaconManager` (radio, position, about 1470 lines), `SimulatedWalk` (DEBUG), `ShoppingListManager.swift` (two classes), `ProductSearchStore`, `RecipeStore`, `UpsellModel`, `StudySessionStore`, `ShadowPositioning`, `ShoppingPersistence` |
+| `swift/indooro-EinkaeuferFinal/indooroApp/Managers` | state: `StoreContext` (store list, active store, floor plan, graph), `BeaconManager` (radio, position, about 1470 lines), `SimulatedWalk` (DEBUG), `ShoppingListManager.swift` (two classes), `ShoppingListRefresher` (refresh by product ids), `ProductSearchStore`, `RecipeStore`, `UpsellModel`, `StudySessionStore`, `ShadowPositioning`, `ShoppingPersistence` |
 | `swift/indooro-EinkaeuferFinal/indooroApp/Utilities` | `NavigationSession`, `NavigationRecorder` (DEBUG), `LegacyGETEndpoint`, `PilotNetworking`, `ShoppingTransferService`, `AnchorPayload`, `ArrivalSuggestionDetector`, `AccessibilityText.swift`, `AccessibilityPalette.swift` |
 | `swift/indooro-EinkaeuferFinal/indooroApp/Views/Main` | `ContentView`, `StorePickerView`, `StoreMapPage` (map tab shell), `MapView`, `SettingsSheet`, `RecipeFeatureViews`, `ShoppingTransferViews` |
 | `swift/indooro-EinkaeuferFinal/indooroApp/Views/Shopping`, `swift/indooro-EinkaeuferFinal/indooroApp/Views/Search` | tab „Einkauf“ (`ShoppingPage`, `ShoppingItemRow`, `ShoppingListMenu`, `UpsellPromptSheet`) and tab „Suchen“ (`SearchPage`, `SearchResultRow`, `SearchCategory`: categories from the shelves of the active floor plan) |
@@ -53,7 +53,7 @@ Root `Package.swift` ("IndooroNavigationCore") compiles a few app files (`AppEnv
 - `swift/indooro-EinkaeuferFinal/indooroApp/App/indooroAppApp.swift` creates one `AppModel` and shows `ContentView(model:)`. `AppModel` creates every store once with one API client and holds all wiring between them; `ContentView` only composes tabs, sheets and alerts.
 - One owner per fact: store, floor plan, graph -> `StoreContext`; position with source, tracking mode -> `BeaconManager.position`; plan, route, later legs -> `NavigationSession`; lists -> `ShoppingListManager`; tour list, route mode, undo -> `ShoppingSessionManager`; tab, store picker, shown product -> `AppRouter`.
 - Tabs: `AppSection` (`shopping` = „Einkauf“, `search` = „Suchen“, `recipes`, `map`) in `AppRouter.swift`; `TabView` in `ContentView`. Add a tab: new `AppSection` case + tab in `ContentView`.
-- Actions that touch more than one store are intents of `AppModel` (`selectStore`, `show(product:)`, `startRoute(to:)`, `startTour(listID:)`, `completeCurrentStop`, `undoLastStopCompletion`, `toggleItem`, ...). Views get it with `@Environment(AppModel.self)`. Tour progress and result: `ShoppingRouteSnapshot.tourProgress`, `tourSummary`.
+- Actions that touch more than one store are intents of `AppModel` (`selectStore`, `show(product:)`, `startRoute(to:)`, `startTour(listID:)`, `completeCurrentStop`, `undoLastStopCompletion`, `toggleItem`, ...). Views get it with `@Environment(AppModel.self)`. Whether an item has a place in the active store: only `ShoppingListItem.seen(inStore:)`. Tour progress and result: `ShoppingRouteSnapshot.tourProgress`, `tourSummary`.
 - `AppDependencies` (live, preview, test factories) is the one injection point of `AppModel`.
 - File open: `onOpenURL` in `ContentView` -> `AppModel.receiveShoppingTransfer` (`.indoorolist` only; no URL scheme).
 
@@ -100,7 +100,6 @@ Grep of `swift/indooro-EinkaeuferFinal/indooroApp/` finds no caller. Status NOT 
 | Guidance banner | `swift/indooro-EinkaeuferFinal/indooroApp/Views/Components/GuidanceBannerView.swift` (only its own `#Preview`); state in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceBannerState.swift` | `add-ios-guidance-banner-ui` (tasks 3.x open) |
 | Offers and offer stop in route | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/StoreOffersEndpoint.swift`, `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/OfferStopRules.swift`, `StoreOffer.swift` | `add-ios-offer-stop-in-route` |
 | Offline package client | `IndooroOfflinePackage` (not linked; no `APIClient` transport adapter) | `add-ios-offline-store-package-client`; detection part `add-ios-offline-store-detection-from-stored-packages` |
-| List refresh by ids | `ProductsByIdsEndpoint` (`ProductEndpoints.swift`), `ShoppingListRefresh*` | `add-shopper-list-refresh-by-ids` |
 | Store entry tracker | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/` | `add-store-entrance-detection` |
 | Device RSSI offsets | `DeviceRSSIOffsets.swift`, `DeviceCalibratedStrategy.swift` (replay/CLI only) | `add-device-rssi-offset-calibration` |
 | Positioning quality / halo | `NavigationSession.positionQuality`, `haloRadiusMeters` published, no view reads them | `add-positioning-quality-indicator` |
@@ -143,7 +142,6 @@ Use a literal in SwiftUI (`Text("…")`) and add the key to `swift/indooro-Einka
 - Keep UI free of backend field names; map in models.
 
 ## 7 Traps
-- At start a map tap sets a route target, although "Ohne Ortung" is meant to disable that (`tapSetsTarget`, KI-28).
 - Positioning is OFF at start: `BeaconManager.trackingMode = .debugNoBeacons` ("Ohne Ortung"). No blue dot, no beacon store detection until the user picks "Mit Ortung" in `SettingsSheet`.
 - Pilot profile hides recipes, upsell, AR and store auto-load. A feature "working" in `full` is invisible to pilot users. Check `Info.plist` before claiming it ships.
 - `xcodebuild` needs `-skipPackagePluginValidation` (OpenAPI generator plugin).
