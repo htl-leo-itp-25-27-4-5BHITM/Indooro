@@ -62,15 +62,6 @@ struct SettingsSheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .pickerStyle(.inline)
-
-                    if let pos = userPosition {
-                        HStack {
-                            Text("Position")
-                            Spacer()
-                            Text("\(String(format: "%.1f", pos.x))m / \(String(format: "%.1f", pos.y))m")
-                                .foregroundStyle(Color.a11ySecondaryText)
-                        }
-                    }
                 } header: {
                     Text("Ortung")
                         .font(.headline)
@@ -87,7 +78,7 @@ struct SettingsSheet: View {
                                 .foregroundStyle(Color.a11ySecondaryText)
                                 .monospacedDigit()
                         }
-                        Slider(value: $mapScale, in: 0.65...2.5, step: 0.05)
+                        Slider(value: $mapScale, in: 0.25...2.5, step: 0.05)
                             .frame(minHeight: 44)
                             .accessibilityLabel("Kartengröße")
                             .accessibilityValue("\(Int(mapScale * 100)) Prozent")
@@ -107,6 +98,9 @@ struct SettingsSheet: View {
 
                 #if DEBUG
                 Section {
+                    if let pos = userPosition {
+                        LabeledContent("Position", value: String(format: "%.1f m / %.1f m", pos.x, pos.y))
+                    }
                     DisclosureGroup("Protokoll", isExpanded: $debugLogExpanded) {
                         if debugLogExpanded {
                             Text(debugLogText.isEmpty ? "Noch keine Einträge." : debugLogText)
