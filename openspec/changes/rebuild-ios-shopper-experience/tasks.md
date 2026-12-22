@@ -13,7 +13,7 @@
 
 ## 3. Screens
 - [x] 3.1 Store picker as first screen and from every tab
-- [ ] 3.2 „Einkauf“ and „Suchen“
+- [x] 3.2 „Einkauf“ and „Suchen“
 - [ ] 3.3 „Karte“ with product target, tour and finished state
 - [ ] 3.4 UI tests follow the new flow
 
