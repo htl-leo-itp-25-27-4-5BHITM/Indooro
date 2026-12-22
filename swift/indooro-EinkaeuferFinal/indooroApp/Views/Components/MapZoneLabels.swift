@@ -176,11 +176,11 @@ enum MapZoneLabelLayout {
 
     /// Greedy placement by priority (landmarks, then larger area). A title goes into its block if it fits,
     /// otherwise beside it (above, below, right, left). A title without free space is left out, so labels
-    /// never overlap each other, a block or an obstacle. Zooming in shows the rest.
+    /// never overlap each other, a block, an obstacle or the route. Zooming in shows the rest.
     /// - Parameters:
     ///   - blocks: all drawn blocks in metres.
     ///   - obstacles: screen rects no label may touch (markers).
-    ///   - avoid: screen rects a label stays clear of if it can (route).
+    ///   - avoid: screen rects no label outside its block may touch (route).
     ///   - priorityID: element whose zone is placed first (target or active stop).
     static func placements(
         _ zones: [Zone],
@@ -254,11 +254,9 @@ enum MapZoneLabelLayout {
                     placed = Placement(zone: zone, text: text, rect: rect, isInside: true)
                 }
             }
-            for avoiding in [avoid, []] where placed == nil {
-                for (text, size) in variants where placed == nil {
-                    if let rect = candidates(size).first(where: { isFree($0, isInside: false, avoiding: avoiding) }) {
-                        placed = Placement(zone: zone, text: text, rect: rect, isInside: false)
-                    }
+            for (text, size) in variants where placed == nil {
+                if let rect = candidates(size).first(where: { isFree($0, isInside: false, avoiding: avoid) }) {
+                    placed = Placement(zone: zone, text: text, rect: rect, isInside: false)
                 }
             }
             if let placed { result.append(placed) }

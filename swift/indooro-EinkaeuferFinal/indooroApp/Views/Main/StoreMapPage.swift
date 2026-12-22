@@ -76,8 +76,6 @@ struct StoreMapPage: View {
 
                 VStack(spacing: 0) {
                     topChrome
-                        // Map overlay: capped text size, otherwise the controls cover the map on small screens.
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .zIndex(1)
                     Spacer(minLength: 0)
                     if !showsSearch {
@@ -131,6 +129,8 @@ struct StoreMapPage: View {
                 if showsSearch {
                     MapSearchPanel(model: model, search: model.mapSearch, listManager: listManager,
                                    floor: storeContext.floor) { showsSearch = false }
+                        // The results lie above the keyboard; larger text would push them off small screens.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 } else {
                     header
                 }
@@ -149,7 +149,10 @@ struct StoreMapPage: View {
 
     private var header: some View {
         HStack(spacing: Theme.Spacing.small) {
-            if snapshot != nil {
+            if let snapshot, snapshot.isFinished {
+                // „Einkauf abschließen“ in the sheet ends the tour.
+                Spacer(minLength: 0)
+            } else if snapshot != nil {
                 Button { confirmsTourEnd = true } label: {
                     Text("Beenden")
                         .font(Theme.Fonts.row)

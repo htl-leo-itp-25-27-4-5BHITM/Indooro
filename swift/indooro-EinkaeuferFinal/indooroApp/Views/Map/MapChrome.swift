@@ -67,6 +67,8 @@ struct MapPositionChip: View {
     let onSetOnMap: () -> Void
     let onScan: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         if position?.source == .simulated {
             Text("Simulierter Standort, keine Messung")
@@ -91,7 +93,10 @@ struct MapPositionChip: View {
                         .frame(width: 48, height: 48)
                         .floatingControlSurface(cornerRadius: 24)
                 } else {
-                    HStack(spacing: Theme.Spacing.medium) {
+                    let layout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                        : AnyLayout(HStackLayout(spacing: Theme.Spacing.medium))
+                    layout {
                         Text(title)
                             .foregroundStyle(Theme.Colors.ink)
                             .multilineTextAlignment(.leading)

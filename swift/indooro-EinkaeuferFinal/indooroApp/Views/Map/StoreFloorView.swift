@@ -40,6 +40,10 @@ struct StoreFloorView: View {
 
     private static let flagText = "Start: Eingang"
 
+    @ScaledMetric(relativeTo: .caption) private var flagFontSize = MapZoneLabelLayout.minimumFontSize
+    /// Same scale as the text in `MapStopMarker`.
+    @ScaledMetric(relativeTo: .footnote) private var markerUnit: CGFloat = 1
+
     var body: some View {
         let floor = scene.floor
         let width = CGFloat(floor.width * pixelsPerMeter)
@@ -49,6 +53,8 @@ struct StoreFloorView: View {
         // QR anchors and beacons are not fixtures.
         let fixtures = floor.elements.filter { !$0.isAnchor && $0.type != "beacon" }
         let flag = scene.startFlagPoint
+        // No free place (very large text): the entrance gets its ordinary map label instead of the flag.
+        let flagFrame = flag.flatMap(flagRect)
 
         ZStack(alignment: .topLeading) {
             card
@@ -86,7 +92,7 @@ struct StoreFloorView: View {
 
             MapZoneLabelLayer(
                 // With the start flag the entrance is already named.
-                elements: flag == nil ? floor.elements : floor.elements.filter { $0.type != "entrance" },
+                elements: flagFrame == nil ? floor.elements : floor.elements.filter { $0.type != "entrance" },
                 pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale,
                 floorSize: CGSize(width: floor.width, height: floor.height),
                 obstacles: markerRects, avoid: routeRects, priorityID: scene.highlightedShelfID
@@ -104,10 +110,12 @@ struct StoreFloorView: View {
                     .frame(width: 16, height: 16)
                     .scaleEffect(1 / zoom)
                     .position(floorPoint(flag))
-                let rect = flagRect(at: flag)
+            }
+
+            if let rect = flagFrame {
                 Label(LocalizedStringKey(Self.flagText), systemImage: "flag.fill")
                     .labelStyle(.titleAndIcon)
-                    .font(.system(size: MapZoneLabelLayout.minimumFontSize, weight: .semibold))
+                    .font(.system(size: flagFontSize, weight: .semibold))
                     .foregroundStyle(Theme.Colors.brandText)
                     .fixedSize()
                     .frame(width: rect.width, height: rect.height)
@@ -157,11 +165,11 @@ struct StoreFloorView: View {
         Path { path in path.addLines(points.map(floorPoint)) }
     }
 
-    /// The flag sits below, above or beside the entrance: the first place that covers no block and, if possible,
-    /// not the route.
-    private func flagRect(at point: CGPoint) -> CGRect {
-        let text = MapZoneLabelLayout.textSize(Self.flagText, fontSize: MapZoneLabelLayout.minimumFontSize)
-        let size = CGSize(width: text.width + 36, height: text.height + 12)
+    /// The flag sits below, above or beside the entrance: the first place that stays clear of every block and its
+    /// label and, if possible, of the route. `nil`: there is no such place.
+    private func flagRect(at point: CGPoint) -> CGRect? {
+        let text = MapZoneLabelLayout.textSize(Self.flagText, fontSize: flagFontSize)
+        let size = CGSize(width: text.width + flagFontSize + 23, height: text.height + 12)
         let anchor = screen(point)
         let floorSize = screen(CGPoint(x: scene.floor.width, y: scene.floor.height))
         let blocks = scene.floor.elements
@@ -172,15 +180,21 @@ struct StoreFloorView: View {
                 return CGRect(x: origin.x, y: origin.y, width: end.x - origin.x, height: end.y - origin.y)
             }
         let x = min(max(anchor.x - size.width / 2, 4), max(4, floorSize.x - size.width - 4))
-        let candidates = [
-            CGPoint(x: x, y: anchor.y + 14),
-            CGPoint(x: x, y: anchor.y - 14 - size.height),
-            CGPoint(x: anchor.x + 14, y: anchor.y - size.height / 2),
-        ].map { CGRect(origin: $0, size: size) }
+        let candidates = [14.0, 40, 72].flatMap { gap in
+            [
+                CGPoint(x: x, y: anchor.y + gap),
+                CGPoint(x: x, y: anchor.y - gap - size.height),
+                CGPoint(x: anchor.x + gap, y: anchor.y - size.height / 2),
+            ]
+        }.map { CGRect(origin: $0, size: size) }
+        // Room for the label that sits beside a shelf.
+        let labelBand = flagFontSize + 10
         let floor = CGRect(x: 0, y: 0, width: floorSize.x, height: floorSize.y)
         let route = routeRects
-        let free = candidates.filter { rect in floor.contains(rect) && !blocks.contains { rect.intersects($0) } }
-        return free.first { rect in !route.contains { rect.intersects($0) } } ?? free.first ?? candidates[0]
+        let free = candidates.filter { rect in
+            floor.contains(rect) && !blocks.contains { rect.intersects($0.insetBy(dx: -8, dy: -labelBand)) }
+        }
+        return free.first { rect in !route.contains { rect.intersects($0) } } ?? free.first
     }
 
     private func square(_ center: CGPoint, _ side: CGFloat) -> CGRect {
@@ -191,14 +205,14 @@ struct StoreFloorView: View {
     private var markerRects: [CGRect] {
         // The markers are round, so their box is taken a little smaller.
         var rects = scene.stops.map {
-            square(screen($0.mapPoint), MapStopMarker.diameter(isActive: $0.id == scene.activeStopID) - 4)
+            square(screen($0.mapPoint), MapStopMarker.diameter(isActive: $0.id == scene.activeStopID) * markerUnit - 4)
         }
         if let target = scene.target {
             let tip = screen(target), size = TargetMapMarker.size
             rects.append(CGRect(x: tip.x - size.width / 2, y: tip.y - size.height, width: size.width, height: size.height))
         }
         if let position = scene.position { rects.append(square(screen(position.point), 32)) }
-        if let flag = scene.startFlagPoint { rects += [square(screen(flag), 16), flagRect(at: flag)] }
+        if let flag = scene.startFlagPoint { rects += [square(screen(flag), 16)] + [flagRect(at: flag)].compactMap(\.self) }
         return rects
     }
 

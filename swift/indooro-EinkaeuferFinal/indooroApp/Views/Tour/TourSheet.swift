@@ -196,12 +196,11 @@ struct TourSheet: View {
 
     private var finishedContent: some View {
         let summary = snapshot.tourSummary
-        let rows: [(String, Int)] = [
-            (String(localized: "Gefunden"), summary.found),
+        let rows: [(String, Int)] = [(String(localized: "Gefunden"), summary.found)] + [
             (String(localized: "Nicht gefunden"), summary.notFound),
             (String(localized: "Übersprungen"), summary.skipped),
             (String(localized: "Ohne Standort im Markt"), summary.withoutShelf),
-        ]
+        ].filter { $0.1 > 0 }
         return VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
             Text("Geschafft")
                 .font(Theme.Fonts.sheetTitle)
@@ -263,6 +262,7 @@ private struct TourItemRow: View {
                             .font(Theme.Fonts.row)
                             .strikethrough(item.status == .done)
                             .foregroundStyle(item.status == .open ? Theme.Colors.ink : Theme.Colors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                         if item.status == .missing || item.status == .skipped {
                             Text(item.status.badgeTitle)
                                 .font(.footnote)
