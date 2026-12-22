@@ -31,6 +31,7 @@ struct MapStorePill: View {
         HStack(spacing: Theme.Spacing.small) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(name)
+                    .fixedSize(horizontal: false, vertical: true)
                     .font(Theme.Fonts.row)
                     .foregroundStyle(Theme.Colors.ink)
                     .accessibilityAddTraits(.isHeader)

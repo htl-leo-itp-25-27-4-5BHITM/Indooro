@@ -12,6 +12,7 @@ struct StoreMapPage: View {
     @ObservedObject private var sessionManager: ShoppingSessionManager
 
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var mapScale: Double = 1.0
     @State private var showsSettings = false
     @State private var showsARRoute = false
@@ -147,33 +148,40 @@ struct StoreMapPage: View {
         }
     }
 
+    /// At accessibility sizes the store name gets the full width and the round buttons move below it.
     private var header: some View {
-        HStack(spacing: Theme.Spacing.small) {
-            if let snapshot, snapshot.isFinished {
-                // „Einkauf abschließen“ in the sheet ends the tour.
-                Spacer(minLength: 0)
-            } else if snapshot != nil {
-                Button { confirmsTourEnd = true } label: {
-                    Text("Beenden")
-                        .font(Theme.Fonts.row)
-                        .foregroundStyle(Theme.Colors.ink)
-                        .padding(.horizontal, Theme.Spacing.margin)
-                        .frame(minHeight: 48)
-                        .floatingControlSurface(cornerRadius: 24)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Theme.Spacing.small))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.small))
+        return layout {
+            HStack(spacing: 0) {
+                if let snapshot, snapshot.isFinished {
+                    // „Einkauf abschließen“ in the sheet ends the tour.
+                    EmptyView()
+                } else if snapshot != nil {
+                    Button { confirmsTourEnd = true } label: {
+                        Text("Beenden")
+                            .font(Theme.Fonts.row)
+                            .foregroundStyle(Theme.Colors.ink)
+                            .padding(.horizontal, Theme.Spacing.margin)
+                            .frame(minHeight: 48)
+                            .floatingControlSurface(cornerRadius: 24)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    MapStorePill(
+                        name: storeContext.activeStore?.name ?? String(localized: "Markt wählen"),
+                        notice: storeContext.layoutNotice
+                    ) { model.openStorePicker() }
                 }
-                .buttonStyle(.plain)
-                Spacer(minLength: 0)
-            } else {
-                MapStorePill(
-                    name: storeContext.activeStore?.name ?? String(localized: "Markt wählen"),
-                    notice: storeContext.layoutNotice
-                ) { model.openStorePicker() }
                 Spacer(minLength: 0)
             }
-            MapRoundButton(systemImage: "slider.horizontal.3", label: "Einstellungen") { showsSettings = true }
-            if snapshot == nil {
-                MapRoundButton(systemImage: "magnifyingglass", label: "Produkt suchen") { showsSearch = true }
-                    .accessibilityIdentifier("mapSearchButton")
+            HStack(spacing: Theme.Spacing.small) {
+                MapRoundButton(systemImage: "slider.horizontal.3", label: "Einstellungen") { showsSettings = true }
+                if snapshot == nil {
+                    MapRoundButton(systemImage: "magnifyingglass", label: "Produkt suchen") { showsSearch = true }
+                        .accessibilityIdentifier("mapSearchButton")
+                }
             }
         }
     }
@@ -318,11 +326,19 @@ struct StoreMapPage: View {
             case .lastStop(let title): origin = title
             }
         }
-        return AccessibilityText.mapSummary(
+        let summary = AccessibilityText.mapSummary(
             targetText: target,
             distanceMeters: target == nil ? nil : routeMeters,
             routeOrigin: origin,
             positionTrusted: beaconManager.isPositionTrusted
         )
+        // The area names drawn on the map are not elements of their own, so the idle map reads them here.
+        var areas: [String] = []
+        for zone in MapZoneLabelLayout.zones(from: storeContext.floor.elements)
+        where !zone.isLandmark && !areas.contains(zone.title) {
+            areas.append(zone.title)
+        }
+        guard target == nil, !areas.isEmpty else { return summary }
+        return summary + " " + String(localized: "Bereiche: \(areas.joined(separator: ", ")).")
     }
 }

@@ -12,7 +12,7 @@ struct MapStopMarker: View {
 
     var body: some View {
         Text(verbatim: "\(number)")
-            .font(.system(size: (isActive ? 16 : 14) * unit, weight: .bold))
+            .font((isActive ? Font.callout : Font.footnote).weight(.bold))
             .foregroundStyle(isActive ? Theme.Colors.markerRing : Theme.Colors.route)
             .frame(width: Self.diameter(isActive: isActive) * unit, height: Self.diameter(isActive: isActive) * unit)
             .background(isActive ? Theme.Colors.route : Theme.Colors.markerRing, in: Circle())

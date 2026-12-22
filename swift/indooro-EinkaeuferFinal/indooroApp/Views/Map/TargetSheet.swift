@@ -61,7 +61,10 @@ struct TargetSheet: View {
                         Button {
                             model.stopRoute()
                         } label: {
-                            Text("Weg ausblenden").frame(maxWidth: .infinity)
+                            Text("Weg ausblenden")
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(SecondaryButtonStyle())
                     } else {

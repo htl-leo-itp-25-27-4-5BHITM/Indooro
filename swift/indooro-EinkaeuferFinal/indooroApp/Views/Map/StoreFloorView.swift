@@ -41,7 +41,7 @@ struct StoreFloorView: View {
     private static let flagText = "Start: Eingang"
 
     @ScaledMetric(relativeTo: .caption) private var flagFontSize = MapZoneLabelLayout.minimumFontSize
-    /// Same scale as the text in `MapStopMarker`.
+    /// Same scale as the circle of `MapStopMarker`.
     @ScaledMetric(relativeTo: .footnote) private var markerUnit: CGFloat = 1
 
     var body: some View {
@@ -182,13 +182,14 @@ struct StoreFloorView: View {
         let x = min(max(anchor.x - size.width / 2, 4), max(4, floorSize.x - size.width - 4))
         let candidates = [14.0, 40, 72].flatMap { gap in
             [
+                // Beside the entrance first: shelf labels sit above and below their shelves.
+                CGPoint(x: anchor.x + gap, y: anchor.y - size.height / 2),
                 CGPoint(x: x, y: anchor.y + gap),
                 CGPoint(x: x, y: anchor.y - gap - size.height),
-                CGPoint(x: anchor.x + gap, y: anchor.y - size.height / 2),
             ]
         }.map { CGRect(origin: $0, size: size) }
         // Room for the label that sits beside a shelf.
-        let labelBand = flagFontSize + 10
+        let labelBand = flagFontSize + 5
         let floor = CGRect(x: 0, y: 0, width: floorSize.x, height: floorSize.y)
         let route = routeRects
         let free = candidates.filter { rect in

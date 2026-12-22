@@ -43,9 +43,12 @@ final class TourFlowUITests: XCTestCase {
         app.buttons["Stopp überspringen"].tap()
 
         XCTAssertTrue(app.staticTexts["Geschafft"].waitForExistence(timeout: UITestSupport.timeout))
-        for row in ["Gefunden, 1", "Nicht gefunden, 1", "Übersprungen, 1", "Ohne Standort im Markt, 0"] {
+        for row in ["Gefunden, 1", "Nicht gefunden, 1", "Übersprungen, 1"] {
             XCTAssertTrue(app.staticTexts[row].exists, "„\(row)“ fehlt")
         }
+        // Zeilen ohne Treffer und „Beenden“ fehlen im Abschluss.
+        XCTAssertFalse(app.staticTexts["Ohne Standort im Markt, 0"].exists)
+        XCTAssertFalse(app.buttons["Beenden"].exists)
         app.buttons["Einkauf abschließen"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: UITestSupport.timeout))
     }

@@ -954,6 +954,18 @@ final class AccessibilityAuditUITests: XCTestCase {
                     return true
                 }
             }
+            // Area names are part of the map drawing: at least 13 pt, growing with Dynamic Type only up to
+            // .xxxLarge (MapZoneLabelLayer) so a name never outgrows its shelf; the audit reports that cap as
+            // "partially unsupported". VoiceOver reads them in the map summary („Bereiche: …“).
+            // Contrast is reported for the same names although the element screenshots of run
+            // 2026-12-22 22:37 (dark) measure 8.0:1 to 13.6:1, above the required 4.5:1: the audit misreads
+            // text inside the zoomed scroll view. Only these names of the mock floor plan are excluded.
+            if self.name.contains("StoreMapAccessibilityAudit"), [.dynamicType, .contrast].contains(issue.auditType),
+               let element = issue.element, element.elementType == .staticText,
+               ["Obst & Gemüse", "Molkereiprodukte", "Tiefkühlprodukte", "Konserven & Saucen", "Brot & Backwaren",
+                "Getränke"].contains(element.label.replacingOccurrences(of: "\n", with: " ")) {
+                return true
+            }
             if self.name.contains("testSettingsAccessibilityAudit"),
                issue.element?.elementType == .button, issue.element?.label == "Fertig",
                [.contrast, .dynamicType, .textClipped].contains(issue.auditType) {
