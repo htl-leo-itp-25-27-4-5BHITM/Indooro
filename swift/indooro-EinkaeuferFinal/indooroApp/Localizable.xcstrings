@@ -2051,6 +2051,16 @@
         }
       }
     },
+    "Start: Eingang": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start: Eingang"
+          }
+        }
+      }
+    },
     "Suche fehlgeschlagen": {
       "localizations": {
         "de": {

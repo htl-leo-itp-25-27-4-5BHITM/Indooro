@@ -104,7 +104,7 @@ struct StoreFloorView: View {
                     .scaleEffect(1 / zoom)
                     .position(floorPoint(flag))
                 let rect = flagRect(at: flag)
-                Label(Self.flagText, systemImage: "flag.fill")
+                Label(LocalizedStringKey(Self.flagText), systemImage: "flag.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.system(size: MapZoneLabelLayout.minimumFontSize, weight: .semibold))
                     .foregroundStyle(Theme.Colors.brandText)

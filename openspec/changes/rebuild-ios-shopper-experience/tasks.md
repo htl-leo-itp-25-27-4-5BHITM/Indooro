@@ -8,8 +8,8 @@
 - [ ] 1.5 `SimulatedWalk` in DEBUG builds
 
 ## 2. Visual foundation
-- [ ] 2.1 `Theme` with semantic roles; no colour literals in the rebuilt views
-- [ ] 2.2 Map drawing from values: shelves, labels, route, stops, position by source
+- [x] 2.1 `Theme` with semantic roles; no colour literals in the rebuilt views
+- [x] 2.2 Map drawing from values: shelves, labels, route, stops, position by source
 
 ## 3. Screens
 - [ ] 3.1 Store picker as first screen and from every tab
