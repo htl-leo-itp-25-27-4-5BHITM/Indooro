@@ -69,17 +69,27 @@ The „Karte“ tab SHALL show the floor plan full screen with floating controls
 - **THEN** the store name carries the notice „Ersatzplan (kein aktueller Marktplan)“
 
 ### Requirement: Indoor map renders the layout to scale
-The indoor map SHALL start with the whole floor visible in the area not covered by the header, the bottom sheet and the tab bar (see „Whole store visible at start“). It SHALL render the floor at a fitted `pixelsPerMeter` that is at most twice the size at which the whole floor fits (`MapView.maximumStartZoom`), inside a zoomable scroll view whose minimum zoom is the whole-store zoom and whose maximum zoom is 2.5 (or the whole-store zoom if larger). Markers, labels and line widths SHALL keep their on-screen size while zooming. The drawing order from bottom to top SHALL be: floor, shelves and zones, dashed legs to the later tour stops, route to the current goal, zone labels, start flag „Start: Eingang“ (WHILE no position is known), numbered stop markers (the active one larger and on top), target marker, position marker.
+The indoor map SHALL start with the whole floor visible in the area not covered by the header, the bottom sheet and the tab bar (see „Whole store visible at start“). It SHALL lay the floor out once per screen width, inside a zoomable scroll view whose minimum zoom is the whole-store zoom; a height change of the header or sheet SHALL only move the camera. The camera SHALL never zoom in further than twice the whole-store size by itself (`MapView.maximumStartZoom`). WHILE a tour stop is open the camera SHALL show the whole floor if it then has at least 8 points per metre (`MapCamera.minimumPointsPerMeter`), otherwise the current leg (origin, route, stop and its shelf) with a margin. The camera SHALL fit again when the subject or the free area changes, unless the shopper panned or zoomed since the subject changed. „Ganzen Markt zeigen“ SHALL be offered only WHILE the whole floor is not in view and SHALL show the complete floor. The accessibility element „Marktkarte“ SHALL end where the bottom sheet begins. Markers, labels and line widths SHALL keep their on-screen size while zooming. The drawing order from bottom to top SHALL be: floor, shelves and zones, dashed legs to the later tour stops, route to the current goal, zone labels, start flag „Start: Eingang“ (WHILE no position is known and the route does not start at a finished stop; it does not cover a stop marker or the pin), numbered stop markers (the active one larger and on top), target marker, position marker.
 
 #### Scenario: Wide layout on a narrow phone
 - **GIVEN** a 30 m × 12 m layout on a 390-point wide screen
 - **WHEN** the map renders without a target or tour
 - **THEN** the complete layout width is visible without horizontal scrolling at the start zoom
 
+#### Scenario: Second stop of a tour
+- **GIVEN** no position is known and the first stop was completed
+- **WHEN** the map renders the leg to the second stop
+- **THEN** the whole floor is visible above the sheet and no start flag is drawn
+
+#### Scenario: Very large text on a small phone
+- **GIVEN** the free area gives the whole floor less than 8 points per metre
+- **WHEN** a tour stop is open
+- **THEN** the camera shows the current leg
+
 #### Scenario: Customer pinches
 - **GIVEN** the map is at zoom 1.0
-- **WHEN** the customer pinches beyond 2.5
-- **THEN** the zoom stays at 2.5
+- **WHEN** the customer pinches beyond the maximum
+- **THEN** the zoom stays at the maximum (2.5 of the laid-out floor, or the whole-store zoom if larger)
 
 #### Scenario: Customer pinches out
 - **GIVEN** the map shows the whole store
@@ -134,7 +144,7 @@ WHILE a target product is set and no tour is active, the map SHALL show the targ
 - **THEN** the route line disappears and the target stays marked
 
 ### Requirement: Tour panel controls the active shopping session
-WHILE a tour exists, the map SHALL show the tour sheet instead of the target sheet. WHILE a stop is open it SHALL show the progress „Stopp <n> von <m>“ with a progress bar, the distance, the product area of the stop with its aisle, and the items of the stop in list order (open ones and already ticked ones of the same shelf): tapping an item toggles it between done and open, and an open item offers „Nicht gefunden“. It SHALL show „<n> Artikel ohne Standort im Markt“ WHEN unresolved items exist, the button „Alles gefunden“ and a menu „Mehr“ with „Stopp überspringen“, „Neu planen“, „Reihenfolge: <Modus>“, „Produkt suchen“ and „Liste“. WHEN no stop remains it SHALL show „Geschafft“ with the number of list entries „Gefunden“ and, only when above zero, „Nicht gefunden“, „Übersprungen“ and „Ohne Standort im Markt“, and the actions „Einkauf abschließen“ (ends the tour, opens „Einkauf“) and „Liste ansehen“. WHEN a stop is left, the app SHALL request the upsell opportunity `station:<stopId>` with source `shopping_session` and then preload plans for the remaining stops.
+WHILE a tour exists, the map SHALL show the tour sheet instead of the target sheet. WHILE a stop is open it SHALL show the progress „Stopp <n> von <m>“ with a progress bar, the distance, the product area of the stop with its aisle, and the items of the stop in list order (open ones and already ticked ones of the same shelf): tapping an item toggles it between done and open, and an open item offers „Nicht gefunden“ as a bordered button of at least 44 pt. It SHALL show „<n> Artikel ohne Standort im Markt“ WHEN unresolved items exist, which opens their names, the button „Alles gefunden“ and a menu „Mehr“ with „Stopp überspringen“, „Neu planen“, „Reihenfolge: <Modus>“, „Produkt suchen“ and „Liste“. After a stop was left it SHALL offer „Rückgängig“ for 5 seconds (with VoiceOver until the next stop); the offer SHALL NOT return after it expired. The bar names the product area, or the products WHEN they were not found. Each action SHALL apply to the stop it was drawn for and SHALL do nothing if that stop is no longer current, and the buttons of the sheet SHALL ignore taps for 0.7 seconds after the current stop changed or the tour finished. The progress bar SHALL fill finished stops and half of the current one. WHEN no stop remains it SHALL show „Geschafft“ (or „Kein Standort im Markt“ WHEN nothing was found, missed or skipped and only items without a shelf were open) with the numbers of list entries „Gefunden“, „Nicht gefunden“ and „Übersprungen“ that are above zero, the items without a shelf as tickable rows under „Ohne Standort im Markt“ with „Frag dafür das Personal.“, and the actions „Einkauf abschließen“ (ends the tour, opens „Einkauf“) and „Liste ansehen“. WHEN a stop is left, the app SHALL request the upsell opportunity `station:<stopId>` with source `shopping_session` and then preload plans for the remaining stops.
 
 > **Status 2026-12-22 — PROFILE full ONLY:** the upsell request after a left stop (`AppModel.offerSuggestion`) has no effect in the shipped profile `pilot`; the rest of the sheet is active. Tracked: none.
 
@@ -142,6 +152,16 @@ WHILE a tour exists, the map SHALL show the tour sheet instead of the target she
 - **GIVEN** the active stop „Molkereiprodukte“ contains two open items
 - **WHEN** the customer taps „Alles gefunden“
 - **THEN** both items become done, the next planned stop becomes the route target, and the upsell opportunity of the left stop is evaluated
+
+#### Scenario: Double tap
+- **GIVEN** a tour with two stops
+- **WHEN** the customer double-taps „Alles gefunden“
+- **THEN** only one stop is completed
+
+#### Scenario: Accessibility text size
+- **GIVEN** an accessibility text size on a small phone
+- **WHEN** a stop is shown
+- **THEN** „Alles gefunden“ is visible without scrolling and markers and floating chips stay capped
 
 #### Scenario: Route mode toggled
 - **GIVEN** route mode is „Optimiert“
@@ -164,7 +184,7 @@ WHILE a tour is active, `AppModel` SHALL call upsell plan preloading with the or
 - **THEN** the tour is re-synchronized and plan preloading is requested
 
 ### Requirement: Settings sheet exposes tracking and map options
-The settings sheet SHALL be presented with the title „Einstellungen“ and SHALL contain: „So funktioniert Indooro“, which shows the introduction; WHEN study mode is enabled, a „Testleitung“ entry; section „Ortung“ with the picker „Modus“ („Mit Ortung“, „Ohne Ortung“; DEBUG builds additionally „Simulation“, see `mobile-positioning-navigation`) and the current position as „<x>m / <y>m“ with one decimal; section „Karte“ with „Kartengröße“ as percentage and a slider from 0.65 to 2.5 in steps of 0.05 (Debug builds additionally the toggle „Tippen setzt Ziel“); and, in profile `full` only, section „AR“ with „AR Route starten“, disabled WHILE the route has fewer than two points together with the hint „Wähle zuerst ein Ziel, damit eine Route berechnet werden kann.“. WHEN „AR Route starten“ is tapped, the app SHALL dismiss the sheet and present the AR view full screen after 0.35 seconds. The app SHALL start with „Ohne Ortung“; the shopper chooses „Mit Ortung“ to start beacon positioning.
+The settings sheet SHALL be presented with the title „Einstellungen“ and SHALL contain: „So funktioniert Indooro“, which shows the introduction; WHEN study mode is enabled, a „Testleitung“ entry; section „Ortung“ with the picker „Modus“ („Mit Ortung“, „Ohne Ortung“; DEBUG builds additionally „Simulation“, see `mobile-positioning-navigation`) ; section „Karte“ with „Kartengröße“ as percentage and a slider from 0.25 to 2.5 in steps of 0.05 (Debug builds additionally the toggle „Tippen setzt Ziel“, and under „Diagnose“ the current position as „<x> m / <y> m“ with one decimal); and, in profile `full` only, section „AR“ with „AR Route starten“, disabled WHILE the route has fewer than two points together with the hint „Wähle zuerst ein Ziel, damit eine Route berechnet werden kann.“. WHEN „AR Route starten“ is tapped, the app SHALL dismiss the sheet and present the AR view full screen after 0.35 seconds. The app SHALL start with „Ohne Ortung“; the shopper chooses „Mit Ortung“ to start beacon positioning.
 
 > **Status 2026-12-12 — PROFILE full ONLY:** the AR section is hidden in the shipped profile `pilot` (`SettingsSheet`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
 
@@ -230,7 +250,7 @@ The indoor map SHALL offer one position control WHILE a floor plan is shown: a c
 - **THEN** the distance starts with „ab Kaffee“
 
 ### Requirement: One readable label per zone
-The iOS store map SHALL draw one label for each group of connected shelves that share a product area, with the product area as its text, and SHALL NOT draw labels that overlap each other.
+The iOS store map SHALL draw one label for each group of connected shelves that share a product area, with the product area as its text, and SHALL NOT draw labels that overlap each other. A label that finds no room beside the route MAY lie over it, and the area of the target or current stop SHALL always be labelled.
 
 > **Status 2026-12-12 — PARTLY MET:** the layout logic (`MapZoneLabelLayout`, `Views/Components/MapZoneLabels.swift`) is implemented and unit-tested, but the nightly accessibility audit (`.github/workflows/ios-a11y-audit.yaml`) has failed since 2026-12-05 on insufficient contrast and clipped text of these zone labels. Whole-store camera and the retained open store have no automated test. Tracked: none.
 

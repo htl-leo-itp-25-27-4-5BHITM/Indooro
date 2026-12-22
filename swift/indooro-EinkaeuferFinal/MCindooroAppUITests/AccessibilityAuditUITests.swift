@@ -297,6 +297,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             captureDynamicTypeEvidence(app.staticTexts["Dein Markt bestimmt Sortiment, Karte und Weg."],
                                        in: app, category: category, baselineHeights: &baselineHeights,
                                        compareGrowth: isMaximumSize)
+            UITestSupport.chooseStoreInPicker(in: app)
             UITestSupport.openTab("Suchen", in: app)
             let field = app.textFields[UITestSupport.searchPlaceholder]
             XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
@@ -319,7 +320,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             captureDynamicTypeEvidence(app.buttons["Einkauf starten"].firstMatch, in: app,
                                        category: category, baselineHeights: &baselineHeights,
                                        compareGrowth: isMaximumSize, towardTop: true)
-            for label in ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"] {
+            for label in ["Bio-Vollmilch 1L", UITestSupport.milkShelfLabel] {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                            category: category, baselineHeights: &baselineHeights,
                                            compareGrowth: isMaximumSize)
@@ -331,8 +332,11 @@ final class AccessibilityAuditUITests: XCTestCase {
             XCTAssertTrue(start.isHittable)
             start.tap()
             UITestSupport.openStoreIfOverviewShown(in: app)
-            XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
-            UITestSupport.openTab("Einkauf", in: app)
+            XCTAssertTrue(app.staticTexts["Stopp 1 von 1"].waitForExistence(timeout: UITestSupport.timeout))
+            // The tab bar is hidden during the tour; „Mehr“ leads to the list.
+            UITestSupport.waitForSettledSheet()
+            app.buttons["tourMore"].tap()
+            app.buttons["Liste"].tap()
             revealForEvidence(app.staticTexts["Meine Einkaufsliste"].firstMatch, in: app, towardTop: true)
             for label in Self.shoppingHeaderLabels {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
@@ -342,7 +346,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             captureDynamicTypeEvidence(app.buttons["Einkauf fortsetzen"], in: app, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
                                        evidenceKey: "Active tour header - Einkauf fortsetzen")
-            for label in ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"] {
+            for label in ["Bio-Vollmilch 1L", UITestSupport.milkShelfLabel] {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                            category: category, baselineHeights: &baselineHeights,
                                            compareGrowth: isMaximumSize, evidenceKey: "Active tour - \(label)")
@@ -437,10 +441,7 @@ final class AccessibilityAuditUITests: XCTestCase {
     private func captureDarkStateEvidence(category: String, baselineHeights: inout [String: CGFloat],
                                           compareGrowth: Bool) {
         let app = UITestSupport.launchApp(contentSize: category, darkAppearance: true)
-        let route = "Route, Produktziel und Standort auf einen Blick."
-        captureDynamicTypeEvidence(app.staticTexts[route], in: app, category: category,
-                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
-                                   evidenceKey: "Dark Start - \(route)")
+        // The first screen with a chosen store is „Einkauf“; the picker subtitle is measured above.
         UITestSupport.openTab("Suchen", in: app)
         let search = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(search.waitForExistence(timeout: UITestSupport.timeout))
@@ -458,7 +459,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.openTab("Einkauf", in: app)
         for (labels, towardTop) in [
             (Self.shoppingHeaderLabels, true),
-            (["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"], false)
+            (["Bio-Vollmilch 1L", UITestSupport.milkShelfLabel], false)
         ] {
             // Later lazy rows may be absent from the tree; reveal them by moving
             // forward through the list rather than back toward its header.
@@ -480,13 +481,13 @@ final class AccessibilityAuditUITests: XCTestCase {
                                    evidenceKey: "Dark map annotations - A1, A12, Gang 1, Gang 2, Gang 3, Eingang",
                                    fixedControl: true)
         // Map-first layout: the header shows only the store name; "Ich bin hier" and
-        // "QR-Code scannen" sit in the menu behind the "Position ungenau" chip.
+        // "QR-Code scannen" sit in the menu behind the "Standort unbekannt" chip.
         captureDynamicTypeEvidence(app.staticTexts["UI-Testmarkt"].firstMatch, in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: false,
                                    evidenceKey: "Dark capped map overlay - UI-Testmarkt", fixedControl: true)
         captureDynamicTypeEvidence(UITestSupport.positionBanner(in: app), in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: false,
-                                   evidenceKey: "Dark capped map overlay - Position ungenau", fixedControl: true)
+                                   evidenceKey: "Dark capped map overlay - Standort unbekannt", fixedControl: true)
         UITestSupport.openPositionMenu(in: app)
         for label in ["Ich bin hier", "QR-Code scannen"] {
             let item = app.buttons[label].firstMatch
@@ -497,10 +498,13 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
         // Close the menu without choosing an item.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).tap()
+        app.buttons["mapSearchButton"].tap()
         let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
         captureDynamicTypeEvidence(field, in: app, category: category, baselineHeights: &baselineHeights,
                                    compareGrowth: false, evidenceKey: "Dark capped map - Produkt suchen",
                                    fixedControl: true)
+        app.buttons["Suche schließen"].firstMatch.tap()
         let settings = app.buttons["Einstellungen"]
         XCTAssertTrue(settings.waitForExistence(timeout: UITestSupport.timeout))
         settings.tap()
@@ -603,16 +607,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                 dismissedNativeRenameFinding = true
                 return true
             }
-            if self.name.contains("testDarkStartAccessibilityAudit"), issue.auditType == .textClipped,
-               let element = issue.element, element.elementType == .staticText,
-               element.label == "Route, Produktziel und Standort auf einen Blick." {
-                // Run 46256438868: dark maximum-size crop 10C077B3 shows every glyph;
-                // height grows 38→233 pt. testZDynamicTypeClippingEvidence retains this check.
-                return true
-            }
             if self.name.contains("testDarkShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element, element.elementType == .staticText,
-               ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"].contains(element.label) {
+               ["Bio-Vollmilch 1L", UITestSupport.milkShelfLabel].contains(element.label) {
                 // Run 46256438868: dark crops 5173F730, BC254695, D3F7772F, A010CD99
                 // show complete text and 52→155, 20→125, 18→175, 18→59 pt growth.
                 // testZDynamicTypeClippingEvidence keeps the exact dark states and assertions.
@@ -659,8 +656,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 "-[AccessibilityAuditUITests testDarkProductSearchAccessibilityAudit]"].contains(self.name),
                issue.auditType == .dynamicType,
                let element = issue.element, element.elementType == .staticText,
-               ["Schon geplant", "Noch keine Produkte",
-                "Suche oben oder tippe auf eine Kategorie.", "Kategorien"].contains(element.label) {
+               element.label == "Kategorien" {
                 // Run 47394185605: light crops 4CF58801/E9440C01/0698FE6D/A977F710
                 // and dark 9837542D/0A332644/D4BFF178/6DA2BD41 show complete text.
                 // Heights grow 40→145, 18→117, 14→153 and 20→63 pt respectively.
@@ -699,11 +695,11 @@ final class AccessibilityAuditUITests: XCTestCase {
                     return true
                 }
                 if issue.auditType == .dynamicType,
-                   (element.elementType == .staticText && ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00",
-                                                          "Ich bin hier", "QR-Code scannen", "Position ungenau",
+                   (element.elementType == .staticText && ["UI-Testmarkt",
+                                                          "Ich bin hier", "QR-Code scannen",
                                                           "Festlegen", "Tippen setzt Ziel"].contains(element.label)
                     || element.identifier == "positionBanner"
-                    || element.elementType == .button && ["QR-Code scannen", "Position setzen"].contains(element.label)
+                    || element.elementType == .button && element.label == "QR-Code scannen"
                     || element.elementType == .textField && element.label.isEmpty && element.placeholderValue == "Produkt suchen") {
                     // Run 46256438868: dark maximum crops 25AB2C91, 9C3D156A, 554495E3,
                     // BDE1B6F6, 12C4D6B8, 1647DDAA, 93D2A211 show complete overlay text.
@@ -728,22 +724,10 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // The query-specific crop/growth check remains in the evidence test.
                 return true
             }
-            if self.name.contains("testActiveShoppingTourAccessibilityAudit"), issue.auditType == .dynamicType,
-               let element = issue.element,
-               (element.elementType == .staticText && ["Meine Einkaufsliste", "1 offen, 0 erledigt",
-                "Die Tour ist aktiv. Hake ab, was du erledigt hast, oder setze die Route fort."].contains(element.label))
-                || (element.elementType == .button && ["Einkauf fortsetzen", "Beenden"].contains(element.label)) {
-                // Run 46210516621 maximum-size PNGs 50B9CA79, AFB6F5AF, 14806BD1,
-                // 4E712CD2 and AADB2A55 show every glyph, including wrapped button titles.
-                // Heights grow 24→196, 18→117, 38→291 and 34→201 pt for each button.
-                // The exact active-header captures/growth assertions remain in testZ.
-                return true
-            }
             if self.name.contains("testEmptyProductSearchAccessibilityAudit"), let element = issue.element,
                element.elementType == .staticText {
                 if issue.auditType == .dynamicType,
-                   ["Keine Treffer für „Milsch“", "Probiere einen anderen Suchbegriff.",
-                    "Noch keine Produkte", "Suche oben oder tippe auf eine Kategorie."].contains(element.label) {
+                   ["Keine Treffer für „Milsch“", "Probiere einen anderen Suchbegriff."].contains(element.label) {
                     // Run 46203685364 reported these exact labels. Run 46205006057 maximum-size
                     // PNGs CD92F749, D385A51B, AA8E09C7 and 572038BE show every glyph;
                     // heights grow 20→125, 18→175, 18→117 and 14→153 pt. The evidence
@@ -756,17 +740,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                     // testZDynamicTypeClippingEvidence asserts its 20→125 pt growth.
                     return true
                 }
-            }
-            if self.name.contains("testActiveShoppingTourAccessibilityAudit"), issue.auditType == .dynamicType,
-               let element = issue.element, element.elementType == .staticText,
-               ["Nächster Stopp", "Gang 2 – Molkereiprodukte", "Bio-Vollmilch 1L",
-                "1 Stopp und 1 Artikel sind noch offen.", "Auf deiner Liste", "€\u{00a0}1,79"].contains(element.label) {
-                // Run 46205006057: maximum-size element PNGs 5375F98F, 6E099F13,
-                // DDAAB680, 4FDEB2AE, 5A38DDBC, 2EC5BAC9, 4DD98C69 and 2A18D8BA
-                // show complete text in both the preview and checklist. Heights grow
-                // 40→145, 20→187, 18→59, 14→153, 52→155, 20→125, 18→175, 18→59 pt.
-                // testZDynamicTypeClippingEvidence retains each exact state and growth check.
-                return true
             }
             if self.name.contains("testRecipesAccessibilityAudit"), let element = issue.element {
                 if issue.auditType == .dynamicType, element.elementType == .staticText,
@@ -837,12 +810,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                     // from 42/42/64 to 311/373/435 pt; the scrollable rows do not clip.
                     return true
                 }
-                if self.name.contains("testStartAccessibilityAudit"), element.elementType == .staticText,
-                   element.label == "Route, Produktziel und Standort auf einen Blick." {
-                    // Run 46182135974: maximum-size PNG 9D7AF684 shows the complete
-                    // four-line paragraph; its height grows from 38 to 233 pt.
-                    return true
-                }
                 if self.name.contains("testProductSearchAccessibilityAudit"), element.elementType == .textField,
                    element.label == "Was möchtest du kaufen?" {
                     // Run 46192534312: the typed value was "Milc" (a dropped keystroke), so the
@@ -865,30 +832,16 @@ final class AccessibilityAuditUITests: XCTestCase {
             }
             if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element, element.elementType == .staticText,
-               ["Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte"].contains(element.label) {
+               ["Bio-Vollmilch 1L", UITestSupport.milkShelfLabel].contains(element.label) {
                 // Run 46182135974: maximum-size PNGs EA54693F, 0D1C9385, 67D57BDA,
                 // D52E6A1D show complete text; heights grow 52→155, 20→125, 18→175,
                 // 18→59 pt. Screen 7E662B02 confirms the stacked row and price fit.
                 // The retained evidence test checks this growth on every audit run.
                 return true
             }
-            if self.name.contains("testProductSearchAccessibilityAudit"),
-               issue.auditType == .contrast,
-               issue.element?.label == "Suchergebnisse",
-               let frame = issue.element?.frame,
-               frame.intersects(app.navigationBars.firstMatch.frame) {
-                // Run 46135081559: the screenshot shows this scrolled section header behind
-                // iOS 26's navigation-bar Liquid Glass blur. The unobscured header uses the
-                // system list text color; the reported contrast belongs to system chrome.
-                return true
-            }
             if issue.auditType == .contrast, let element = issue.element {
                 // Run 46138236839 element PNGs contain #47474D text on #FEFEFE/#FFFFFF:
                 // measured WCAG contrast >= 9.1:1, above the 4.5:1 normal-text threshold.
-                if self.name.contains("testStartAccessibilityAudit"), element.elementType == .staticText,
-                   ["Erledigt", "Route, Produktziel und Standort auf einen Blick."].contains(element.label) {
-                    return true
-                }
                 // The settings header PNG contains #47474D on #F2F2F7 (> 8:1).
                 if self.name.contains("testSettingsAccessibilityAudit"),
                    element.elementType == .staticText, element.label == "Ortung" {
@@ -897,7 +850,7 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // The map control PNGs contain #005747 text on pale #DFECE9 (> 7:1)
                 // or white (> 8:1); the rasterized glyph interiors confirm the palette.
                 if self.name.contains("testStoreMapAccessibilityAudit"),
-                   ["Ich bin hier", "QR-Code scannen", "Position setzen"].contains(element.label),
+                   ["Ich bin hier", "QR-Code scannen"].contains(element.label),
                    element.elementType == .staticText || element.identifier == "positionBanner" {
                     return true
                 }
@@ -924,14 +877,12 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // push the map off small screens. The audit reports exactly these capped
                 // overlay elements as "partially unsupported". Accepted design decision
                 // (2026-11-28), not a false positive; any other map finding still fails.
-                let cappedOverlayLabels = ["Ich bin hier", "QR-Code scannen", "Position setzen",
-                                           "Position ungenau", "Standort unbekannt", "UI-Testmarkt", "Produkt suchen",
+                let cappedOverlayLabels = ["Ich bin hier", "QR-Code scannen", "Standort unbekannt", "UI-Testmarkt", "Produkt suchen",
                                            "Festlegen", "Tippen setzt Ziel", "Tippen setzt Position"]
                 if [.staticText, .button, .textField].contains(element.elementType),
                    (cappedOverlayLabels.contains(element.label)
                     || element.identifier == "positionBanner"
-                    || element.placeholderValue == "Produkt suchen"
-                    || element.label.hasPrefix("Aktive Filiale • ")) {
+                    || element.placeholderValue == "Produkt suchen") {
                     return true
                 }
             }
