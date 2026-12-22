@@ -12,13 +12,14 @@ struct TourSheet: View {
     let lastLeftStop: LeftStop?
     let maxHeight: CGFloat
 
-    /// The stop whose „Rückgängig“ bar timed out.
-    @State private var expiredUndo: LeftStop?
+    /// The stop the sheet accepts taps for; `.some(nil)` is the finished state.
+    @State private var settledStopID: String??
+    @State private var showsUnresolved = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         MapSheet(maxHeight: maxHeight) {
-            if let stop = lastLeftStop, stop != expiredUndo { undoBar(stop) }
+            if let stop = lastLeftStop { undoBar(stop) }
             if let stop = snapshot.currentStop {
                 stopContent(stop)
             } else {
@@ -34,13 +35,17 @@ struct TourSheet: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Einkaufstour")
         .accessibilityIdentifier("tourPanel")
-        .task(id: lastLeftStop) {
-            expiredUndo = nil
-            // VoiceOver users need more than five seconds, so their bar stays until the next stop.
-            guard let stop = lastLeftStop, !UIAccessibility.isVoiceOverRunning else { return }
-            try? await Task.sleep(for: .seconds(5))
-            if !Task.isCancelled { expiredUndo = stop }
+        .task(id: snapshot.currentStop?.id) {
+            showsUnresolved = false
+            try? await Task.sleep(for: .seconds(0.7))
+            if !Task.isCancelled { settledStopID = .some(snapshot.currentStop?.id) }
         }
+    }
+
+    /// Every button of the sheet goes through here. When the stop changes, new buttons appear under the finger, so
+    /// they ignore taps for 0.7 s; a touch that began on an old button names the old stop (`ifStill:`).
+    private func settled(_ action: @escaping () -> Void) -> () -> Void {
+        { if settledStopID == .some(snapshot.currentStop?.id) { action() } }
     }
 
     // MARK: Stop
@@ -48,11 +53,17 @@ struct TourSheet: View {
     @ViewBuilder private func stopContent(_ stop: ShoppingStop) -> some View {
         if let progress = snapshot.tourProgress {
             VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
+                // Finished stops are filled, the current one half, so „Stopp 1 von 1“ does not look finished.
                 HStack(spacing: 6) {
                     ForEach(1...max(1, progress.stopCount), id: \.self) { number in
                         Capsule()
-                            .fill(number <= progress.stopNumber ? Theme.Colors.route : Theme.Colors.separator)
-                            .frame(height: 5)
+                            .fill(number < progress.stopNumber ? Theme.Colors.route : Theme.Colors.separator)
+                            .overlay(alignment: .leading) {
+                                if number == progress.stopNumber {
+                                    GeometryReader { Capsule().fill(Theme.Colors.route).frame(width: $0.size.width / 2) }
+                                }
+                            }
+                            .frame(height: 6)
                     }
                 }
                 .accessibilityHidden(true)
@@ -89,15 +100,36 @@ struct TourSheet: View {
         let rows = itemRows(of: stop)
         VStack(spacing: 0) {
             ForEach(rows) { item in
-                TourItemRow(model: model, item: item)
+                TourItemRow(model: model, item: item, settled: settled)
                 if item.id != rows.last?.id { Divider().overlay(Theme.Colors.separator) }
             }
         }
 
-        if snapshot.unresolvedProductCount > 0 {
-            Text("\(snapshot.unresolvedProductCount) Artikel ohne Standort im Markt")
-                .font(.footnote)
-                .foregroundStyle(Theme.Colors.secondaryText)
+        let unresolved = snapshot.unresolvedItems
+        if !unresolved.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Button { showsUnresolved.toggle() } label: {
+                    HStack(spacing: Theme.Spacing.small) {
+                        Text("\(unresolved.count) Artikel ohne Standort im Markt")
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: showsUnresolved ? "chevron.up" : "chevron.down")
+                            .accessibilityHidden(true)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+                }
+                .buttonStyle(QuietButtonStyle())
+                .accessibilityValue(showsUnresolved ? Text("Ausgeklappt") : Text("Eingeklappt"))
+                .accessibilityIdentifier("tourUnresolved")
+                if showsUnresolved {
+                    ForEach(unresolved) { item in
+                        Text(item.quantity > 1 ? "\(item.name), \(item.quantity) Stück" : item.name)
+                            .font(Theme.Fonts.secondary)
+                            .foregroundStyle(Theme.Colors.ink)
+                            .padding(.vertical, 4)
+                    }
+                }
+            }
         }
     }
 
@@ -112,20 +144,20 @@ struct TourSheet: View {
             arrivalActions(suggestion, stop: stop)
         } else {
             HStack(spacing: Theme.Spacing.medium) {
-                Button {
-                    model.completeCurrentStop()
-                } label: {
+                Button(action: settled { model.completeCurrentStop(ifStill: stop.id) }) {
                     Label("Alles gefunden", systemImage: "checkmark")
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                moreMenu
+                moreMenu(stop)
             }
         }
     }
 
-    private var moreMenu: some View {
+    private func moreMenu(_ stop: ShoppingStop) -> some View {
         Menu {
-            Button { model.skipCurrentStop() } label: { Label("Stopp überspringen", systemImage: "forward.end") }
+            Button(action: settled { model.skipCurrentStop(ifStill: stop.id) }) {
+                Label("Stopp überspringen", systemImage: "forward.end")
+            }
             Button { model.replan() } label: { Label("Neu planen", systemImage: "arrow.triangle.2.circlepath") }
             Button { model.toggleRouteMode() } label: {
                 Label("Reihenfolge: \(snapshot.routeMode.title)", systemImage: "arrow.up.arrow.down")
@@ -152,14 +184,20 @@ struct TourSheet: View {
                 .font(Theme.Fonts.row)
                 .foregroundStyle(Theme.Colors.ink)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: Theme.Spacing.medium) {
-                Button("Ja, erledigt") { model.confirmArrival() }
+            let large = dynamicTypeSize.isAccessibilitySize
+            let layout = large
+                ? AnyLayout(VStackLayout(spacing: Theme.Spacing.small))
+                : AnyLayout(HStackLayout(spacing: Theme.Spacing.medium))
+            layout {
+                Button("Ja, erledigt", action: settled { model.confirmArrival(ifStill: stop.id) })
                     .buttonStyle(PrimaryButtonStyle())
                     .accessibilityIdentifier("arrivalSuggestionYes")
-                Button("Noch nicht") { model.rejectArrival() }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityIdentifier("arrivalSuggestionNo")
-                moreMenu
+                HStack(spacing: Theme.Spacing.medium) {
+                    Button("Noch nicht", action: settled { model.rejectArrival() })
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityIdentifier("arrivalSuggestionNo")
+                    moreMenu(stop)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -173,7 +211,7 @@ struct TourSheet: View {
         let text = if items.allSatisfy({ $0.status == .skipped }) {
             String(localized: "\(area) übersprungen")
         } else if items.allSatisfy({ $0.status == .missing }) {
-            String(localized: "\(area): nicht gefunden")
+            String(localized: "\(items.map(\.name).formatted(.list(type: .and))): nicht gefunden")
         } else {
             String(localized: "\(area) abgehakt")
         }
@@ -182,7 +220,7 @@ struct TourSheet: View {
                 .font(Theme.Fonts.secondary)
                 .foregroundStyle(Theme.Colors.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Rückgängig") { model.undoLastStopCompletion() }
+            Button("Rückgängig", action: settled { model.undoLastStopCompletion() })
                 .font(Theme.Fonts.secondary.weight(.semibold))
                 .foregroundStyle(Theme.Colors.brandText)
                 .buttonStyle(QuietButtonStyle())
@@ -194,30 +232,55 @@ struct TourSheet: View {
 
     // MARK: Finished
 
+    /// Entries without a shelf in this store, ticked ones included, so that a tick can be taken back.
+    private var withoutShelfItems: [ShoppingListItem] {
+        (snapshot.unresolvedItems + snapshot.completedItems.filter { floor.shelf(forLayoutCode: $0.layoutCode) == nil })
+            .sorted { $0.effectiveSortOrder < $1.effectiveSortOrder }
+    }
+
     private var finishedContent: some View {
         let summary = snapshot.tourSummary
-        let rows: [(String, Int)] = [(String(localized: "Gefunden"), summary.found)] + [
+        let onlyWithoutShelf = summary.found + summary.notFound + summary.skipped == 0 && summary.withoutShelf > 0
+        let rows: [(String, Int)] = [
+            (String(localized: "Gefunden"), summary.found),
             (String(localized: "Nicht gefunden"), summary.notFound),
             (String(localized: "Übersprungen"), summary.skipped),
-            (String(localized: "Ohne Standort im Markt"), summary.withoutShelf),
         ].filter { $0.1 > 0 }
-        return VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
-            Text("Geschafft")
+        let loose = withoutShelfItems
+        return VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+            Text(onlyWithoutShelf ? "Kein Standort im Markt" : "Geschafft")
                 .font(Theme.Fonts.sheetTitle)
                 .foregroundStyle(Theme.Colors.ink)
                 .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                ForEach(rows, id: \.0) { title, count in
-                    HStack {
-                        Text(title)
-                        Spacer(minLength: Theme.Spacing.medium)
-                        Text(verbatim: "\(count)").fontWeight(.semibold).monospacedDigit()
+            if !rows.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(rows, id: \.0) { title, count in
+                        HStack {
+                            Text(title)
+                            Spacer(minLength: Theme.Spacing.medium)
+                            Text(verbatim: "\(count)").fontWeight(.semibold).monospacedDigit()
+                        }
+                        .font(.body)
+                        .foregroundStyle(Theme.Colors.ink)
+                        .frame(minHeight: Theme.minimumHitSize)
+                        .accessibilityElement(children: .combine)
+                        if title != rows.last?.0 { Divider().overlay(Theme.Colors.separator) }
                     }
-                    .font(.body)
-                    .foregroundStyle(Theme.Colors.ink)
-                    .frame(minHeight: Theme.minimumHitSize)
-                    .accessibilityElement(children: .combine)
-                    if title != rows.last?.0 { Divider().overlay(Theme.Colors.separator) }
+                }
+            }
+            if !loose.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ohne Standort im Markt")
+                        .font(Theme.Fonts.row)
+                        .foregroundStyle(Theme.Colors.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Frag dafür das Personal.")
+                        .font(Theme.Fonts.secondary)
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                    ForEach(loose) { item in
+                        TourItemRow(model: model, item: item, offersNotFound: false, settled: settled)
+                        if item.id != loose.last?.id { Divider().overlay(Theme.Colors.separator) }
+                    }
                 }
             }
         }
@@ -225,12 +288,12 @@ struct TourSheet: View {
 
     private var finishedActions: some View {
         VStack(spacing: Theme.Spacing.small) {
-            Button("Einkauf abschließen") {
+            Button("Einkauf abschließen", action: settled {
                 model.stopTour()
                 model.router.open(.shopping)
-            }
+            })
             .buttonStyle(PrimaryButtonStyle())
-            Button("Liste ansehen") { model.router.open(.shopping) }
+            Button("Liste ansehen", action: settled { model.router.open(.shopping) })
                 .font(Theme.Fonts.secondary.weight(.semibold))
                 .foregroundStyle(Theme.Colors.brandText)
                 .buttonStyle(QuietButtonStyle())
@@ -242,6 +305,8 @@ struct TourSheet: View {
 private struct TourItemRow: View {
     let model: AppModel
     let item: ShoppingListItem
+    var offersNotFound = true
+    let settled: (@escaping () -> Void) -> () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -249,9 +314,7 @@ private struct TourItemRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: Theme.Spacing.small))
         layout {
-            Button {
-                model.toggleItem(item)
-            } label: {
+            Button(action: settled { model.toggleItem(item) }) {
                 HStack(spacing: Theme.Spacing.large) {
                     Image(systemName: symbol)
                         .font(.title2)
@@ -286,10 +349,15 @@ private struct TourItemRow: View {
             .accessibilityValue(item.status.badgeTitle)
             .accessibilityIdentifier("tourItem")
 
-            if item.status == .open {
-                Button("Nicht gefunden") { model.markItemNotFound(item) }
-                    .font(.footnote)
-                    .foregroundStyle(Theme.Colors.secondaryText)
+            if item.status == .open && offersNotFound {
+                Button(action: settled { model.markItemNotFound(item) }) {
+                    Text("Nicht gefunden")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Theme.Colors.secondaryText)
+                        .padding(.horizontal, Theme.Spacing.medium)
+                        .padding(.vertical, Theme.Spacing.small)
+                        .overlay(Capsule().strokeBorder(Theme.Colors.controlOutline.opacity(0.7), lineWidth: 1))
+                }
                     .buttonStyle(QuietButtonStyle())
                     .accessibilityLabel("\(item.name) nicht gefunden")
             }

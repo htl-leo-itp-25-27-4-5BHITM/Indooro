@@ -188,14 +188,18 @@ final class AppModel {
         sessionManager.stopSession()
     }
 
-    func completeCurrentStop() {
+    /// `stopID`: the stop the tapped control was drawn for. A late second tap names a stop that is no longer current
+    /// and does nothing.
+    func completeCurrentStop(ifStill stopID: String? = nil) {
         let stop = sessionManager.snapshot?.currentStop
+        guard stopID == nil || stopID == stop?.id else { return }
         sessionManager.markCurrentStopDone()
         offerSuggestion(after: stop)
     }
 
-    func skipCurrentStop() {
+    func skipCurrentStop(ifStill stopID: String? = nil) {
         let stop = sessionManager.snapshot?.currentStop
+        guard stopID == nil || stopID == stop?.id else { return }
         sessionManager.skipCurrentStop()
         offerSuggestion(after: stop)
     }
@@ -208,7 +212,8 @@ final class AppModel {
     }
 
     /// „Bist du bei …?“ answered with „Ja, erledigt“.
-    func confirmArrival() {
+    func confirmArrival(ifStill stopID: String? = nil) {
+        guard stopID == nil || stopID == sessionManager.snapshot?.currentStop?.id else { return }
         if navigationSession.acceptArrivalSuggestion() != nil { completeCurrentStop() }
     }
 

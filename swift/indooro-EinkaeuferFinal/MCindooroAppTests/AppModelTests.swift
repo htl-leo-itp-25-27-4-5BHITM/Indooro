@@ -8,11 +8,11 @@ import XCTest
 @MainActor
 final class AppModelTests: XCTestCase {
     private var client: FakeAPIClient!
-    private var model: AppModel!
+    fileprivate var model: AppModel!
 
-    private let bread = Product(id: 1, name: "Brot", price: 1, layoutCode: "310/1")
-    private let milk = Product(id: 2, name: "Milch", price: 1, layoutCode: "320/1")
-    private let water = Product(id: 3, name: "Wasser", price: 1, layoutCode: "330/1")
+    fileprivate let bread = Product(id: 1, name: "Brot", price: 1, layoutCode: "310/1")
+    fileprivate let milk = Product(id: 2, name: "Milch", price: 1, layoutCode: "320/1")
+    fileprivate let water = Product(id: 3, name: "Wasser", price: 1, layoutCode: "330/1")
     private let unknown = Product(id: 4, name: "Kerze", price: 1, layoutCode: "999/9")
 
     override func setUp() async throws {
@@ -25,9 +25,9 @@ final class AppModelTests: XCTestCase {
         await model.selectStore(StoreFixtures.storeA).value
     }
 
-    private var tour: ShoppingSessionManager { model.sessionManager }
+    fileprivate var tour: ShoppingSessionManager { model.sessionManager }
 
-    private func startTour(_ products: [Product]) throws {
+    fileprivate func startTour(_ products: [Product]) throws {
         products.forEach { model.add(product: $0) }
         model.startTour(listID: try XCTUnwrap(model.listManager.selectedList?.id))
     }
@@ -235,5 +235,26 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(opened)
         XCTAssertEqual(fresh.storeContext.activeStore?.storeCode, "A-1")
         XCTAssertEqual(fresh.sessionManager.snapshot?.orderedStops.count, 1)
+    }
+}
+extension AppModelTests {
+    /// A double tap: the second call still names the stop the button was drawn for and must do nothing.
+    func testAnActionForAStopThatIsNoLongerCurrentIsIgnored() throws {
+        try startTour([bread, milk, water])
+        let first = try XCTUnwrap(tour.snapshot?.currentStop?.id)
+        model.completeCurrentStop(ifStill: first)
+        model.completeCurrentStop(ifStill: first)
+        model.skipCurrentStop(ifStill: first)
+        model.confirmArrival(ifStill: first)
+        XCTAssertEqual(tour.snapshot?.tourProgress, TourProgress(stopNumber: 2, stopCount: 3))
+    }
+
+    func testTheUndoOfferExpiresInItsOwner() async throws {
+        tour.undoLifetime = .milliseconds(20)
+        try startTour([bread, milk])
+        model.completeCurrentStop()
+        XCTAssertNotNil(tour.lastLeftStop)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertNil(tour.lastLeftStop)
     }
 }

@@ -1,3 +1,4 @@
+import UIKit
 import IndooroModels
 import Foundation
 import Combine
@@ -852,8 +853,20 @@ final class ShoppingSessionManager: ObservableObject {
     @Published private(set) var activeListID: UUID?
     @Published private(set) var routeMode: ShoppingRouteMode = .optimized
     @Published private(set) var snapshot: ShoppingRouteSnapshot?
-    /// `nil`: nothing to undo.
-    @Published private(set) var lastLeftStop: LeftStop?
+    /// `nil`: nothing to undo. Expires here, so no view can show an expired „Rückgängig“ again.
+    @Published private(set) var lastLeftStop: LeftStop? {
+        didSet {
+            undoExpiry?.cancel()
+            // VoiceOver users need more than five seconds, so their offer stays until the next stop.
+            guard lastLeftStop != nil, !UIAccessibility.isVoiceOverRunning else { return }
+            undoExpiry = Task { [weak self, undoLifetime] in
+                try? await Task.sleep(for: undoLifetime)
+                if !Task.isCancelled { self?.lastLeftStop = nil }
+            }
+        }
+    }
+    var undoLifetime: Duration = .seconds(5)
+    private var undoExpiry: Task<Void, Never>?
     @Published private(set) var revision = 0
 
     private let listManager: ShoppingListManager
