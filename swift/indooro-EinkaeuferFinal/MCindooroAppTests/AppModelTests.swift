@@ -91,7 +91,7 @@ final class AppModelTests: XCTestCase {
         let snapshot = try XCTUnwrap(tour.snapshot)
         XCTAssertTrue(snapshot.isFinished)
         XCTAssertNil(snapshot.tourProgress)
-        XCTAssertEqual(snapshot.tourSummary, TourSummary(found: 2, skipped: 1, withoutShelf: 1))
+        XCTAssertEqual(snapshot.tourSummary, TourSummary(found: 2, notFound: 0, skipped: 1, withoutShelf: 1))
         XCTAssertTrue(tour.isActive)
         model.stopTour()
         XCTAssertFalse(tour.isActive)
@@ -129,9 +129,21 @@ final class AppModelTests: XCTestCase {
         let milkItem = try XCTUnwrap(model.listManager.selectedList?.items.first { $0.productID == 2 })
         model.markItemNotFound(milkItem)
         XCTAssertEqual(tour.snapshot?.orderedStops.count, 2)
-        XCTAssertEqual(tour.snapshot?.tourSummary.skipped, 1)
+        XCTAssertEqual(tour.snapshot?.tourSummary.notFound, 1)
+        XCTAssertEqual(tour.snapshot?.tourSummary.skipped, 0)
         model.toggleItem(try XCTUnwrap(model.listManager.selectedList?.items.first { $0.productID == 2 }))
         XCTAssertEqual(tour.snapshot?.orderedStops.count, 3)
+    }
+
+    func testNotFoundOnTheLastItemLeavesTheStopAndCanBeUndone() throws {
+        try startTour([bread])
+        let item = try XCTUnwrap(tour.snapshot?.currentStop?.items.first)
+        model.markItemNotFound(item)
+        XCTAssertEqual(model.listManager.selectedList?.items.first?.status, .missing)
+        XCTAssertEqual(tour.snapshot?.isFinished, true)
+        XCTAssertEqual(tour.snapshot?.tourSummary, TourSummary(found: 0, notFound: 1, skipped: 0, withoutShelf: 0))
+        model.undoLastStopCompletion()
+        XCTAssertEqual(tour.snapshot?.currentStop?.items.map(\.id), [item.id])
     }
 
     func testAnotherStoreDuringATourPlansTheOpenItemsAgain() async throws {

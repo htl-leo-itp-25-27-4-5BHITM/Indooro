@@ -815,7 +815,7 @@ struct TourProgress: Equatable {
 struct TourSummary: Equatable {
     /// Status done.
     let found: Int
-    /// Skipped or not found.
+    let notFound: Int
     let skipped: Int
     /// Still open, because no shelf of the active store carries them.
     let withoutShelf: Int
@@ -831,7 +831,11 @@ extension ShoppingRouteSnapshot {
 
     var tourSummary: TourSummary {
         let found = completedItems.count { $0.status == .done }
-        return TourSummary(found: found, skipped: completedItems.count - found, withoutShelf: unresolvedItems.count)
+        let notFound = completedItems.count { $0.status == .missing }
+        return TourSummary(
+            found: found, notFound: notFound, skipped: completedItems.count - found - notFound,
+            withoutShelf: unresolvedItems.count
+        )
     }
 }
 
@@ -975,7 +979,7 @@ final class ShoppingSessionManager: ObservableObject {
 
     /// Erledigt/uebersprungen wirkt auf den gespeicherten aktiven Stopp. Die Session rueckt auf den
     /// naechsten Stopp des gespeicherten Plans vor; es wird nichts neu optimiert.
-    private func advanceCurrentStop(
+    func advanceCurrentStop(
         status: ShoppingListItemStatus
     ) {
         guard let activeListID,
