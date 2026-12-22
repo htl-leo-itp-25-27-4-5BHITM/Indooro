@@ -183,7 +183,8 @@ struct SearchPage: View {
                 Text(category == nil ? "Keine Treffer für „\(query)“" : "Keine Produkte in diesem Bereich")
                     .font(Theme.Fonts.row)
                     .foregroundStyle(Theme.Colors.ink)
-                Text(category == nil ? "Probiere einen anderen Suchbegriff." : "Wähle „Alle“ oder suche oben nach einem Produkt.")
+                Text(category == nil ? "Probiere einen anderen Suchbegriff."
+                     : label == .all ? "Suche oben nach einem Produkt." : "Wähle „Alle“ oder suche oben nach einem Produkt.")
                     .font(Theme.Fonts.secondary)
                     .foregroundStyle(Theme.Colors.secondaryText)
             }
