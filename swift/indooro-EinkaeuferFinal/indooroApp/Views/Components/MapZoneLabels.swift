@@ -290,7 +290,7 @@ struct MapZoneLabelLayer: View {
     var body: some View {
         MapZoneLabelContent(layer: self)
             // Cap Dynamic Type so labels never outgrow the map.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

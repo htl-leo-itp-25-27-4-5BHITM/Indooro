@@ -12,6 +12,7 @@ struct StoreMapPage: View {
     @ObservedObject private var sessionManager: ShoppingSessionManager
 
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var mapScale: Double = 1.0
     @State private var showsSettings = false
     @State private var showsARRoute = false
@@ -80,7 +81,8 @@ struct StoreMapPage: View {
                     Spacer(minLength: 0)
                     if !showsSearch {
                         // Something of the map stays visible above the sheet.
-                        sheet(maxHeight: max(120, geo.size.height - topHeight - 150))
+                        // With large text the sheet scrolls earlier, so the current stop stays on the map.
+                        sheet(maxHeight: max(120, geo.size.height - topHeight - (dynamicTypeSize >= .xxxLarge ? 230 : 150)))
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomHeight = $0 }
                             .onDisappear { bottomHeight = 0 }
                     }
