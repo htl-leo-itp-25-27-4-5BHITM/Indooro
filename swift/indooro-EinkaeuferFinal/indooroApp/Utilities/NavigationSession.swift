@@ -67,6 +67,8 @@ final class NavigationSession: ObservableObject {
     private var core = NavigationSessionCore()
     /// The session as it was before the last stop was left, so that „Rückgängig“ restores order and origin.
     private var beforeLastStop: NavigationSessionCore?
+    /// Position set by the shopper that ended with the last stop.
+    private var positionBeforeLastStop: ShopperPosition?
     private var arrivalDetector: ArrivalSuggestionDetector
     /// Zeitstempel des letzten Positionsticks (gleiche Uhr wie der Detektor), fuer „Noch nicht“.
     private var lastTickTimestamp: TimeInterval = 0
@@ -161,6 +163,8 @@ final class NavigationSession: ObservableObject {
         seedPosition()
         clearArrivalSuggestion()
         let before = beforeLastStop
+        let setPosition = beaconManager.isPositionTrusted ? nil : positionBeforeLastStop
+        positionBeforeLastStop = nil
         beforeLastStop = nil
         let order = (before?.plan ?? plan).map(\.id)
         let position = { (stop: NavigationStop) in stop.id == id ? -1 : order.firstIndex(of: stop.id) ?? order.count }
@@ -171,6 +175,7 @@ final class NavigationSession: ObservableObject {
         if let before, !beaconManager.isPositionTrusted {
             core = before
             core.listChanged(plan: restored)
+            if let setPosition { beaconManager.restoreManualPosition(setPosition) }
         } else if core.mode == .tour {
             core.replanRequested(plan: restored)
         } else {
@@ -199,6 +204,8 @@ final class NavigationSession: ObservableObject {
         seedPosition()
         clearArrivalSuggestion()
         beforeLastStop = core
+        positionBeforeLastStop = beaconManager.dropManualPosition()
+        if positionBeforeLastStop != nil { snapshotPosition = nil }
         core.stopCompleted()
         publish()
     }
@@ -210,6 +217,7 @@ final class NavigationSession: ObservableObject {
         seedPosition()
         clearArrivalSuggestion()
         beforeLastStop = core
+        positionBeforeLastStop = nil
         core.stopSkipped()
         publish()
     }

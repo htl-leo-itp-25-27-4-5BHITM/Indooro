@@ -280,13 +280,13 @@ WHILE a beacon position is not trusted (low confidence, fewer than three beacon 
 
 ## ADDED Requirements
 
-### Requirement: Store change during a tour plans the open items again
-WHEN another store becomes active during a shopping tour, the tour SHALL stay active: the app SHALL look up the open items on the new floor plan and plan their stops from the entrance, SHALL list items without a shelf there as not assigned, SHALL keep the status of completed items, and SHALL forget the position of the previous store.
+### Requirement: Another store ends the tour
+A shopping tour SHALL belong to the store it was started in. WHEN another store becomes active during a tour, the app SHALL end the tour, SHALL keep the status of every list item, SHALL forget the position of the previous store, and SHALL look up the open items in the new store (see „Places are looked up again by product id“ in `mobile-shopping-lists`), so that a new tour can start there. A tour that was started before any store was active SHALL stay active when the first store opens. A failed store selection SHALL change nothing.
 
-#### Scenario: Store with fewer shelves
-- **GIVEN** a tour with three open stops in store A and one of the three shelf codes exists in store B
+#### Scenario: Store without the listed products
+- **GIVEN** a tour in store A with one finished and two open items, and store B sells none of the products
 - **WHEN** store B becomes active
-- **THEN** the tour has one stop, two items are listed without a shelf, and the route starts at the entrance of store B
+- **THEN** no tour is active, no finished state is shown, the list still has two open items, and „Einkauf starten“ is disabled with the reason
 
 ## REMOVED Requirements
 

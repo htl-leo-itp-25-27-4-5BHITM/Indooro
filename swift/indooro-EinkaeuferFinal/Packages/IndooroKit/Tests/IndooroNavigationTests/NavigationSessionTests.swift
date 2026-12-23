@@ -416,10 +416,16 @@ final class NavigationSessionTests: XCTestCase {
         XCTAssertTrue(core.hasTrustedPosition)
         XCTAssertEqual(core.lastPosition, SIMD2<Float>(12.5, 5.5))
 
-        // Stopp erledigt: Route baut von der manuellen Position, nicht vom Fallback am verlassenen Stopp.
+        // Uebersprungen sagt nichts ueber den Standort: Route baut von der manuellen Position.
+        var skipped = core
+        skipped.stopSkipped()
+        XCTAssertEqual(skipped.routeOriginKind, .position)
+        XCTAssertEqual(skipped.activeRoute?.points.first, SIMD2<Float>(12.5, 5.5))
+
+        // Erledigt: der Kunde steht am verlassenen Stopp, die manuelle Position gilt nicht mehr.
         core.stopCompleted()
-        XCTAssertEqual(core.routeOriginKind, .position)
-        XCTAssertEqual(core.activeRoute?.points.first, SIMD2<Float>(12.5, 5.5))
+        XCTAssertFalse(core.hasTrustedPosition)
+        guard case .lastStop = core.routeOriginKind else { return XCTFail("Route beginnt nicht am erledigten Stopp") }
     }
 
     func testTrustedTickEndsManualHoldSoLaterUntrustedTickDropsTrust() {

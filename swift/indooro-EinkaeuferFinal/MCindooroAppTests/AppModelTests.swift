@@ -237,20 +237,38 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(tour.snapshot?.orderedStops.map(\.id), order)
     }
 
-    func testAnotherStoreDuringATourPlansTheOpenItemsAgain() async throws {
+    func testAnotherStoreEndsTheTourAndKeepsTheList() async throws {
         try startTour([bread, milk, water])
         model.beaconManager.setManualUserPosition(CGPoint(x: 10, y: 10))
+        model.skipCurrentStop()
         client.answers["/products/by-ids"] = .success(ListRefreshAnswer.json([milk]))
         await model.selectStore(StoreFixtures.storeB).value
 
-        XCTAssertTrue(tour.isActive)
-        let replanned = await eventually { self.tour.snapshot?.orderedStops.count == 1 }
-        XCTAssertTrue(replanned)
-        XCTAssertEqual(tour.snapshot?.currentStop?.items.map(\.productID), [2])
-        XCTAssertEqual(tour.snapshot?.tourSummary.withoutShelf, 2)
-        XCTAssertEqual(model.navigationSession.activeStopID, tour.snapshot?.currentStop?.id)
+        XCTAssertFalse(tour.isActive)
+        XCTAssertNil(tour.snapshot)
+        XCTAssertNil(tour.lastLeftStop)
         XCTAssertNil(model.beaconManager.position)
-        XCTAssertEqual(model.navigationSession.routeOriginKind, .entrance)
+        XCTAssertEqual(model.navigationSession.mode, .idle)
+        XCTAssertEqual(model.listManager.selectedList?.openItemCount, 2)
+    }
+
+    func testAPositionSetByTheShopperEndsWithTheNextFinishedStop() throws {
+        try startTour([bread, milk, water])
+        model.beaconManager.setManualUserPosition(CGPoint(x: 10, y: 10))
+        let set = model.beaconManager.position
+        XCTAssertEqual(model.navigationSession.routeOriginKind, .position)
+
+        model.completeCurrentStop()
+        XCTAssertNil(model.beaconManager.position)
+        guard case .lastStop = model.navigationSession.routeOriginKind else { return XCTFail("Route beginnt nicht am letzten Stopp") }
+
+        model.undoLastStopCompletion()
+        XCTAssertEqual(model.beaconManager.position, set)
+        XCTAssertEqual(model.navigationSession.routeOriginKind, .position)
+
+        // A skipped stop says nothing about where the shopper is.
+        model.skipCurrentStop()
+        XCTAssertEqual(model.beaconManager.position, set)
     }
 
     func testFailedSelectionDuringATourChangesNothing() async throws {

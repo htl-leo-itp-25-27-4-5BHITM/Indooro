@@ -494,7 +494,14 @@ public struct NavigationSessionCore {
     }
 
     /// Stopp erledigt: der naechste Stopp des gespeicherten Plans wird aktiv.
+    /// Eine manuell gesetzte Position gilt danach nicht mehr: der Kunde steht am erledigten Stopp, also beginnt die
+    /// naechste Route dort.
     public mutating func stopCompleted() {
+        if manualPositionHolds {
+            manualPositionHolds = false
+            hasTrustedPosition = false
+            lastPosition = nil
+        }
         advanceToNextStop()
     }
 

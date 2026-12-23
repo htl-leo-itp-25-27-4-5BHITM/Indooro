@@ -70,6 +70,14 @@ The iOS positioning pipeline SHALL report for every tick a display state: live (
 
 ## ADDED Requirements
 
+### Requirement: A manual position ends with the next finished stop
+A position the shopper set by tap or QR code SHALL stay trusted across untrusted ticks until a trusted tick replaces it, another store opens, or a tour stop is finished. WHEN a stop is finished while such a position holds, the app SHALL drop the position and start the next route at the finished stop; „Rückgängig“ SHALL bring the position back. A skipped stop SHALL NOT end the position.
+
+#### Scenario: Position set before the first stop
+- **GIVEN** positioning is „Ohne Ortung“, the shopper has set the position and a tour with three stops is active
+- **WHEN** the shopper finishes the first stop
+- **THEN** no position marker is shown and the route and distance start at the first stop
+
 ### Requirement: Every shown position carries its source
 The iOS app SHALL publish exactly one shopper position with a source (`beacon`, `manual` for a tap, `anchor` for a scanned QR code, `simulated`) and a trust flag. A position the shopper set SHALL stay in place until a trusted beacon position replaces it or another store becomes active.
 

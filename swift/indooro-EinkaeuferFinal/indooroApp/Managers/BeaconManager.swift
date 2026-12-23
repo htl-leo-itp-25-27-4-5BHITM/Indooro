@@ -368,6 +368,20 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         runManualCalibration(SIMD2<Float>(Float(point.x), Float(point.y)), source: source)
     }
 
+    /// The shopper finished a stop: a position they set before is where they were, not where they are.
+    /// Returns it, so that „Rückgängig“ can bring it back.
+    func dropManualPosition() -> ShopperPosition? {
+        guard manualPositionHolds, let set = position else { return nil }
+        manualPositionHolds = false
+        setPosition(nil)
+        return set
+    }
+
+    func restoreManualPosition(_ set: ShopperPosition) {
+        manualPositionHolds = true
+        setPosition(set)
+    }
+
     func calibrateAtCurrentEstimate() {
         guard let userPosition else { return }
         setManualUserPosition(userPosition)

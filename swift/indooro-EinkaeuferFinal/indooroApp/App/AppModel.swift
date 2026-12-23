@@ -345,13 +345,15 @@ final class AppModel {
 
     /// Everything that depends on the floor follows here, in this order, before any view draws the new floor.
     ///
-    /// Another store during a tour: the tour goes on. Its open items are looked up on the new floor and planned again;
-    /// items without a shelf there are listed as such, done items stay done. A single target belongs to the old
-    /// store's assortment and is dropped.
+    /// A tour and a single target belong to one store: another store ends both. The list keeps its open and done
+    /// items; its places are looked up again for the new store.
     private func activeLayoutChanged(from previous: ActiveLayout?) {
         guard let layout = storeContext.layout else { return }
         let isOtherStore = previous?.store?.id != layout.store?.id
-        if isOtherStore, previous?.store != nil { router.targetProduct = nil }
+        if isOtherStore, previous?.store != nil {
+            router.targetProduct = nil
+            if sessionManager.isActive { stopTour() }
+        }
         for search in [planningSearch, mapSearch] { search.setActiveStore(code: storeContext.activeStoreCode) }
 
         if let store = layout.store, layout.origin == .manual {
@@ -359,6 +361,7 @@ final class AppModel {
         }
         planFromTheFloor(forgettingPosition: isOtherStore)
         if isOtherStore {
+            // A tour can start without a store; its list may not be the selected one.
             for listID in Set([sessionManager.activeListID, listManager.selectedList?.id].compactMap(\.self)) {
                 listRefresher.refresh(listID: listID)
             }
