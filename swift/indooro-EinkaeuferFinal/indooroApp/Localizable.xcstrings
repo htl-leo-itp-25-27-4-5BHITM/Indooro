@@ -1,6 +1,166 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    "%lld Artikel nicht gekauft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Artikel nicht gekauft"
+          }
+        }
+      }
+    },
+    "Ausgeklappt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeklappt"
+          }
+        }
+      }
+    },
+    "Eingeklappt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt"
+          }
+        }
+      }
+    },
+    "Kein Standort im Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Standort im Markt"
+          }
+        }
+      }
+    },
+    "Frag dafür das Personal.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag dafür das Personal."
+          }
+        }
+      }
+    },
+    "%lld Artikel nicht verfügbar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Artikel nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Nicht verfügbar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verfügbar"
+          }
+        }
+      }
+    },
+    "Keiner deiner Artikel hat einen Standort in diesem Markt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner deiner Artikel hat einen Standort in diesem Markt."
+          }
+        }
+      }
+    },
+    "Liste löschen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste löschen?"
+          }
+        }
+      }
+    },
+    "„%@“ wird mit allen Artikeln gelöscht.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird mit allen Artikeln gelöscht."
+          }
+        }
+      }
+    },
+    "Erledigtes entfernen?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigtes entfernen?"
+          }
+        }
+      }
+    },
+    "Erledigte Artikel: %lld. Sie werden aus der Liste entfernt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigte Artikel: %lld. Sie werden aus der Liste entfernt."
+          }
+        }
+      }
+    },
+    "Suche oben nach einem Produkt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche oben nach einem Produkt."
+          }
+        }
+      }
+    },
+    "Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu."
+          }
+        }
+      }
+    },
+    "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt."
+          }
+        }
+      }
+    },
+    "Entfernen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
     "%@ (%lld)": {
       "localizations": {
         "de": {
@@ -311,16 +471,6 @@
         }
       }
     },
-    "Aktive Einkaufstour": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktive Einkaufstour"
-          }
-        }
-      }
-    },
     "Aktive Sitzung: %@": {
       "localizations": {
         "de": {
@@ -587,56 +737,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Debug"
-          }
-        }
-      }
-    },
-    "Dein Einkauf": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein Einkauf"
-          }
-        }
-      }
-    },
-    "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal."
-          }
-        }
-      }
-    },
-    "Die beste Reihenfolge ist: Einkauf planen, kurz prüfen und dann mit der Karte durch den Markt gehen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die beste Reihenfolge ist: Einkauf planen, kurz prüfen und dann mit der Karte durch den Markt gehen."
-          }
-        }
-      }
-    },
-    "Direkt zur Karte": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Direkt zur Karte"
-          }
-        }
-      }
-    },
-    "Einführung anzeigen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einführung anzeigen"
           }
         }
       }
@@ -931,16 +1031,6 @@
         }
       }
     },
-    "Hilfe": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hilfe"
-          }
-        }
-      }
-    },
     "Hinzufügen": {
       "localizations": {
         "de": {
@@ -1041,16 +1131,6 @@
         }
       }
     },
-    "Karte öffnen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karte öffnen"
-          }
-        }
-      }
-    },
     "Kartengröße": {
       "localizations": {
         "de": {
@@ -1137,6 +1217,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine passenden Produkte"
+          }
+        }
+      }
+    },
+    "Bio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bio"
+          }
+        }
+      }
+    },
+    "Demeter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demeter"
+          }
+        }
+      }
+    },
+    "Hilfe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilfe"
           }
         }
       }
@@ -1691,32 +1801,12 @@
         }
       }
     },
-    "Plane deinen Einkauf und finde im Markt schnell den richtigen Weg.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plane deinen Einkauf und finde im Markt schnell den richtigen Weg."
-          }
-        }
-      }
-    },
     "Planung": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Planung"
-          }
-        }
-      }
-    },
-    "Planung öffnen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planung öffnen"
           }
         }
       }
@@ -1911,26 +2001,6 @@
         }
       }
     },
-    "Rezepte öffnen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rezepte öffnen"
-          }
-        }
-      }
-    },
-    "Route fortsetzen": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route fortsetzen"
-          }
-        }
-      }
-    },
     "Route beenden": {
       "localizations": {
         "de": {
@@ -1947,16 +2017,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route starten"
-          }
-        }
-      }
-    },
-    "Route, Produktziel und Standort auf einen Blick.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route, Produktziel und Standort auf einen Blick."
           }
         }
       }
@@ -2011,16 +2071,6 @@
         }
       }
     },
-    "So nutzt du Indooro am einfachsten": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So nutzt du Indooro am einfachsten"
-          }
-        }
-      }
-    },
     "Speichern": {
       "localizations": {
         "de": {
@@ -2047,6 +2097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start"
+          }
+        }
+      }
+    },
+    "Start: Eingang": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start: Eingang"
           }
         }
       }
@@ -2411,16 +2471,6 @@
         }
       }
     },
-    "Zutaten übernehmen und direkt durch den Markt routen.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zutaten übernehmen und direkt durch den Markt routen."
-          }
-        }
-      }
-    },
     "x%lld": {
       "localizations": {
         "de": {
@@ -2477,6 +2527,1036 @@
           "stringUnit": {
             "state": "translated",
             "value": "📡 Suche Position... (Brauche 3 Signale)"
+          }
+        }
+      }
+    },
+    "Simulation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulation"
+          }
+        }
+      }
+    },
+    "Simulierter Standort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierter Standort"
+          }
+        }
+      }
+    },
+    "Simulierter Standort, Position festlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierter Standort, Position festlegen"
+          }
+        }
+      }
+    },
+    "Der Marktplan konnte nicht gelesen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Marktplan konnte nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "Filialen konnten nicht gelesen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filialen konnten nicht gelesen werden."
+          }
+        }
+      }
+    },
+    "Filiale konnte nicht geladen werden.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filiale konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "Stopp %lld von %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp %1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "%@ wird geöffnet …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird geöffnet …"
+          }
+        }
+      }
+    },
+    "%lld Märkte": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Märkte"
+          }
+        }
+      }
+    },
+    "1 Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Markt"
+          }
+        }
+      }
+    },
+    "Aktueller Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktueller Markt"
+          }
+        }
+      }
+    },
+    "Dein Markt bestimmt Sortiment, Karte und Weg.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Markt bestimmt Sortiment, Karte und Weg."
+          }
+        }
+      }
+    },
+    "Einkauf": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf"
+          }
+        }
+      }
+    },
+    "Füge Produkte unter „Suchen“ hinzu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füge Produkte unter „Suchen“ hinzu."
+          }
+        }
+      }
+    },
+    "Markt oder Ort suchen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt oder Ort suchen"
+          }
+        }
+      }
+    },
+    "Markt wechseln": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt wechseln"
+          }
+        }
+      }
+    },
+    "Markt wird geladen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt wird geladen"
+          }
+        }
+      }
+    },
+    "Markt wählen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markt wählen"
+          }
+        }
+      }
+    },
+    "Märkte werden geladen …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Märkte werden geladen …"
+          }
+        }
+      }
+    },
+    "Noch kein Markt verfügbar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Markt verfügbar."
+          }
+        }
+      }
+    },
+    "Probiere einen anderen Suchbegriff oder suche unter „Suchen“ über Kategorien.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probiere einen anderen Suchbegriff oder suche unter „Suchen“ über Kategorien."
+          }
+        }
+      }
+    },
+    "So funktioniert Indooro": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So funktioniert Indooro"
+          }
+        }
+      }
+    },
+    "Suchen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        }
+      }
+    },
+    "Von der Liste entfernen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von der Liste entfernen"
+          }
+        }
+      }
+    },
+    "Weiter mit %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter mit %@"
+          }
+        }
+      }
+    },
+    "Wo kaufst du ein?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo kaufst du ein?"
+          }
+        }
+      }
+    },
+    "Märkte konnten nicht geladen werden. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Märkte konnten nicht geladen werden. %@"
+          }
+        }
+      }
+    },
+    "%@, %@ im Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ im Markt"
+          }
+        }
+      }
+    },
+    "%lld Stopps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Stopps"
+          }
+        }
+      }
+    },
+    "%lld Treffer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Treffer"
+          }
+        }
+      }
+    },
+    "1 Stopp": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Stopp"
+          }
+        }
+      }
+    },
+    "1 Treffer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Treffer"
+          }
+        }
+      }
+    },
+    "Alle Kategorien": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Kategorien"
+          }
+        }
+      }
+    },
+    "Alles erledigt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles erledigt"
+          }
+        }
+      }
+    },
+    "Artikel hinzufügen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artikel hinzufügen"
+          }
+        }
+      }
+    },
+    "Artikel suchen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artikel suchen"
+          }
+        }
+      }
+    },
+    "Auf der Liste: %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Liste: %lld"
+          }
+        }
+      }
+    },
+    "Deine Liste ist leer. Suche die Artikel, die du heute brauchst.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Liste ist leer. Suche die Artikel, die du heute brauchst."
+          }
+        }
+      }
+    },
+    "Einkauf beenden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf beenden"
+          }
+        }
+      }
+    },
+    "Einkauf fortsetzen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf fortsetzen"
+          }
+        }
+      }
+    },
+    "Einkauf starten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf starten"
+          }
+        }
+      }
+    },
+    "Eins mehr": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eins mehr"
+          }
+        }
+      }
+    },
+    "Eins weniger": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eins weniger"
+          }
+        }
+      }
+    },
+    "Gib mindestens 3 Zeichen ein.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib mindestens 3 Zeichen ein."
+          }
+        }
+      }
+    },
+    "Keine Produkte in diesem Bereich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Produkte in diesem Bereich"
+          }
+        }
+      }
+    },
+    "Markiert den Artikel als erledigt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiert den Artikel als erledigt"
+          }
+        }
+      }
+    },
+    "Markiert den Artikel als offen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiert den Artikel als offen"
+          }
+        }
+      }
+    },
+    "Mehr": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr"
+          }
+        }
+      }
+    },
+    "Menge %lld von %@ ändern": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menge %lld von %@ ändern"
+          }
+        }
+      }
+    },
+    "Nicht gefunden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gefunden"
+          }
+        }
+      }
+    },
+    "Probiere einen anderen Suchbegriff.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probiere einen anderen Suchbegriff."
+          }
+        }
+      }
+    },
+    "Produkte werden gesucht …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Produkte werden gesucht …"
+          }
+        }
+      }
+    },
+    "Suche nach einem Produkt, zum Beispiel Milch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nach einem Produkt, zum Beispiel Milch."
+          }
+        }
+      }
+    },
+    "Suche nicht möglich": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche nicht möglich"
+          }
+        }
+      }
+    },
+    "Wähle „Alle“ oder suche oben nach einem Produkt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle „Alle“ oder suche oben nach einem Produkt."
+          }
+        }
+      }
+    },
+    "Zeigt das Produkt auf der Karte": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt das Produkt auf der Karte"
+          }
+        }
+      }
+    },
+    "ohne Standort im Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohne Standort im Markt"
+          }
+        }
+      }
+    },
+    "Übersprungen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Übersprungen"
+          }
+        }
+      }
+    },
+    "Bereiche: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereiche: %@."
+          }
+        }
+      }
+    },
+    "%@ (simuliert)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (simuliert)"
+          }
+        }
+      }
+    },
+    "%@ abgehakt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ abgehakt"
+          }
+        }
+      }
+    },
+    "%@ nicht gefunden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nicht gefunden"
+          }
+        }
+      }
+    },
+    "%@ übersprungen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ übersprungen"
+          }
+        }
+      }
+    },
+    "%@, %lld Stück": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld Stück"
+          }
+        }
+      }
+    },
+    "%@, festlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, festlegen"
+          }
+        }
+      }
+    },
+    "%@: nicht gefunden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: nicht gefunden"
+          }
+        }
+      }
+    },
+    "%lld Artikel ohne Standort im Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Artikel ohne Standort im Markt"
+          }
+        }
+      }
+    },
+    "Abgehakte Artikel bleiben abgehakt.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgehakte Artikel bleiben abgehakt."
+          }
+        }
+      }
+    },
+    "Alles gefunden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles gefunden"
+          }
+        }
+      }
+    },
+    "Auf der Karte anzeigen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Karte anzeigen"
+          }
+        }
+      }
+    },
+    "Auf der Liste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf der Liste"
+          }
+        }
+      }
+    },
+    "Bist du bei %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bist du bei %@?"
+          }
+        }
+      }
+    },
+    "Dieser Code gehört zu %@. Wechseln?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Code gehört zu %@. Wechseln?"
+          }
+        }
+      }
+    },
+    "Dieser Code gehört zu einer anderen Filiale.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Code gehört zu einer anderen Filiale."
+          }
+        }
+      }
+    },
+    "Eingang": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingang"
+          }
+        }
+      }
+    },
+    "Einkauf abschließen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf abschließen"
+          }
+        }
+      }
+    },
+    "Einkauf beenden?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkauf beenden?"
+          }
+        }
+      }
+    },
+    "Festlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festlegen"
+          }
+        }
+      }
+    },
+    "Filiale wird geladen …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filiale wird geladen …"
+          }
+        }
+      }
+    },
+    "Ganzen Markt zeigen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzen Markt zeigen"
+          }
+        }
+      }
+    },
+    "Gefunden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefunden"
+          }
+        }
+      }
+    },
+    "Geschafft": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschafft"
+          }
+        }
+      }
+    },
+    "Liste ansehen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste ansehen"
+          }
+        }
+      }
+    },
+    "Ohne Standort im Markt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Standort im Markt"
+          }
+        }
+      }
+    },
+    "Position festlegen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position festlegen"
+          }
+        }
+      }
+    },
+    "Reihenfolge: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reihenfolge: %@"
+          }
+        }
+      }
+    },
+    "Rückgängig": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückgängig"
+          }
+        }
+      }
+    },
+    "Simulierter Standort, keine Messung": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulierter Standort, keine Messung"
+          }
+        }
+      }
+    },
+    "Standort unbekannt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standort unbekannt"
+          }
+        }
+      }
+    },
+    "Standort ungenau": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standort ungenau"
+          }
+        }
+      }
+    },
+    "Stopp überspringen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopp überspringen"
+          }
+        }
+      }
+    },
+    "Suche schließen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche schließen"
+          }
+        }
+      }
+    },
+    "Tippe auf deinen Standort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf deinen Standort"
+          }
+        }
+      }
+    },
+    "Tippen setzt Position": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen setzt Position"
+          }
+        }
+      }
+    },
+    "Unbekannter Code – bitte anderen Code scannen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Code – bitte anderen Code scannen"
+          }
+        }
+      }
+    },
+    "Weg ausblenden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weg ausblenden"
+          }
+        }
+      }
+    },
+    "Weg zeigen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weg zeigen"
+          }
+        }
+      }
+    },
+    "Zur Liste": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur Liste"
+          }
+        }
+      }
+    },
+    "ab %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ab %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "ab Eingang %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ab Eingang %@"
+          }
+        }
+      }
+    },
+    "ca. %lld m": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ca. %lld m"
+          }
+        }
+      }
+    },
+    "noch %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noch %@"
+          }
+        }
+      }
+    },
+    "unter 1 m": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unter 1 m"
           }
         }
       }

@@ -13,7 +13,7 @@ final class AccessibilityUITests: XCTestCase {
     /// Planung bei der größten Schriftstufe: Suchfeld, Treffer und „Einplanen“ bleiben bedienbar.
     func testSearchAndPlanWorkAtAccessibilityXXL() {
         let app = UITestSupport.launchApp(contentSize: Self.accessibilityXXL)
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -49,8 +49,8 @@ final class AccessibilityUITests: XCTestCase {
 
         let hasRecipes = app.tabBars.buttons["Rezepte"].exists
         let titles = hasRecipes
-            ? ["Start", "Planung", "Rezepte", "Einkaufen", "Karte"]
-            : ["Start", "Planung", "Einkaufen", "Karte"]
+            ? ["Einkauf", "Suchen", "Rezepte", "Karte"]
+            : ["Einkauf", "Suchen", "Karte"]
 
         for title in titles {
             let tab = app.tabBars.buttons[title]
@@ -59,7 +59,7 @@ final class AccessibilityUITests: XCTestCase {
         }
     }
 
-    /// Tour bei XXL: Kartenzusammenfassung für VoiceOver und das Tour-Panel mit „Erledigt“.
+    /// Tour bei XXL: Kartenzusammenfassung für VoiceOver und das Tour-Panel mit „Alles gefunden“.
     func testMapSummaryAndTourPanelAtAccessibilityXXL() {
         let app = UITestSupport.launchApp(contentSize: Self.accessibilityXXL)
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
@@ -70,17 +70,17 @@ final class AccessibilityUITests: XCTestCase {
 
         UITestSupport.openStoreLayout(in: app)
 
-        UITestSupport.openTab("Einkaufen", in: app)
-        let startTour = app.buttons["Tour starten"]
+        UITestSupport.openTab("Einkauf", in: app)
+        let startTour = app.buttons["Einkauf starten"]
         // Slow-runner stalls ended this wait before (run 47659425868): wait with the readiness waiter and keep a trace.
-        guard UITestSupport.requireExists(startTour, label: "xxl-tour-starten", failure: "„Tour starten“ fehlt", in: app) else { return }
+        guard UITestSupport.requireExists(startTour, label: "xxl-tour-starten", failure: "„Einkauf starten“ fehlt", in: app) else { return }
         startTour.tap()
 
         UITestSupport.openStoreIfOverviewShown(in: app)
         guard UITestSupport.requireExists(
-            app.staticTexts["Route ab Eingang"],
+            app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "ab Eingang ca.")).firstMatch,
             label: "xxl-route-ab-eingang",
-            failure: "„Route ab Eingang“ erscheint nicht nach dem Tour-Start",
+            failure: "Entfernung ab Eingang erscheint nicht nach dem Tour-Start",
             in: app
         ) else { return }
 
@@ -105,16 +105,16 @@ final class AccessibilityUITests: XCTestCase {
         let panel = app.descendants(matching: .any).matching(identifier: "tourPanel").firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: UITestSupport.timeout), "Tour-Panel „tourPanel“ fehlt")
 
-        let done = app.buttons["Erledigt"]
-        XCTAssertTrue(done.waitForExistence(timeout: UITestSupport.timeout), "„Erledigt“ fehlt im Tour-Panel bei XXL")
+        let done = app.buttons["Alles gefunden"]
+        XCTAssertTrue(done.waitForExistence(timeout: UITestSupport.timeout), "„Alles gefunden“ fehlt im Tour-Panel bei XXL")
         scrollUntilHittable(done, in: app)
-        XCTAssertTrue(done.isHittable, "„Erledigt“ ist bei XXL nicht tippbar")
+        XCTAssertTrue(done.isHittable, "„Alles gefunden“ ist bei XXL nicht tippbar")
     }
 
     /// Bei Standardgröße hat das Einplanen-Ziel mindestens 44 × 44 pt.
     func testControlsHaveMinimumTouchTarget() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")

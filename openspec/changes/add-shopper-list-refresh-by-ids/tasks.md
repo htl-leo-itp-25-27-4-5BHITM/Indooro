@@ -34,8 +34,8 @@
 - [ ] 4.3 (Lokal: macOS/Xcode) Contract copy per task 0.4 (`IndooroNetworking/openapi.yaml`) and the generated type decode test in `GeneratedContractDecodingTests.swift` for a product with the two fields.
 - [x] 4.4 Test first `Packages/IndooroKit/Tests/IndooroModelsTests/ShoppingListRefreshCoordinatorTests.swift` with a stub host (portable, runs on Linux): throttle, two batches in sequence, generation discard, store changed, 404 changes nothing and sets no check date, partial batch failure keeps earlier results, replan only when `changedItemIDs` is not empty and a tour is active.
 - [x] 4.5 `IndooroModels/ShoppingListRefreshCoordinator.swift` (`ShoppingListRefreshHost` protocol, `refreshIfDue`, generation per list, store check, one apply per refresh).
-- [ ] 4.5b (Lokal: macOS/Xcode) App adapter implementing `ShoppingListRefreshHost`: `fetchProducts` via `ProductsByIdsEndpoint` and the lossy product decoder (`ProductSearchStore.decodeProducts`), `applyRefresh` as one mutation entry in `ShoppingListManager` (persists once through `mutateList`), `isTourActive`, `replanAfterRefresh` through the existing `sync`/`replan` path.
-- [ ] 4.6 (Lokal: macOS/Xcode) Triggers: list screen `onAppear`, `startSession`, `scenePhase == .active` during a tour (`ContentView.swift`).
+- [x] 4.5b (Lokal: macOS/Xcode) App adapter implementing `ShoppingListRefreshHost`: `fetchProducts` via `ProductsByIdsEndpoint` and the lossy product decoder (`ProductSearchStore.decodeProducts`), `applyRefresh` as one mutation entry in `ShoppingListManager` (persists once through `mutateList`), `isTourActive`, `replanAfterRefresh` through the existing `sync`/`replan` path.
+- [ ] 4.6 (Lokal: macOS/Xcode) Triggers: list screen `onAppear`, `startSession`, `scenePhase == .active` during a tour (`ContentView.swift`). Open: `scenePhase == .active`; list screen and tour start are done, plus another store and a reopened item (`rebuild-ios-shopper-experience`).
 
 ## 5. UI
 

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct SettingsSheet: View {
     @Binding var trackingMode: TrackingMode
+    /// DEBUG only: „Simulation“ is offered as a mode.
+    var offersSimulation = false
     @Binding var mapScale: Double
     @Binding var tapSetsTarget: Bool
     let canShowAR: Bool
@@ -17,6 +19,7 @@ struct SettingsSheet: View {
     @AppStorage(AppEnvironment.positioningStrategyOverrideKey) private var positioningStrategyOverride = ""
     @AppStorage(AppEnvironment.aisleConfidenceOverrideKey) private var aisleConfidenceOverride = false
     @Environment(\.dismiss) private var dismiss
+    @State private var showsIntroduction = false
     #if DEBUG
     @ObservedObject private var recorder = NavigationRecorder.shared
     @State private var shareURL: URL?
@@ -26,6 +29,7 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Button("So funktioniert Indooro") { showsIntroduction = true }
                 if AppEnvironment.isStudyModeEnabled {
                     Section {
                         Button("Testleitung") {
@@ -44,21 +48,20 @@ struct SettingsSheet: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .tag(TrackingMode.debugNoBeacons)
+                        #if DEBUG
+                        if offersSimulation {
+                            Text(TrackingMode.simulated.title)
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .tag(TrackingMode.simulated)
+                        }
+                        #endif
                     } label: {
                         Text("Modus")
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .pickerStyle(.inline)
-
-                    if let pos = userPosition {
-                        HStack {
-                            Text("Position")
-                            Spacer()
-                            Text("\(String(format: "%.1f", pos.x))m / \(String(format: "%.1f", pos.y))m")
-                                .foregroundStyle(Color.a11ySecondaryText)
-                        }
-                    }
                 } header: {
                     Text("Ortung")
                         .font(.headline)
@@ -75,7 +78,7 @@ struct SettingsSheet: View {
                                 .foregroundStyle(Color.a11ySecondaryText)
                                 .monospacedDigit()
                         }
-                        Slider(value: $mapScale, in: 0.65...2.5, step: 0.05)
+                        Slider(value: $mapScale, in: 0.25...2.5, step: 0.05)
                             .frame(minHeight: 44)
                             .accessibilityLabel("Kartengröße")
                             .accessibilityValue("\(Int(mapScale * 100)) Prozent")
@@ -95,6 +98,9 @@ struct SettingsSheet: View {
 
                 #if DEBUG
                 Section {
+                    if let pos = userPosition {
+                        LabeledContent("Position", value: String(format: "%.1f m / %.1f m", pos.x, pos.y))
+                    }
                     DisclosureGroup("Protokoll", isExpanded: $debugLogExpanded) {
                         if debugLogExpanded {
                             Text(debugLogText.isEmpty ? "Noch keine Einträge." : debugLogText)
@@ -135,6 +141,7 @@ struct SettingsSheet: View {
                         get: { recorder.isRecording },
                         set: { $0 ? recorder.start() : recorder.stop() }
                     ))
+                    .disabled(trackingMode == .simulated)
 
                     Picker("Szenario", selection: $recorder.selectedScenario) {
                         Text("keins").tag(SessionScenario?.none)
@@ -222,6 +229,9 @@ struct SettingsSheet: View {
                 }
             }
             #endif
+            .sheet(isPresented: $showsIntroduction) {
+                PilotIntroduction { showsIntroduction = false }
+            }
             // The dimmed map has a UIKit hosting subtree; scope native focus to this sheet.
             .background(SettingsModalAccessibilityScope())
             .navigationTitle("Einstellungen")

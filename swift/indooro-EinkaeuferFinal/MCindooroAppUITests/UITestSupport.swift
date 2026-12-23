@@ -18,8 +18,9 @@ enum UITestSupport {
     static let storeCode = "UITEST-001"
     static let storeCode2 = "UITEST-002"
 
+    static let pickerTitle = "Wo kaufst du ein?"
     static let searchPlaceholder = "Was möchtest du kaufen?"
-    static let milkShelfLabel = "Gang 2 – Molkereiprodukte"
+    static let milkShelfLabel = "Molkereiprodukte, Gang 2"
     /// Alle Regalbeschriftungen des ui-test-store-Layouts (fuer Stoppnamen).
     static let shelfLabels: Set<String> = [
         "Gang 1 – Obst & Gemüse",
@@ -33,7 +34,8 @@ enum UITestSupport {
     /// Startet die App mit dem Test-Launch-Zustand. `apiBase` ueberschreibt die API-Basis.
     /// `studyMode` schaltet im DEBUG-Build die Testleitung (INDOORO_STUDY_MODE=1) ein.
     /// `contentSize` setzt die Dynamic-Type-Stufe nur für diesen Start, z. B. „UICTContentSizeCategoryAccessibilityXXL“.
-    static func launchApp(apiBase: String = mockAPIBase, studyMode: Bool = false, contentSize: String? = nil, introductionCompleted: Bool = true, fullProfile: Bool = false, darkAppearance: Bool = false) -> XCUIApplication {
+    /// Ohne `keepStore` beginnt jeder Start wie der erste (Filialauswahl); `chooseStore` waehlt dort den Testmarkt.
+    static func launchApp(apiBase: String = mockAPIBase, studyMode: Bool = false, contentSize: String? = nil, introductionCompleted: Bool = true, fullProfile: Bool = false, darkAppearance: Bool = false, keepStore: Bool = false, chooseStore: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-uiTesting",
@@ -43,6 +45,9 @@ enum UITestSupport {
             // Die Einführung beim ersten Start (prepare-pilot-ios-build 5.5) würde die Tab-Leiste verdecken.
             "-IndooroIntroductionCompleted", introductionCompleted ? "YES" : "NO",
         ]
+        if !keepStore {
+            app.launchArguments += ["-lastSelectedStoreID", ""]
+        }
         if darkAppearance {
             app.launchArguments.append("-uiTestingDarkAppearance")
         }
@@ -57,7 +62,25 @@ enum UITestSupport {
             app.launchEnvironment["INDOORO_STUDY_MODE"] = "1"
         }
         app.launch()
+        if !keepStore && chooseStore {
+            chooseStoreInPicker(in: app)
+        }
         return app
+    }
+
+    static func storeCard(in app: XCUIApplication, storeCode: String = storeCode) -> XCUIElement {
+        app.buttons.matching(identifier: "storeCard-\(storeCode)").firstMatch
+    }
+
+    /// Waehlt in der Filialauswahl den Markt und wartet, bis sie weg ist (ein verschluckter Tap wird wiederholt).
+    static func chooseStoreInPicker(in app: XCUIApplication, storeCode: String = storeCode) {
+        let card = storeCard(in: app, storeCode: storeCode)
+        guard requireExists(card, label: "filialauswahl", failure: "Filiale \(storeCode) fehlt in der Auswahl", in: app, policy: ReadinessPolicy()) else { return }
+        for _ in 0..<3 {
+            if card.exists && card.isHittable { card.tap() }
+            if card.waitForNonExistence(timeout: timeout) { return }
+        }
+        XCTFail("Filialauswahl bleibt sichtbar")
     }
 
     /// Prueft vor jedem Test, dass der Mock antwortet und der ui-test-store-Datensatz geladen ist.
@@ -115,7 +138,7 @@ enum UITestSupport {
         }
     }
 
-    /// Oeffnet die Karte, waehlt den Store ueber seine Filialkarte und wartet, bis das Layout steht.
+    /// Oeffnet die Karte und wartet, bis das Layout steht; zeigt sich die Filialauswahl, wird die Filiale getippt.
     static func openStoreLayout(in app: XCUIApplication, storeCode: String = storeCode, headerName: String = storeName) {
         openTab("Karte", in: app)
         let card = app.buttons.matching(identifier: "storeCard-\(storeCode)").firstMatch
@@ -282,7 +305,11 @@ enum UITestSupport {
             .matching(NSPredicate(format: "identifier IN %@", ["positionBanner", "positionMenu"]))
             .firstMatch
         XCTAssertTrue(control.waitForExistence(timeout: timeout), "Positionsmenue der Karte fehlt")
-        control.tap()
+        // Ein Tap, waehrend der Kartenhinweis ausblendet, oeffnet das Menue nicht; dann noch einmal tippen.
+        for _ in 0..<3 {
+            control.tap()
+            if app.buttons["QR-Code scannen"].firstMatch.waitForExistence(timeout: 3) { break }
+        }
     }
 
     /// Ersetzt den Inhalt eines Textfelds (leert zuerst per Loeschtaste).
@@ -306,7 +333,7 @@ enum UITestSupport {
 
     /// Sucht in der Planung nach `query` und plant das erste Ergebnis ein.
     static func searchAndPlanFirstResult(_ query: String, in app: XCUIApplication) {
-        openTab("Planung", in: app)
+        openTab("Suchen", in: app)
         let field = app.textFields[searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: timeout), "Suchfeld der Planung fehlt")
         replaceText(in: field, with: query)

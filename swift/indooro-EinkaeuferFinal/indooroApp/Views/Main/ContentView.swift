@@ -1,277 +1,167 @@
 import IndooroModels
 import SwiftUI
 
+/// Tabs, sheets and alerts of the app. The stores and everything that connects them live in `AppModel`.
 struct ContentView: View {
-    @StateObject var beaconManager: BeaconManager
-    @StateObject private var navigationSession = NavigationSession()
-    @StateObject private var shoppingListManager = ShoppingListManager()
-    @StateObject private var shoppingSessionManager = ShoppingSessionManager()
-    @StateObject private var mapProductSearch = ProductSearchStore()
-    @StateObject private var productsSearch = ProductSearchStore()
-    @StateObject private var recipeStore = RecipeStore()
-    @StateObject private var studyStore = StudySessionStore(enabled: AppEnvironment.isStudyModeEnabled)
-    @State private var showsStudySession = false
-    @State private var upsellStore = UpsellModel()
+    let model: AppModel
+
+    @ObservedObject private var storeContext: StoreContext
+    @ObservedObject private var beaconManager: BeaconManager
+    @ObservedObject private var listManager: ShoppingListManager
+    @ObservedObject private var sessionManager: ShoppingSessionManager
+    @ObservedObject private var studyStore: StudySessionStore
 
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppEnvironment.profileOverrideKey) private var profileOverride = ""
     @AppStorage("IndooroIntroductionCompleted") private var introductionCompleted = false
     @State private var showsIntroduction = false
-    @State private var router = AppRouter()
 
-    init(dependencies: AppDependencies = .live) {
-        _beaconManager = StateObject(wrappedValue: BeaconManager(dependencies: dependencies))
+    init(model: AppModel) {
+        self.model = model
+        storeContext = model.storeContext
+        beaconManager = model.beaconManager
+        listManager = model.listManager
+        sessionManager = model.sessionManager
+        studyStore = model.studyStore
     }
 
     var body: some View {
-        @Bindable var router = router
+        @Bindable var router = model.router
         TabView(selection: $router.selectedSection) {
-            Tab("Start", systemImage: "house.fill", value: AppSection.start) {
-                HomeDashboardView(
-                    selectedList: shoppingListManager.selectedList,
-                    activeBanner: shoppingSessionManager.banner()
-                )
+            Tab("Einkauf", systemImage: "bag", value: AppSection.shopping) {
+                ShoppingPage(listManager: listManager, sessionManager: sessionManager, storeContext: storeContext)
             }
 
-            Tab("Planung", systemImage: "plus.circle.fill", value: AppSection.planning) {
-                ProductsPage(
-                    listManager: shoppingListManager,
-                    sessionManager: shoppingSessionManager,
-                    beaconManager: beaconManager,
-                    productSearch: productsSearch,
-                    onNavigateToProduct: focusProductOnMap,
-                    onAddToList: addProductToShoppingList
-                )
+            Tab("Suchen", systemImage: "magnifyingglass", value: AppSection.search) {
+                SearchPage(listManager: listManager, storeContext: storeContext, productSearch: model.planningSearch)
             }
 
             if AppEnvironment.allowsExtendedFeatures {
                 Tab("Rezepte", systemImage: "fork.knife", value: AppSection.recipes) {
-                    RecipesPage(
-                        recipeStore: recipeStore,
-                        listManager: shoppingListManager,
-                        sessionManager: shoppingSessionManager,
-                        beaconManager: beaconManager,
-                        onRecipeItemsAdded: { syncShoppingSession() }
-                    )
+                    RecipesPage(recipeStore: model.recipeStore, listManager: listManager, storeContext: storeContext)
                 }
             }
 
-            Tab("Einkaufen", systemImage: "checklist.checked", value: AppSection.shopping) {
-                ShoppingListsPage(
-                    listManager: shoppingListManager,
-                    sessionManager: shoppingSessionManager,
-                    beaconManager: beaconManager,
-                    upsellStore: upsellStore,
-                    pendingImportPackage: $router.pendingShoppingImportPackage,
-                    importErrorMessage: $router.shoppingImportErrorMessage,
-                    onStartSession: startShoppingSession,
-                    onStopSession: stopShoppingSession
-                )
-            }
-
-            Tab("Karte", systemImage: "map.fill", value: AppSection.map) {
-                StoreMapPage(
-                    beaconManager: beaconManager,
-                    navigationSession: navigationSession,
-                    shoppingListManager: shoppingListManager,
-                    shoppingSessionManager: shoppingSessionManager,
-                    productSearch: mapProductSearch,
-                    upsellStore: upsellStore,
-                    targetProduct: $router.targetProduct,
-                    pendingLastStoreLayoutOpenRequest: $router.pendingLastStoreLayoutOpenRequest,
-                    onNavigateToProduct: focusProductOnMap,
-                    onAddToList: addProductToShoppingList
-                )
-                .safeAreaInset(edge: .top) {
-                    VStack(spacing: 0) {
-                        PermissionBanner(manager: beaconManager)
-                        ProductSearchFeedback(store: mapProductSearch)
-                    }
-                }
-                .safeAreaInset(edge: .bottom) {
-                    if AppEnvironment.isStudyModeEnabled && studyStore.session != nil {
-                        VStack {
-                            if studyStore.running?.task.condition == .app { StudyRunningControls(store: studyStore) }
-                            Button("Testleitung") { showsStudySession = true }
+            Tab("Karte", systemImage: "map", value: AppSection.map) {
+                StoreMapPage(model: model)
+                    .safeAreaInset(edge: .top) {
+                        VStack(spacing: 0) {
+                            PermissionBanner(manager: beaconManager)
+                            ProductSearchFeedback(store: model.mapSearch)
                         }
-                        .padding(.horizontal)
-                        .background(.regularMaterial)
                     }
-                }
+                    .safeAreaInset(edge: .bottom) { studyControls }
+                    // A running tour takes the whole screen; „Mehr“ leads to list and search.
+                    .toolbarVisibility(sessionManager.isActive ? .hidden : .automatic, for: .tabBar)
             }
         }
         // Untere Tab-Leiste auch auf dem iPad (die Tab-API zeigt dort sonst eine obere Leiste).
         .tabViewStyle(.tabBarOnly)
+        .environment(model)
         .environment(router)
         .preferredColorScheme(UITestSupport.colorScheme)
-        .alert("Filiale erkannt: \(beaconManager.suggestedPilotStore?.name ?? "") – öffnen?", isPresented: Binding(
-            get: { beaconManager.suggestedPilotStore != nil },
-            set: { if !$0 { beaconManager.suggestedPilotStore = nil } }
-        ), presenting: beaconManager.suggestedPilotStore) { store in
-            Button("Öffnen") { beaconManager.openSuggestedPilotStore(store) }
-            Button("Abbrechen", role: .cancel) { beaconManager.suggestedPilotStore = nil }
+        .overlay { launchCover }
+        .modifier(StoreSuggestionAlert(model: model, beaconManager: beaconManager, isActive: !router.isStorePickerPresented))
+        // The picker is left by choosing or by its close button, both intents of `AppModel`.
+        .fullScreenCover(
+            isPresented: Binding(get: { router.isStorePickerPresented }, set: { _ in }),
+            onDismiss: { showsIntroduction = !introductionCompleted }
+        ) {
+            StorePickerView(storeContext: storeContext)
+                .modifier(StoreSuggestionAlert(model: model, beaconManager: beaconManager, isActive: true))
+                .environment(model)
+                .preferredColorScheme(UITestSupport.colorScheme)
+                .tint(Theme.Colors.brandText)
         }
         .onReceive(NotificationCenter.default.publisher(for: StudySessionStore.openRequested)) { _ in
             guard AppEnvironment.isStudyModeEnabled else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { showsStudySession = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { router.isStudySessionPresented = true }
         }
-        .sheet(isPresented: $showsStudySession) { StudySessionView(store: studyStore, beaconManager: beaconManager) }
-        .onChange(of: mapProductSearch.errorMessage) { _, message in if let message { studyStore.recordError(message) } }
-        .onChange(of: productsSearch.errorMessage) { _, message in if let message { studyStore.recordError(message) } }
+        .sheet(isPresented: $router.isStudySessionPresented) { StudySessionView(model: model) }
         .sheet(isPresented: $showsIntroduction) {
             PilotIntroduction { introductionCompleted = true; showsIntroduction = false }
         }
         .onAppear {
-            studyStore.onStartAppTask = { task in
-                showsStudySession = false
-                router.pendingLastStoreLayoutOpenRequest = UUID()
-                focusProductOnMap(Product(id: task.productId, name: task.productName, price: 0, layoutCode: task.layoutCode ?? ""))
-            }
-            studyStore.counterSnapshot = { [weak navigationSession] in
-                guard let navigationSession else { return StudyCounters() }
-                return StudyCounters(routeBuildCount: navigationSession.routeBuildCount,
-                                     rerouteCount: navigationSession.rerouteCount,
-                                     stopChangeWithoutEventCount: navigationSession.stopChangeWithoutEventCount,
-                                     manualPositionCount: navigationSession.manualPositionCount,
-                                     arrivalSuggestionShownCount: navigationSession.arrivalSuggestionShownCount,
-                                     arrivalSuggestionAcceptedCount: navigationSession.arrivalSuggestionAcceptedCount,
-                                     arrivalSuggestionRejectedCount: navigationSession.arrivalSuggestionRejectedCount)
-            }
-            showsIntroduction = !introductionCompleted
-            let provider: () -> MobileStoreSummary? = { [weak beaconManager] in
-                beaconManager?.activeLayoutStore ?? beaconManager?.detectedStore
-            }
-            mapProductSearch.storeProvider = provider
-            productsSearch.storeProvider = provider
-            navigationSession.attach(to: beaconManager)
-            shoppingSessionManager.bind(navigationSession: navigationSession)
-            syncShoppingSession()
-        }
-        .onChange(of: beaconManager.effectiveStoreCode, initial: true) { _, newStoreCode in
-            mapProductSearch.setActiveStore(code: newStoreCode)
-            productsSearch.setActiveStore(code: newStoreCode)
-        }
-        .onChange(of: router.targetProduct, initial: false) { _, newProduct in
-            guard !shoppingSessionManager.isActive else { return }
-            beaconManager.setTargetProduct(newProduct)
-        }
-        .onChange(of: beaconManager.layoutRevision) { _, _ in
-            if shoppingSessionManager.isActive {
-                syncShoppingSession(event: .layoutChanged)
-            } else if let targetProduct = router.targetProduct {
-                beaconManager.setTargetProduct(targetProduct)
-            }
+            model.start()
+            showsIntroduction = !introductionCompleted && !router.isStorePickerPresented
         }
         .onChange(of: scenePhase) { _, phase in
-            // Listen werden um 300 ms entprellt geschrieben; beim Verlassen der App sofort sichern.
-            if phase != .active {
-                Task {
-                    await shoppingSessionManager.drainPendingWrites()
-                    await shoppingListManager.flush()
-                }
-            }
+            if phase != .active { Task { await model.saveNow() } }
         }
-        .onChange(of: shoppingListManager.revision) { _, _ in
-            guard shoppingSessionManager.isActive else { return }
-            syncShoppingSession()
-        }
-        .onChange(of: profileOverride) { _, _ in
-            upsellStore.resetSession()
-            if !AppEnvironment.allowsExtendedFeatures && router.selectedSection == .recipes { router.open(.start) }
-        }
-        .onOpenURL { url in
-            handleIncomingShoppingTransfer(url)
-        }
-        .sheet(item: upsellPromptBinding) { prompt in
+        .onChange(of: profileOverride) { _, _ in model.featureProfileChanged() }
+        .onOpenURL { model.receiveShoppingTransfer($0) }
+        .sheet(item: suggestionBinding) { prompt in
             UpsellPromptSheet(
                 prompt: prompt,
-                onAddSuggestion: { suggestion in
-                    addUpsellSuggestion(suggestion, prompt: prompt)
-                },
-                onDismiss: {
-                    upsellStore.dismissCurrentPrompt()
-                },
-                onSuppressProduct: {
-                    upsellStore.dismissCurrentPrompt(suppressProduct: true)
-                }
+                onAddSuggestion: { model.acceptSuggestion($0, prompt: prompt) },
+                onDismiss: { model.upsellModel.dismissCurrentPrompt() },
+                onSuppressProduct: { model.upsellModel.dismissCurrentPrompt(suppressProduct: true) }
             )
             .presentationDetents([.height(360), .medium, .large])
             .presentationDragIndicator(.visible)
         }
         // Last, so that sheets and alerts above inherit the app colour instead of system blue.
-        .tint(Color(red: 0.12, green: 0.46, blue: 0.39))
+        .tint(Theme.Colors.brandText)
     }
 
-    private var upsellPromptBinding: Binding<UpsellPrompt?> {
-        Binding(
-            get: { AppEnvironment.allowsExtendedFeatures ? upsellStore.activePrompt : nil },
-            set: { newValue in
-                if newValue == nil {
-                    upsellStore.clearPrompt(reason: "sheet_binding_nil")
+    /// Calm cover while the last store is restored, so that neither the empty app nor the picker flashes.
+    @ViewBuilder
+    private var launchCover: some View {
+        if storeContext.activeStore == nil && (storeContext.loadingStore != nil || !model.hasStarted) {
+            ZStack {
+                Theme.Colors.page.ignoresSafeArea()
+                if let store = storeContext.loadingStore {
+                    VStack(spacing: Theme.Spacing.medium) {
+                        ProgressView()
+                        Text("\(store.name) wird geöffnet …")
+                            .font(Theme.Fonts.secondary)
+                            .foregroundStyle(Theme.Colors.secondaryText)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
-        )
-    }
-
-    private func focusProductOnMap(_ product: Product) {
-        stopShoppingSession()
-        router.showOnMap(product)
-        mapProductSearch.clearSearch()
-    }
-
-    private func addProductToShoppingList(_ product: Product) {
-        let targetListID = shoppingListManager.selectedList?.id
-        _ = shoppingListManager.addProduct(product, to: targetListID)
-        if shoppingSessionManager.activeListID == targetListID {
-            syncShoppingSession()
         }
     }
 
-    private func addUpsellSuggestion(_ suggestion: UpsellSuggestion, prompt: UpsellPrompt) {
-        _ = shoppingListManager.addProduct(
-            suggestion.product.product,
-            to: prompt.listID,
-            addedFromUpsell: true
-        )
-        if shoppingSessionManager.activeListID == prompt.listID {
-            syncShoppingSession()
+    @ViewBuilder
+    private var studyControls: some View {
+        if AppEnvironment.isStudyModeEnabled && studyStore.session != nil {
+            VStack {
+                if studyStore.running?.task.condition == .app { StudyRunningControls(store: studyStore) }
+                Button("Testleitung") { model.router.isStudySessionPresented = true }
+            }
+            .padding(.horizontal)
+            .background(.regularMaterial)
         }
-        upsellStore.accept(suggestion, prompt: prompt)
     }
 
-    private func startShoppingSession(for listID: UUID) {
-        shoppingListManager.selectList(listID)
-        upsellStore.resetSession()
-        router.openMapForShoppingSession()
-        mapProductSearch.clearSearch()
-        productsSearch.clearSearch()
-        shoppingSessionManager.startSession(
-            for: listID,
-            listManager: shoppingListManager,
-            beaconManager: beaconManager
+    private var suggestionBinding: Binding<UpsellPrompt?> {
+        Binding(
+            get: { AppEnvironment.allowsExtendedFeatures ? model.upsellModel.activePrompt : nil },
+            set: { if $0 == nil { model.upsellModel.clearPrompt(reason: "sheet_binding_nil") } }
         )
     }
+}
 
-    private func stopShoppingSession() {
-        upsellStore.clearPrompt(reason: "stop_shopping_session")
-        shoppingSessionManager.stopSession(beaconManager: beaconManager)
-    }
+/// Beacon detection suggests a store. Attached to the screen that is on top.
+private struct StoreSuggestionAlert: ViewModifier {
+    let model: AppModel
+    @ObservedObject var beaconManager: BeaconManager
+    let isActive: Bool
 
-    private func syncShoppingSession(event: ShoppingSyncEvent = .listChanged) {
-        shoppingSessionManager.sync(
-            listManager: shoppingListManager,
-            beaconManager: beaconManager,
-            event: event
-        )
-    }
-
-    private func handleIncomingShoppingTransfer(_ url: URL) {
-        router.receiveShoppingTransfer(Result { try ShoppingTransferService.loadPackage(from: url) })
+    func body(content: Content) -> some View {
+        content.alert("Filiale erkannt: \(beaconManager.suggestedStore?.name ?? "") – öffnen?", isPresented: Binding(
+            get: { isActive && beaconManager.suggestedStore != nil },
+            set: { if !$0 && isActive { beaconManager.dismissSuggestedStore() } }
+        )) {
+            Button("Öffnen") { model.openSuggestedStore() }
+            Button("Abbrechen", role: .cancel) { beaconManager.dismissSuggestedStore() }
+        }
     }
 }
 
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
-        ContentView(dependencies: .preview)
+        ContentView(model: AppModel(dependencies: .preview))
     }
 }

@@ -90,6 +90,9 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
     public var name: String
     public var price: Double?
     public var layoutCode: String?
+    /// Store code of the store `layoutCode` is true in; `nil` = unknown (stored before this field, imported,
+    /// free text). Local only: not part of the sync or transfer formats.
+    public var storeCode: String?
     public var quantity: Int
     public var note: String?
     public var sortOrder: Int?
@@ -128,13 +131,15 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         ingredientUnit: String? = nil,
         mappingConfidence: Double? = nil,
         manuallyConfirmed: Bool? = nil,
-        addedFromUpsell: Bool = false
+        addedFromUpsell: Bool = false,
+        storeCode: String? = nil
     ) {
         self.id = UUID()
         self.productID = product.id
         self.name = product.name
         self.price = product.price
         self.layoutCode = product.layoutCode
+        self.storeCode = storeCode
         self.quantity = max(1, quantity)
         self.note = note
         self.sortOrder = sortOrder
@@ -188,6 +193,7 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         case name
         case price
         case layoutCode
+        case storeCode
         case quantity
         case note
         case sortOrder
@@ -218,6 +224,7 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         name = try container.decode(String.self, forKey: .name)
         price = try container.decodeIfPresent(Double.self, forKey: .price)
         layoutCode = try container.decodeIfPresent(String.self, forKey: .layoutCode)
+        storeCode = try container.decodeIfPresent(String.self, forKey: .storeCode)
         quantity = try container.decode(Int.self, forKey: .quantity)
         note = try container.decodeIfPresent(String.self, forKey: .note)
         sortOrder = try container.decodeIfPresent(Int.self, forKey: .sortOrder)
@@ -240,6 +247,17 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         availabilityReason = (try? container.decodeIfPresent(ProductUnavailableReason.self, forKey: .availabilityReason)) ?? nil
         previousLayoutCode = try container.decodeIfPresent(String.self, forKey: .previousLayoutCode)
         availabilityCheckedAt = try container.decodeIfPresent(Date.self, forKey: .availabilityCheckedAt)
+    }
+
+    /// The item as it is true in the store `activeStoreCode`. Place and availability of another store do not
+    /// apply there. The one rule for "has this item a place here"; an unknown store (`nil`) counts as belonging.
+    public func seen(inStore activeStoreCode: String?) -> ShoppingListItem {
+        guard let storeCode, let activeStoreCode, storeCode != activeStoreCode else { return self }
+        var item = self
+        item.layoutCode = nil
+        item.availability = nil
+        item.availabilityReason = nil
+        return item
     }
 
     /// Open and not reported as unavailable: may become a route stop.

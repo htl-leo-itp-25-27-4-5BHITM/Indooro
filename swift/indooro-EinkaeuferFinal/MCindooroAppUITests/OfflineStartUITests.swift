@@ -14,7 +14,15 @@ final class OfflineStartUITests: XCTestCase {
         online.terminate()
 
         // Zweiter Start ohne erreichbare API.
-        let offline = UITestSupport.launchApp(apiBase: UITestSupport.unreachableAPIBase)
+        let offline = UITestSupport.launchApp(apiBase: UITestSupport.unreachableAPIBase, keepStore: true)
+        // Der gespeicherte Markt wird wiederhergestellt: keine Filialauswahl, Hinweis schon im Kopf von „Einkauf“.
+        let switcher = offline.buttons["storeSwitcher"].firstMatch
+        XCTAssertTrue(switcher.waitForExistence(timeout: UITestSupport.timeout), "Markt-Umschalter fehlt")
+        XCTAssertTrue(
+            XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Offline-Kopie"), object: switcher)], timeout: UITestSupport.timeout) == .completed,
+            "Hinweis „Offline-Kopie“ fehlt im Markt-Umschalter"
+        )
+        XCTAssertFalse(offline.staticTexts[UITestSupport.pickerTitle].exists, "Filialauswahl trotz gespeichertem Markt")
         UITestSupport.openTab("Karte", in: offline)
 
         XCTAssertTrue(

@@ -7,6 +7,7 @@
 #   UI_TEST_DEVICE_UDID=<UDID> sh scripts/ios/run-ui-tests.sh   # bestimmter Simulator
 #   DERIVED_DATA_PATH=<Pfad> sh scripts/ios/run-ui-tests.sh      # eigener Derived-Data-Ordner
 #   UI_TEST_ONLY=MCindooroAppUITests/PositionUITests sh scripts/ios/run-ui-tests.sh   # nur eine Klasse oder ein Test
+#   UI_TEST_SKIP=MCindooroAppUITests/AccessibilityAuditUITests sh scripts/ios/run-ui-tests.sh   # alles ausser dieser Klasse
 #
 # Simulator: laufender iPhone-Simulator, sonst der erste verfuegbare iPhone-Simulator.
 # Exitcode ist der von `xcodebuild test`; der Mock wird am Ende beendet.
@@ -83,6 +84,7 @@ xcodebuild test \
   -destination "platform=iOS Simulator,id=$UDID" \
   -derivedDataPath "$DERIVED" \
   ${UI_TEST_ONLY:+-only-testing:"$UI_TEST_ONLY"} \
+  ${UI_TEST_SKIP:+-skip-testing:"$UI_TEST_SKIP"} \
   -skipPackagePluginValidation \
   CODE_SIGNING_ALLOWED=NO
 status=$?

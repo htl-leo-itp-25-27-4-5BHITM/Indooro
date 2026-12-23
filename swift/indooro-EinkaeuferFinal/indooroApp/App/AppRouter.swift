@@ -4,25 +4,29 @@ import SwiftUI
 
 /// Reiter der App.
 enum AppSection: Hashable {
-    case start
-    case planning
-    case recipes
     case shopping
+    case search
+    case recipes
     case map
 }
 
-/// Gewaehlter Reiter und Zustand, der Reiter verbindet (design.md D2). Ersetzt die `onOpen…`-Closures
-/// zwischen `ContentView` und den Seiten: Views lesen den Router mit `@Environment(AppRouter.self)`.
-/// Aktionen, die mehrere Modelle brauchen (Produkt auf der Karte zeigen, Einkauf starten), bleiben in
-/// `ContentView`, bis `ShoppingSessionModel` und die uebrigen Modelle aus 10.1 stehen.
+/// Selected tab and what is presented across tabs (design.md D2, decision 1 of rebuild-ios-shopper-experience).
+/// Views open tabs with `open(_:)`; everything that touches a store goes through an intent of `AppModel`.
 @Observable
 @MainActor
 final class AppRouter {
     nonisolated deinit {}
 
-    var selectedSection: AppSection = .start
-    /// Produkt, das die Karte hervorhebt.
-    var targetProduct: Product?
+    var selectedSection: AppSection = .shopping
+    /// The store picker covers the app. Only `AppModel` changes it.
+    var isStorePickerPresented = false
+    var isStudySessionPresented = false
+    /// Produkt, das die Karte hervorhebt. Only `AppModel` changes it, because the route follows it.
+    var targetProduct: Product? {
+        didSet { targetGuidance.targetChanged(to: targetProduct) }
+    }
+    /// Whether the shopper started the route to `targetProduct`.
+    var targetGuidance = TargetGuidance()
     /// Aenderung loest auf der Karte das Oeffnen des letzten Store-Layouts aus.
     var pendingLastStoreLayoutOpenRequest: UUID?
     var pendingShoppingImportPackage: ShoppingTransferPackage?

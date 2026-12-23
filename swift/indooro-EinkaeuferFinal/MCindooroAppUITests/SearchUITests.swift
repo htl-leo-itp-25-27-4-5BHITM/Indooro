@@ -11,7 +11,7 @@ final class SearchUITests: XCTestCase {
     /// „&“ muss als Zeichen übertragen werden; vorher schnitt die Suche bei „&“ ab und lieferte alle Milchprodukte.
     func testAmpersandQueryFindsOnlyTheMatchingProduct() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -32,7 +32,7 @@ final class SearchUITests: XCTestCase {
     /// Tippfehler ergibt keinen Treffer: Hinweis sichtbar, keine Schaltfläche „Einplanen“.
     func testTypoShowsNoResultHintWithoutAddButton() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -48,7 +48,7 @@ final class SearchUITests: XCTestCase {
     /// Sonderzeichen ohne Treffer (hier „+“) führen zu einem Hinweis und nicht zu einem Absturz.
     func testPlusQueryWithoutResultsShowsHintAndDoesNotCrash() {
         let app = UITestSupport.launchApp()
-        UITestSupport.openTab("Planung", in: app)
+        UITestSupport.openTab("Suchen", in: app)
 
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
@@ -61,4 +61,20 @@ final class SearchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Einplanen"].exists, "Ohne Treffer darf keine Schaltfläche „Einplanen“ erscheinen")
         XCTAssertEqual(app.state, .runningForeground, "Die App ist nach der Suche mit „+“ nicht mehr im Vordergrund")
     }
+    /// The first tap on a hit opens it, also while the keyboard is up.
+    func testFirstTapOnAHitWithTheKeyboardUpShowsItOnTheMap() {
+        let app = UITestSupport.launchApp()
+        UITestSupport.openTab("Suchen", in: app)
+        let field = app.textFields[UITestSupport.searchPlaceholder]
+        XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.replaceText(in: field, with: "Frischmilch")
+
+        let hit = app.staticTexts["Frischmilch 1L"]
+        XCTAssertTrue(hit.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "Die Tastatur muss für diesen Test offen sein")
+        hit.tap()
+
+        XCTAssertTrue(app.buttons["Zur Liste"].waitForExistence(timeout: UITestSupport.timeout), "Ein Tipp öffnet das Produkt nicht")
+    }
+
 }

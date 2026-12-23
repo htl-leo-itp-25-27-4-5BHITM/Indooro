@@ -216,24 +216,22 @@ final class ShoppingListManagerTests: XCTestCase {
         XCTAssertEqual(list.items.first?.addedFromUpsell, true)
     }
 
-    func testAddingDoneProductCreatesNewOpenItem() throws {
+    func testAddingDoneProductOpensItsEntryAgain() throws {
         let manager = makeManager()
         let listID = try XCTUnwrap(manager.selectedList?.id)
 
         let first = try XCTUnwrap(manager.addProduct(apples, to: listID))
+        manager.updateItemQuantity(first.id, in: listID, quantity: 3)
         manager.updateItemStatus(first.id, in: listID, status: .done)
         XCTAssertFalse(manager.containsProduct(apples, in: listID))
 
         let second = try XCTUnwrap(manager.addProduct(apples, to: listID))
 
-        let list = try XCTUnwrap(manager.list(with: listID))
-        XCTAssertNotEqual(second.id, first.id)
-        XCTAssertEqual(list.items.count, 2)
-        XCTAssertEqual(list.items.first(where: { $0.id == first.id })?.status, .done)
-        XCTAssertEqual(list.items.first(where: { $0.id == second.id })?.status, .open)
+        XCTAssertEqual(second.id, first.id)
+        XCTAssertEqual(second.status, .open)
         XCTAssertEqual(second.quantity, 1)
-        XCTAssertEqual(manager.openItems(in: listID).map(\.id), [second.id])
-        XCTAssertTrue(manager.containsProduct(apples, in: listID))
+        XCTAssertEqual(manager.openItems(in: listID).map(\.id), [first.id])
+        XCTAssertEqual(manager.list(with: listID)?.items.count, 1)
     }
 
     // MARK: - Rezepte

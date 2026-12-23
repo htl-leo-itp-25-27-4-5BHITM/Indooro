@@ -1,40 +1,73 @@
 import SwiftUI
 
-struct UserLocationMarker: View {
-    let headingRadians: Float?
-    let isReliable: Bool
-    /// false, wenn die Position nicht vertrauenswuerdig ist: Marker wird blasser und zeigt einen gestrichelten Unsicherheitskreis.
-    var isTrusted: Bool = true
-    /// Aktueller Kartenmaßstab; der Unsicherheitskreis hat 6 m Durchmesser (3 m Radius).
-    var pixelsPerMeter: Double? = nil
+/// How the position marker looks, from source and trust only. Shapes differ, not only colours.
+enum ShopperMarkerStyle: Equatable {
+    /// Solid blue dot with white ring and halo.
+    case beacon
+    /// Greyed dot with dashed ring.
+    case beaconUntrusted
+    /// Solid ink dot with white ring: the shopper's tap or scanned QR code.
+    case ownInput
+    /// Purple dashed ring with „SIM“ tag.
+    case simulated
 
-    private let accent = Color(red: 0.15, green: 0.57, blue: 0.88)
+    init(_ position: ShopperPosition) {
+        switch position.source {
+        case .beacon: self = position.isTrusted ? .beacon : .beaconUntrusted
+        case .manual, .anchor: self = .ownInput
+        case .simulated: self = .simulated
+        }
+    }
+}
+
+struct UserLocationMarker: View {
+    let style: ShopperMarkerStyle
+    /// nil = no reliable heading, no arrow.
+    var headingRadians: Float?
 
     var body: some View {
         ZStack {
-            if !isTrusted {
-                Circle()
-                    .stroke(style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                    .foregroundStyle(accent)
-                    .frame(width: uncertaintyDiameter, height: uncertaintyDiameter)
+            switch style {
+            case .beacon:
+                Circle().fill(Theme.Colors.route.opacity(0.18)).frame(width: 44, height: 44)
+                if let headingRadians {
+                    Image(systemName: "arrowtriangle.up.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.Colors.route)
+                        .offset(y: -18)
+                        .rotationEffect(.radians(Double(-headingRadians)))
+                }
+                dot(Theme.Colors.route)
+            case .beaconUntrusted:
+                dashedRing(Theme.Colors.controlOutline)
+                dot(Theme.Colors.controlOutline)
+            case .ownInput:
+                dot(Theme.Colors.markerInk)
+            case .simulated:
+                Circle().fill(Theme.Colors.markerRing).frame(width: 28, height: 28)
+                dashedRing(Theme.Colors.simulated)
+                Circle().fill(Theme.Colors.simulated).frame(width: 12, height: 12)
+                Text(verbatim: "SIM")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.Colors.markerRing)
+                    .padding(.horizontal, 4)
+                    .background(Theme.Colors.simulated, in: Capsule())
+                    .offset(y: 24)
             }
-
-            Circle()
-                .fill(accent.opacity(0.16))
-                .frame(width: 44, height: 44)
-
-            Image(systemName: "location.north.circle.fill")
-                .font(.system(size: 27, weight: .bold))
-                .foregroundStyle(.white, accent)
-                .rotationEffect(.radians(isReliable ? Double(-(headingRadians ?? 0)) : 0))
-                .shadow(color: accent.opacity(0.22), radius: 5, y: 2)
         }
-        .opacity(isTrusted ? 1 : 0.45)
-        .compositingGroup()
     }
 
-    private var uncertaintyDiameter: CGFloat {
-        guard let pixelsPerMeter else { return 44 }
-        return CGFloat(6 * pixelsPerMeter)
+    private func dot(_ color: Color) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: 20, height: 20)
+            .overlay(Circle().stroke(Theme.Colors.markerRing, lineWidth: 3))
+            .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+    }
+
+    private func dashedRing(_ color: Color) -> some View {
+        Circle()
+            .stroke(color, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+            .frame(width: 32, height: 32)
     }
 }

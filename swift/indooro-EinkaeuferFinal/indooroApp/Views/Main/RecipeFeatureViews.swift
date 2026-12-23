@@ -5,9 +5,7 @@ import UIKit
 struct RecipesPage: View {
     @ObservedObject var recipeStore: RecipeStore
     @ObservedObject var listManager: ShoppingListManager
-    @ObservedObject var sessionManager: ShoppingSessionManager
-    @ObservedObject var beaconManager: BeaconManager
-    let onRecipeItemsAdded: () -> Void
+    @ObservedObject var storeContext: StoreContext
 
     @State private var searchText = ""
     @ScaledMetric(relativeTo: .body) private var searchFieldHeight: CGFloat = 44
@@ -24,9 +22,7 @@ struct RecipesPage: View {
                         recipeID: recipe.id,
                         recipeStore: recipeStore,
                         listManager: listManager,
-                        sessionManager: sessionManager,
-                        beaconManager: beaconManager,
-                        onRecipeItemsAdded: onRecipeItemsAdded
+                        storeContext: storeContext
                     )
                 }
             )
@@ -171,15 +167,13 @@ struct RecipeDetailView: View {
     let recipeID: UUID
     @ObservedObject var recipeStore: RecipeStore
     @ObservedObject var listManager: ShoppingListManager
-    @ObservedObject var sessionManager: ShoppingSessionManager
-    @ObservedObject var beaconManager: BeaconManager
-    let onRecipeItemsAdded: () -> Void
+    @ObservedObject var storeContext: StoreContext
 
     @Environment(AppRouter.self) private var router
     @State private var showsAddSheet = false
 
     private var activeStore: MobileStoreSummary? {
-        beaconManager.activeLayoutStore ?? beaconManager.detectedStore
+        storeContext.activeStore
     }
 
     var body: some View {
@@ -231,12 +225,7 @@ struct RecipeDetailView: View {
                             mapping: mapping,
                             listManager: listManager,
                             includeFreeIngredientsDefault: true,
-                            onAdded: { targetListID in
-                                if sessionManager.activeListID == targetListID {
-                                    onRecipeItemsAdded()
-                                }
-                                router.open(.shopping)
-                            }
+                            onAdded: { _ in router.open(.shopping) }
                         )
                     }
                 }

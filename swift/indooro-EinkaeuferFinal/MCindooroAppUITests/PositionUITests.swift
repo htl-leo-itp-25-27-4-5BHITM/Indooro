@@ -7,6 +7,20 @@ final class PositionUITests: XCTestCase {
         try UITestSupport.assertMockAvailable()
     }
 
+    /// Ein einziger Tap, während der Kartenhinweis steht oder ausblendet, muss das Menü öffnen.
+    func testPositionMenuOpensOnTheFirstTapWhileTheHintFades() {
+        let app = UITestSupport.launchApp()
+        UITestSupport.openStoreLayout(in: app)
+        let banner = UITestSupport.positionBanner(in: app)
+        XCTAssertTrue(banner.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.staticTexts["Standort unbekannt"].exists || banner.label.hasPrefix("Standort unbekannt"))
+        // The hint shows for 3 s and then fades for 0.3 s; tap into the fade.
+        _ = app.staticTexts["Tippen setzt Ziel"].waitForNonExistence(timeout: 2.5)
+        banner.tap()
+        XCTAssertTrue(app.buttons["Ich bin hier"].waitForExistence(timeout: 3), "Menü öffnet nicht beim ersten Tap")
+        XCTAssertTrue(app.buttons["QR-Code scannen"].exists)
+    }
+
     func testIchBinHierSetsPositionWithTapOnMap() {
         let app = UITestSupport.launchApp()
         UITestSupport.openStoreLayout(in: app)

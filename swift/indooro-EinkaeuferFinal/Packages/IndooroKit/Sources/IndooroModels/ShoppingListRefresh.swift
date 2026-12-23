@@ -27,10 +27,13 @@ public enum ShoppingListRefresh {
     }
 
     /// Due when any requested item (open, with product id) was never checked or the oldest check is at least
-    /// `minInterval` seconds old. No requested item: not due.
-    public static func isDue(items: [ShoppingListItem], now: Date, minInterval: TimeInterval = minInterval) -> Bool {
+    /// `minInterval` seconds old, or when one belongs to another store than `storeCode`. No requested item: not due.
+    public static func isDue(
+        items: [ShoppingListItem], now: Date, minInterval: TimeInterval = minInterval, storeCode: String? = nil
+    ) -> Bool {
         let requested = items.filter { $0.status == .open && $0.productID != nil }
         guard !requested.isEmpty else { return false }
+        if let storeCode, requested.contains(where: { $0.storeCode != nil && $0.storeCode != storeCode }) { return true }
         var oldest = Date.distantFuture
         for item in requested {
             guard let checked = item.availabilityCheckedAt else { return true }
@@ -40,8 +43,9 @@ public enum ShoppingListRefresh {
     }
 
     /// Applies an answer to the list as it is now. Only items that are open at this moment and whose product is
-    /// in the answer change; the first occurrence of a repeated id wins; a blank answered place keeps the stored one.
-    public static func apply(_ products: [Product], to list: ShoppingList, now: Date) -> Result {
+    /// in the answer change; the first occurrence of a repeated id wins; a blank answered place keeps the stored one
+    /// of the same store. `storeCode` is the store that answered: answered items belong to it from now on.
+    public static func apply(_ products: [Product], to list: ShoppingList, now: Date, storeCode: String? = nil) -> Result {
         var answers: [Int: Product] = [:]
         for product in products where answers[product.id] == nil {
             answers[product.id] = product
@@ -61,7 +65,8 @@ public enum ShoppingListRefresh {
 
             var next = item
             let answered = answer.layoutCode.trimmingCharacters(in: .whitespacesAndNewlines)
-            let newCode: String? = answered.isEmpty ? item.layoutCode : answer.layoutCode
+            let isOtherStore = storeCode != nil && item.storeCode != nil && item.storeCode != storeCode
+            let newCode: String? = answered.isEmpty && !isOtherStore ? item.layoutCode : answer.layoutCode
 
             switch answer.availability {
             case .relocated:
@@ -82,11 +87,13 @@ public enum ShoppingListRefresh {
                 next.availabilityReason = nil
             }
             next.layoutCode = newCode
+            next.storeCode = storeCode ?? item.storeCode
 
             let didChange = next.layoutCode != item.layoutCode
                 || next.availability != item.availability
                 || next.availabilityReason != item.availabilityReason
                 || next.previousLayoutCode != item.previousLayoutCode
+                || isOtherStore
             next.availabilityCheckedAt = now
             if didChange {
                 next.updatedAt = now

@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 48 active changes, 927 open tasks in them; 99 archived changes with 278 unticked tasks.
+Totals: 49 active changes, 927 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -32,7 +32,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/add-positioning-outlier-and-stale-beacon-handling` (not started) | 0 | 30 | other 24, local 3, device 1, human 2 |
 | `openspec/changes/add-positioning-quality-indicator` (not started) | 0 | 28 | other 21, local 6, device 1 |
 | `openspec/changes/add-reroute-on-deviation` (not started) | 0 | 29 | other 23, human 2, local 3, device 1 |
-| `openspec/changes/add-shopper-list-refresh-by-ids` | 19 | 13 | local 12, human 1 |
+| `openspec/changes/add-shopper-list-refresh-by-ids` | 20 | 12 | local 11, human 1 |
 | `openspec/changes/add-shopping-list-sync-api` (not started) | 0 | 30 | other 28, human 2 |
 | `openspec/changes/add-staged-store-readiness` (not started) | 0 | 42 | other 37, human 3, local 2 |
 | `openspec/changes/add-store-commissioning-walk` (not started) | 0 | 53 | other 43, device 4, local 2, human 4 |
@@ -52,6 +52,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/modernize-ios-client-architecture` | 52 | 12 | device 3, other 7, local 1, human 1 |
 | `openspec/changes/prepare-pilot-store-operations` | 19 | 5 | human 4, local 1 |
 | `openspec/changes/prove-late-store-card-recheck-with-ui-test-delay-hook` (not started) | 0 | 20 | other 16, device 1, human 2, local 1 |
+| `openspec/changes/rebuild-ios-shopper-experience` | 14 | 1 | device 1 |
 | `openspec/changes/return-envelope-for-malformed-shopper-input` (not started) | 0 | 24 | other 22, human 2 |
 | `openspec/changes/return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab` (not started) | 0 | 14 | human 2, other 12 |
 | `openspec/changes/run-lab-parallel-load-check-nightly` (not started) | 0 | 16 | other 15, human 1 |

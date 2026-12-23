@@ -1,3 +1,4 @@
+import UIKit
 import IndooroModels
 import Foundation
 import Combine
@@ -102,6 +103,9 @@ final class ShoppingListManager: ObservableObject {
     @Published private(set) var selectedListID: UUID?
     @Published private(set) var revision = 0
 
+    /// Store code of the active store; stored with every product added here. Set by `AppModel`.
+    var activeStoreCode: () -> String? = { nil }
+
     private let repository: ShoppingListRepository
     private var persistGeneration = 0
     private var lastSend: Task<Void, Never>?
@@ -141,13 +145,12 @@ final class ShoppingListManager: ObservableObject {
         selectedList?.id == listID
     }
 
+    func openItem(for product: Product, in listID: UUID? = nil) -> ShoppingListItem? {
+        list(with: listID)?.items.first { $0.productID == product.id && $0.status == .open }
+    }
+
     func containsProduct(_ product: Product, in listID: UUID? = nil) -> Bool {
-        guard let list = list(with: listID) else {
-            return false
-        }
-        return list.items.contains {
-            $0.productID == product.id && $0.layoutCode == product.layoutCode && $0.status == .open
-        }
+        openItem(for: product, in: listID) != nil
     }
 
     func createList(named rawName: String) {
@@ -207,10 +210,9 @@ final class ShoppingListManager: ObservableObject {
 
         var createdItem: ShoppingListItem?
         mutateList(id: targetListID) { list in
-            if let existingIndex = list.items.firstIndex(where: {
-                $0.productID == product.id && $0.layoutCode == product.layoutCode && $0.status == .open
-            }) {
-                list.items[existingIndex].quantity += 1
+            if let existingIndex = reuseEntry(in: &list.items, where: { $0.productID == product.id }) {
+                // The product just picked says where it is in this store.
+                place(product, on: &list.items[existingIndex])
                 list.items[existingIndex].updatedAt = Date()
                 list.items[existingIndex].addedFromUpsell = list.items[existingIndex].addedFromUpsell || addedFromUpsell
                 createdItem = list.items[existingIndex]
@@ -218,7 +220,8 @@ final class ShoppingListManager: ObservableObject {
                 let item = ShoppingListItem(
                     product: product,
                     sortOrder: nextSortOrder(in: list.items),
-                    addedFromUpsell: addedFromUpsell
+                    addedFromUpsell: addedFromUpsell,
+                    storeCode: activeStoreCode()
                 )
                 list.items.append(item)
                 createdItem = item
@@ -264,12 +267,8 @@ final class ShoppingListManager: ObservableObject {
 
                 if let mappedProduct = mappingStatus?.product,
                    let product = mappedProduct.product {
-                    if let existingIndex = list.items.firstIndex(where: {
-                        $0.productID == product.id
-                            && $0.layoutCode == product.layoutCode
-                            && $0.status == .open
-                    }) {
-                        list.items[existingIndex].quantity += 1
+                    if let existingIndex = reuseEntry(in: &list.items, where: { $0.productID == product.id }) {
+                        place(product, on: &list.items[existingIndex])
                         list.items[existingIndex].note = mergedShoppingNote(
                             existing: list.items[existingIndex].note,
                             incoming: sourceNote
@@ -296,7 +295,8 @@ final class ShoppingListManager: ObservableObject {
                             ingredientQuantity: ingredient.quantityTextForList,
                             ingredientUnit: ingredient.displayUnitForList,
                             mappingConfidence: mappingStatus?.confidence,
-                            manuallyConfirmed: mappingStatus?.manuallyConfirmed
+                            manuallyConfirmed: mappingStatus?.manuallyConfirmed,
+                            storeCode: activeStoreCode()
                         )
                         list.items.append(item)
                         changedItems.append(item)
@@ -310,13 +310,11 @@ final class ShoppingListManager: ObservableObject {
                 }
 
                 let normalizedName = normalizedIngredientName(ingredient.cleanLocalizedDisplayName)
-                if let existingIndex = list.items.firstIndex(where: {
+                if let existingIndex = reuseEntry(in: &list.items, where: {
                     $0.productID == nil
-                        && $0.status == .open
                         && normalizedIngredientName($0.ingredientName ?? $0.name) == normalizedName
                         && $0.sourceRecipeId == recipe.id
                 }) {
-                    list.items[existingIndex].quantity += 1
                     list.items[existingIndex].note = mergedShoppingNote(
                         existing: list.items[existingIndex].note,
                         incoming: sourceNote
@@ -344,6 +342,36 @@ final class ShoppingListManager: ObservableObject {
         }
 
         return changedItems
+    }
+
+    /// Stores the answer of the refresh by product ids in one write.
+    func applyRefresh(listID: UUID, products: [Product], now: Date, storeCode: String?) -> ShoppingListRefresh.Result? {
+        guard let list = list(with: listID) else { return nil }
+        let result = ShoppingListRefresh.apply(products, to: list, now: now, storeCode: storeCode)
+        if result.list != list { mutateList(id: listID) { $0 = result.list } }
+        return result
+    }
+
+    /// The entry a newly added thing belongs to: the open one gets one more, else a finished one is opened again
+    /// with the newly added quantity, so nothing appears twice.
+    private func reuseEntry(in items: inout [ShoppingListItem], where matches: (ShoppingListItem) -> Bool) -> Int? {
+        if let index = items.firstIndex(where: { $0.status == .open && matches($0) }) {
+            items[index].quantity += 1
+            return index
+        }
+        guard let index = items.firstIndex(where: matches) else { return nil }
+        items[index].status = .open
+        items[index].quantity = 1
+        return index
+    }
+
+    private func place(_ product: Product, on item: inout ShoppingListItem) {
+        item.layoutCode = product.layoutCode
+        item.storeCode = activeStoreCode()
+        item.availability = product.availability
+        item.availabilityReason = product.availabilityReason
+        item.previousLayoutCode = nil
+        item.availabilityCheckedAt = nil
     }
 
     func updateItemStatus(
@@ -629,9 +657,7 @@ final class ShoppingListManager: ObservableObject {
             for transferItem in package.items {
                 if transferItem.status == .open,
                    let existingIndex = list.items.firstIndex(where: {
-                       $0.productID == transferItem.productID
-                           && $0.layoutCode == transferItem.layoutCode
-                           && $0.status == .open
+                       $0.productID == transferItem.productID && $0.status == .open
                    }) {
                     list.items[existingIndex].quantity += transferItem.quantity
                     list.items[existingIndex].updatedAt = Date()
@@ -793,6 +819,50 @@ enum ShoppingSyncEvent {
     case routeModeToggled
     case replanRequested
     case layoutChanged
+    /// „Rückgängig“: this stop is open again and becomes the active one.
+    case stopReopened(id: String)
+}
+
+/// The stop a tour left last, so that „Rückgängig“ can bring it back.
+struct LeftStop: Equatable {
+    let id: String
+    let title: String
+    let itemIDs: [UUID]
+}
+
+/// „Stopp 2 von 5“.
+struct TourProgress: Equatable {
+    let stopNumber: Int
+    let stopCount: Int
+    var text: String { String(localized: "Stopp \(stopNumber) von \(stopCount)") }
+}
+
+/// Result of a tour, counted in list entries.
+struct TourSummary: Equatable {
+    /// Status done.
+    let found: Int
+    let notFound: Int
+    let skipped: Int
+    /// Still open, because no shelf of the active store carries them.
+    let withoutShelf: Int
+}
+
+extension ShoppingRouteSnapshot {
+    /// `nil` once no stop is left.
+    var tourProgress: TourProgress? {
+        currentStopNumber.map { TourProgress(stopNumber: $0, stopCount: totalStopCount) }
+    }
+
+    var isFinished: Bool { currentStop == nil }
+
+    var tourSummary: TourSummary {
+        let found = completedItems.count { $0.status == .done }
+        let notFound = completedItems.count { $0.status == .missing }
+        return TourSummary(
+            found: found, notFound: notFound, skipped: completedItems.count - found - notFound,
+            withoutShelf: unresolvedItems.count
+        )
+    }
 }
 
 extension ShoppingStop {
@@ -808,110 +878,141 @@ final class ShoppingSessionManager: ObservableObject {
     @Published private(set) var activeListID: UUID?
     @Published private(set) var routeMode: ShoppingRouteMode = .optimized
     @Published private(set) var snapshot: ShoppingRouteSnapshot?
+    /// `nil`: nothing to undo. Expires here, so no view can show an expired „Rückgängig“ again.
+    @Published private(set) var lastLeftStop: LeftStop? {
+        didSet {
+            undoExpiry?.cancel()
+            // VoiceOver users need more than five seconds, so their offer stays until the next stop.
+            guard lastLeftStop != nil, !UIAccessibility.isVoiceOverRunning else { return }
+            undoExpiry = Task { [weak self, undoLifetime] in
+                try? await Task.sleep(for: undoLifetime)
+                if !Task.isCancelled { self?.lastLeftStop = nil }
+            }
+        }
+    }
+    var undoLifetime: Duration = .seconds(5)
+    private var undoExpiry: Task<Void, Never>?
     @Published private(set) var revision = 0
 
-    private weak var navigationSession: NavigationSession?
+    private let listManager: ShoppingListManager
+    private let storeContext: StoreContext
+    private let beaconManager: BeaconManager
+    /// Owns plan, route and active stop; this class only decides when they are planned.
+    private let navigationSession: NavigationSession
     private let repository: ShoppingListRepository
     private var persistGeneration = 0
     private var lastSend: Task<Void, Never>?
+    private let defaults: UserDefaults
+    /// Items finished before the running tour started; the tour neither shows nor counts them. Kept in the
+    /// defaults under the list on tour, because the stored session type belongs to IndooroKit.
+    private var earlierItemIDs: Set<UUID> = []
+    private static let earlierItemsKey = "shoppingTour.earlierItemIDs"
 
     /// Aktive Tour-Liste und Routenmodus liegen mit den Listen in `lists.json` (vorher `UserDefaults`).
-    init(repository: ShoppingListRepository = ShoppingPersistence.shared) {
+    init(
+        listManager: ShoppingListManager,
+        storeContext: StoreContext,
+        beaconManager: BeaconManager,
+        navigationSession: NavigationSession,
+        repository: ShoppingListRepository = ShoppingPersistence.shared,
+        defaults: UserDefaults = .standard
+    ) {
+        self.defaults = defaults
+        self.listManager = listManager
+        self.storeContext = storeContext
+        self.beaconManager = beaconManager
+        self.navigationSession = navigationSession
         self.repository = repository
         let snapshot = repository.initialSnapshot
         self.routeMode = snapshot.routeMode
         self.activeListID = snapshot.activeTourListID
+        if let activeListID,
+           let stored = defaults.dictionary(forKey: Self.earlierItemsKey)?[activeListID.uuidString] as? [String] {
+            earlierItemIDs = Set(stored.compactMap(UUID.init))
+        }
     }
 
     var isActive: Bool {
         activeListID != nil
     }
 
-    /// Verbindet die Einkaufs-Session mit der Navigations-Session, die Plan, Route und aktiven Stopp besitzt.
-    func bind(navigationSession: NavigationSession) {
-        self.navigationSession = navigationSession
-    }
-
     func startSession(
-        for listID: UUID,
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
+        for listID: UUID
     ) {
-        activeListID = listID
+        if listID != activeListID {
+            lastLeftStop = nil
+            activeListID = listID
+            earlierItemIDs = Set(listManager.list(with: listID)?.items.filter(\.status.isCompleted).map(\.id) ?? [])
+            persistEarlierItems()
+        }
         persistState()
-        sync(listManager: listManager, beaconManager: beaconManager)
+        sync()
     }
 
-    func stopSession(beaconManager: BeaconManager) {
+    func stopSession() {
+        lastLeftStop = nil
         activeListID = nil
+        earlierItemIDs = []
+        persistEarlierItems()
         snapshot = nil
-        navigationSession?.stopTour()
+        navigationSession.stopTour()
         persistState()
         revision += 1
     }
 
     func toggleRouteMode(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
         routeMode = routeMode == .optimized ? .listOrder : .optimized
         persistState()
-        sync(listManager: listManager, beaconManager: beaconManager, event: .routeModeToggled)
+        sync(event: .routeModeToggled)
     }
 
     /// „Neu planen“: Reihenfolge der offenen Stopps ab der aktuellen Position, der aktive Stopp darf wechseln.
     func replan(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
-        sync(listManager: listManager, beaconManager: beaconManager, event: .replanRequested)
+        sync(event: .replanRequested)
     }
 
     /// Meldet ein Planungsereignis. Der Plan wird nur hier (und nie bei Positionsupdates) berechnet; der
     /// Snapshot entsteht immer aus dem in der Navigations-Session gespeicherten Plan.
     func sync(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager,
         event: ShoppingSyncEvent = .listChanged
     ) {
         guard let activeListID,
-              let list = listManager.list(with: activeListID) else {
+              var list = listManager.list(with: activeListID) else {
             if snapshot != nil {
                 snapshot = nil
-                navigationSession?.stopTour()
+                navigationSession.stopTour()
                 revision += 1
             }
             return
         }
 
+        let floor = storeContext.floor
         let accessCells = ShelfAccessCells(
-            gridWidth: Int(beaconManager.gridWidth),
-            gridHeight: Int(beaconManager.gridHeight),
-            elements: beaconManager.shelves
+            gridWidth: Int(floor.width),
+            gridHeight: Int(floor.height),
+            elements: floor.elements
         )
-        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: beaconManager.shelves, accessCells: accessCells)
-
-        guard let session = navigationSession else {
-            let ordered = ShoppingStopResolver.orderedStops(
-                resolved.stops,
-                start: planningStart(beaconManager: beaconManager),
-                graph: beaconManager.navigationGraph,
-                mode: routeMode
-            )
-            snapshot = ShoppingStopResolver.makeSnapshot(from: resolved, routeMode: routeMode, orderedStops: ordered)
-            revision += 1
-            return
+        // An earlier item that is open again belongs to the tour from now on.
+        let reopened = list.items.filter { $0.status == .open && earlierItemIDs.contains($0.id) }
+        if !reopened.isEmpty {
+            earlierItemIDs.subtract(reopened.map(\.id))
+            persistEarlierItems()
         }
+        list.items.removeAll { earlierItemIDs.contains($0.id) }
 
-        apply(event: event, resolved: resolved, session: session, beaconManager: beaconManager)
-        snapshot = storedSnapshot(resolved: resolved, session: session)
+        let resolved = ShoppingStopResolver.resolve(
+            for: list, layoutElements: floor.elements, accessCells: accessCells, storeCode: storeContext.activeStoreCode
+        )
+
+        apply(event: event, resolved: resolved, list: list)
+        snapshot = storedSnapshot(resolved: resolved)
         revision += 1
     }
 
     func previewSnapshot(
         for listID: UUID,
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager,
         mode: ShoppingRouteMode? = nil
     ) -> ShoppingRouteSnapshot? {
         guard let list = listManager.list(with: listID) else {
@@ -922,139 +1023,158 @@ final class ShoppingSessionManager: ObservableObject {
             for: list,
             routeMode: mode ?? routeMode,
             userPosition: beaconManager.userPosition,
-            graph: beaconManager.navigationGraph,
-            layoutElements: beaconManager.shelves
+            graph: storeContext.navigationGraph,
+            layoutElements: storeContext.floor.elements,
+            storeCode: storeContext.activeStoreCode
         )
     }
 
     func markCurrentStopDone(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
         advanceCurrentStop(
-            status: .done,
-            listManager: listManager,
-            beaconManager: beaconManager
+            status: .done
         )
     }
 
     func skipCurrentStop(
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
     ) {
         advanceCurrentStop(
-            status: .skipped,
-            listManager: listManager,
-            beaconManager: beaconManager
+            status: .skipped
         )
     }
 
     /// Erledigt/uebersprungen wirkt auf den gespeicherten aktiven Stopp. Die Session rueckt auf den
     /// naechsten Stopp des gespeicherten Plans vor; es wird nichts neu optimiert.
-    private func advanceCurrentStop(
-        status: ShoppingListItemStatus,
-        listManager: ShoppingListManager,
-        beaconManager: BeaconManager
+    func advanceCurrentStop(
+        status: ShoppingListItemStatus
     ) {
         guard let activeListID,
               let currentStop = snapshot?.currentStop else {
-            sync(listManager: listManager, beaconManager: beaconManager)
+            sync()
             return
         }
 
         if status == .skipped {
-            navigationSession?.stopSkipped()
+            navigationSession.stopSkipped()
         } else {
-            navigationSession?.stopCompleted()
+            navigationSession.stopCompleted()
         }
+        lastLeftStop = LeftStop(id: currentStop.id, title: currentStop.title, itemIDs: currentStop.itemIDs)
         listManager.markItems(currentStop.itemIDs, in: activeListID, status: status)
         // Die Stoppmenge entspricht jetzt dem gespeicherten Plan: nur der Snapshot wird neu aufgebaut.
-        sync(listManager: listManager, beaconManager: beaconManager)
+        sync()
+    }
+
+    /// Opens the items of the stop left last and makes that stop the active one again; the other stops keep their order.
+    func reopenLastLeftStop() {
+        guard let activeListID, let stop = lastLeftStop else { return }
+        lastLeftStop = nil
+        listManager.markItems(stop.itemIDs, in: activeListID, status: .open)
+        sync(event: .stopReopened(id: stop.id))
     }
 
     // MARK: - Planung
 
-    private func planningStart(beaconManager: BeaconManager) -> SIMD2<Float>? {
-        ShoppingStopResolver.planningStart(position: beaconManager.userPosition, layoutElements: beaconManager.shelves)
+    private func planningStart() -> SIMD2<Float>? {
+        ShoppingStopResolver.planningStart(position: beaconManager.userPosition, layoutElements: storeContext.floor.elements)
     }
 
     private func apply(
         event: ShoppingSyncEvent,
         resolved: ResolvedShoppingList,
-        session: NavigationSession,
-        beaconManager: BeaconManager
+        list: ShoppingList
     ) {
-        func fullPlan() -> [NavigationStop] {
+        func fullPlan(from start: SIMD2<Float>? = nil) -> [NavigationStop] {
             ShoppingStopResolver.orderedStops(
                 resolved.stops,
-                start: planningStart(beaconManager: beaconManager),
-                graph: beaconManager.navigationGraph,
+                start: start ?? planningStart(),
+                graph: storeContext.navigationGraph,
                 mode: routeMode
             ).map(\.navigationStop)
         }
 
+        /// A tour that has to be started again (app start) goes on from the shelf finished last.
+        func startTour() {
+            let left = lastLeftShelf(resolved, list: list)
+            let start = beaconManager.userPosition == nil ? left.map { SIMD2<Float>($0.mapPoint) } : nil
+            navigationSession.startTour(plan: fullPlan(from: start), after: left?.navigationStop)
+        }
+
         switch event {
         case .routeModeToggled:
-            if session.mode == .tour {
-                session.routeModeToggled(plan: fullPlan())
+            if navigationSession.mode == .tour {
+                navigationSession.routeModeToggled(plan: fullPlan())
             } else {
-                session.startTour(plan: fullPlan())
+                navigationSession.startTour(plan: fullPlan())
             }
         case .replanRequested:
-            if session.mode == .tour {
-                session.replanRequested(plan: fullPlan())
+            if navigationSession.mode == .tour {
+                navigationSession.replanRequested(plan: fullPlan())
             } else {
-                session.startTour(plan: fullPlan())
+                navigationSession.startTour(plan: fullPlan())
             }
         case .layoutChanged:
-            session.layoutChanged(plan: fullPlan())
+            guard navigationSession.mode == .tour else {
+                startTour()
+                return
+            }
+            navigationSession.layoutChanged(plan: fullPlan())
+        case .stopReopened(let id):
+            navigationSession.stopReopened(id: id, stops: resolved.stops.map(\.navigationStop))
         case .listChanged:
-            guard session.mode == .tour else {
-                session.startTour(plan: fullPlan())
+            guard navigationSession.mode == .tour else {
+                startTour()
                 return
             }
             let planStops = resolved.stops.map(\.planStop)
-            let entrance = ShoppingStopResolver.entrancePoint(in: beaconManager.shelves)
+            let entrance = ShoppingStopResolver.entrancePoint(in: storeContext.floor.elements)
             let projected = beaconManager.userPosition.map { SIMD2<Float>($0) }
             if let plan = TourPlanner.planAfterListChange(
                 resolved: planStops,
-                storedPlanIDs: session.plan.map(\.id),
-                activeStopID: session.activeStopID,
+                storedPlanIDs: navigationSession.plan.map(\.id),
+                activeStopID: navigationSession.activeStopID,
                 projectedStart: projected,
                 entranceStart: entrance,
-                graph: beaconManager.navigationGraph,
+                graph: storeContext.navigationGraph,
                 mode: routeMode.planningMode
             ) {
-                session.listChanged(plan: plan.map(\.navigationStop))
+                navigationSession.listChanged(plan: plan.map(\.navigationStop))
             }
         }
     }
 
+    /// Shelf of the item finished last on this tour that has nothing open any more.
+    private func lastLeftShelf(_ resolved: ResolvedShoppingList, list: ShoppingList) -> ShoppingStop? {
+        for finished in resolved.completedItems {
+            var probe = list
+            var item = finished
+            item.status = .open
+            probe.items = [item]
+            let shelf = ShoppingStopResolver.resolve(
+                for: probe, layoutElements: storeContext.floor.elements, storeCode: storeContext.activeStoreCode
+            ).stops.first
+            if let shelf, !resolved.stops.contains(where: { $0.id == shelf.id }) { return shelf }
+        }
+        return nil
+    }
+
     /// Snapshot aus dem gespeicherten Plan der Session: gleiche Reihenfolge, aktiver Stopp zuerst.
     private func storedSnapshot(
-        resolved: ResolvedShoppingList,
-        session: NavigationSession
+        resolved: ResolvedShoppingList
     ) -> ShoppingRouteSnapshot {
         let byID = Dictionary(resolved.stops.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var ordered = session.plan.compactMap { byID[$0.id] }
+        var ordered = navigationSession.plan.compactMap { byID[$0.id] }
         let plannedIDs = Set(ordered.map(\.id))
         ordered.append(contentsOf: resolved.stops.filter { !plannedIDs.contains($0.id) })
         return ShoppingStopResolver.makeSnapshot(from: resolved, routeMode: routeMode, orderedStops: ordered)
     }
 
-    func banner() -> ShoppingSessionBanner? {
-        guard let snapshot,
-              let currentStop = snapshot.currentStop else {
-            return nil
+    private func persistEarlierItems() {
+        if let activeListID {
+            defaults.set([activeListID.uuidString: earlierItemIDs.map(\.uuidString)], forKey: Self.earlierItemsKey)
+        } else {
+            defaults.removeObject(forKey: Self.earlierItemsKey)
         }
-
-        return ShoppingSessionBanner(
-            listName: snapshot.listName,
-            currentStopTitle: currentStop.title,
-            remainingStopCount: snapshot.remainingStopCount,
-            remainingProductCount: snapshot.remainingProductCount,
-            unresolvedProductCount: snapshot.unresolvedProductCount
-        )
     }
 
     private func persistState() {

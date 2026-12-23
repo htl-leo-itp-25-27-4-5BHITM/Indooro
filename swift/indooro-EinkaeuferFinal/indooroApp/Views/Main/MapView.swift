@@ -3,6 +3,7 @@ import SwiftUI
 import IndooroNavigation
 
 struct MapView: View {
+    @ObservedObject var storeContext: StoreContext
     @ObservedObject var beaconManager: BeaconManager
     @ObservedObject var navigationSession: NavigationSession
     let pixelsPerMeter: Double
@@ -11,15 +12,16 @@ struct MapView: View {
     @Binding var nextTapSetsPosition: Bool
     let targetProduct: Product?
     let shoppingStops: [ShoppingStop]
+    /// Number of the first stop, so that map and tour sheet count the same.
+    var firstStopNumber = 1
     let activeShoppingStopID: String?
     let showsShoppingSession: Bool
+    /// False for a searched product until „Weg zeigen“.
+    var showsRoute = true
     /// Height covered by floating controls at the top (safe area included).
     let topInset: CGFloat
-    /// Height covered at the bottom right now (tab bar plus bottom panel); the floor is centred above it.
+    /// Height covered at the bottom (tab bar plus bottom sheet); the floor is sized and centred above it.
     let bottomInset: CGFloat
-    /// Bottom height used to size the floor. Smaller than `bottomInset` while a panel is open, so opening
-    /// or expanding the panel moves the floor instead of shrinking it.
-    var fitBottomInset: CGFloat = 0
     let showsDebugMapElements: Bool
     /// VoiceOver-Zusammenfassung der Karte (Ziel, Entfernung, Route, Positionsqualität).
     let accessibilitySummary: String
@@ -32,84 +34,122 @@ struct MapView: View {
     @ObservedObject private var recorder = NavigationRecorder.shared
     #endif
 
-    private let routeAccent = Color(red: 0.15, green: 0.57, blue: 0.88)
     private let maximumMapScale: CGFloat = 2.5
     /// Largest start size relative to "whole floor fits": keeps a very flat floor from starting at a
     /// few metres per screen.
     static let maximumStartZoom = 2.0
 
-    /// Where the camera looks: the route (start to goal) when there is one, otherwise the target,
-    /// the current tour stop, or the whole floor (also when the own position is known). `key` changes only when
-    /// the subject changes, so walking along a route does not pull the map away from the user's pan.
-    private func cameraFocus(routePoints: [CGPoint], pixelsPerMeter: Double, floorSize: CGSize, padding: CGSize) -> MapCameraFocus {
-        let floorRect = CGRect(x: padding.width, y: padding.height, width: floorSize.width, height: floorSize.height)
-        let scaled: (CGPoint) -> CGPoint = {
-            CGPoint(x: $0.x * pixelsPerMeter + padding.width, y: $0.y * pixelsPerMeter + padding.height)
-        }
-        var points: [CGPoint] = routePoints.map {
-            CGPoint(x: $0.x + padding.width, y: $0.y + padding.height)
-        }
-        var subject = "floor"
-        if let target = navigationSession.targetPosition {
-            points.append(scaled(target))
-            subject = "target \(Int(target.x * 10)),\(Int(target.y * 10))"
-        } else if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
-            points.append(scaled(stop.mapPoint))
-            subject = "stop \(stop.id)"
-        }
-        guard !points.isEmpty else {
-            return MapCameraFocus(
-                rect: floorRect,
-                key: "floor",
-                fitsWholeRect: true,
-                fitMargin: 0,
-                bounds: floorRect
+    private var floorScene: StoreFloorScene {
+        let floor = storeContext.floor
+        // No diagnosis setting exists yet and "Ohne Ortung" is the everyday mode, so grid and beacons need an
+        // explicit opt-in (launch argument `-mapDiagnostics YES`).
+        let showsDiagnostics = showsDebugMapElements && UserDefaults.standard.bool(forKey: "mapDiagnostics")
+        return StoreFloorScene(
+            floor: StoreFloor(
+                elements: floor.elements,
+                width: max(1.0, floor.width),
+                height: max(1.0, floor.height)
+            ),
+            position: beaconManager.position,
+            headingRadians: beaconManager.isUserHeadingReliable ? beaconManager.userHeadingRadians : nil,
+            stops: shoppingStops,
+            firstStopNumber: firstStopNumber,
+            activeStopID: activeShoppingStopID,
+            route: showsRoute ? navigationSession.remainingRoute.cgPoints : [],
+            laterLegs: showsRoute ? navigationSession.laterLegs.map(\.cgPoints) : [],
+            target: showsShoppingSession ? nil : navigationSession.targetPosition,
+            targetShelfID: showsShoppingSession ? nil : targetProduct.flatMap { product in
+                floor.elements.first { $0.matchesProductLayoutCode(product.layoutCode) }?.id
+            },
+            startsAtEntrance: startsAtEntrance,
+            showsDiagnostics: showsDiagnostics,
+            beacons: beaconManager.beacons
+        )
+    }
+
+    private var startsAtEntrance: Bool {
+        // A finished tour has no route, so no start either.
+        if showsShoppingSession, activeShoppingStopID == nil { return false }
+        if case .lastStop = navigationSession.routeOriginKind { return false }
+        return true
+    }
+
+    /// Where the camera looks: during a tour the whole floor while it stays legible, otherwise the current leg;
+    /// outside a tour the route to the target, or the whole floor (before „Weg zeigen“ it shows where the shelf is).
+    /// `key` changes only when the subject changes, so walking along a route does not pull the map away.
+    private func cameraFocus(
+        route: [CGPoint], pixelsPerMeter: Double, floor: CGRect, free: CGSize, zoom: ClosedRange<CGFloat>
+    ) -> MapCameraFocus {
+        func content(_ rect: CGRect) -> CGRect {
+            CGRect(
+                x: floor.minX + rect.minX * pixelsPerMeter, y: floor.minY + rect.minY * pixelsPerMeter,
+                width: rect.width * pixelsPerMeter, height: rect.height * pixelsPerMeter
             )
         }
-        let xs = points.map(\.x), ys = points.map(\.y)
-        let rect = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+        func point(_ point: CGPoint) -> CGRect { CGRect(origin: point, size: .zero) }
+        let size = "\(Int(floor.width))x\(Int(floor.height))"
+        let whole = MapCameraFocus(rect: floor, key: "floor \(size)", margin: .zero, floor: floor, zoom: zoom)
+        if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
+            let shelf = storeContext.floor.elements.first { $0.id == stop.shelfID }
+            var leg = route.map(point) + [point(stop.mapPoint)]
+            if let shelf { leg.append(MapZoneLabelLayout.rect(of: shelf)) }
+            let floorSize = CGSize(width: storeContext.floor.width, height: storeContext.floor.height)
+            let rect = MapCamera.tourRect(floor: floorSize, free: free, leg: leg)
+            // Room for the label beside or below the shelf of the current stop.
+            let label = shelf.flatMap(MapZoneLabelLayout.zoneTitle(for:)).map {
+                MapZoneLabelLayout.textSize($0, fontSize: MapZoneLabelLayout.minimumFontSize).width + 8
+            } ?? 48
+            return MapCameraFocus(
+                rect: content(rect), key: "stop \(stop.id) route=\(!route.isEmpty) \(size)",
+                margin: rect.size == floorSize ? .zero
+                    : CGSize(width: min(max(48, label), free.width / 4), height: min(48, free.height / 4)),
+                floor: floor, zoom: zoom
+            )
+        }
+        guard showsRoute, let target = navigationSession.targetPosition else { return whole }
+        let rects = (route + [target]).map { content(point($0)) }
         return MapCameraFocus(
-            rect: rect,
-            key: "\(subject) route=\(!routePoints.isEmpty) \(Int(floorSize.width))",
-            fitsWholeRect: !routePoints.isEmpty,
-            bounds: floorRect
+            rect: rects.dropFirst().reduce(rects[0]) { $0.union($1) },
+            key: "target \(Int(target.x * 10)),\(Int(target.y * 10)) route=\(!route.isEmpty) \(size)",
+            margin: CGSize(width: min(56, free.width / 4), height: min(56, free.height / 4)),
+            floor: floor, zoom: zoom
         )
     }
 
     var body: some View {
         GeometryReader { geometry in
-            let displayUserPosition = beaconManager.userPosition ?? beaconManager.rawUserPosition
-            // The map fills the screen behind the floating controls. `topInset` and `bottomInset` mark the
-            // parts covered by them. The floor is drawn large enough to fill the height of the free band
-            // (a landscape floor on a portrait phone overflows sideways), at most `maximumStartZoom` times the
-            // size at which it fits completely, so text stays sharp when zooming in. The map starts at the
-            // overview zoom (whole floor visible) and cannot be zoomed out beyond it.
-            let visibleHeight = max(0, geometry.size.height - topInset - fitBottomInset)
+            let scene = floorScene
+            // The map fills the screen behind the floating controls; `topInset` and `bottomInset` mark the covered
+            // parts. The floor is laid out once per screen width, so a sheet of another height only moves the
+            // camera. The smallest zoom shows the whole floor; the map cannot be zoomed out beyond it.
+            let visibleHeight = max(0, geometry.size.height - topInset - bottomInset)
             let mapMargin: CGFloat = IndooroTokens.Spacing.value8px
-            let floorWidthMeters = max(1.0, beaconManager.gridWidth)
-            let floorHeightMeters = max(1.0, beaconManager.gridHeight)
-            let freeWidth = max(80, geometry.size.width - 2 * mapMargin)
-            let freeHeight = max(80, visibleHeight - 2 * mapMargin)
-            let containPixelsPerMeter = min(Double(freeWidth) / floorWidthMeters, Double(freeHeight) / floorHeightMeters)
-            let coverPixelsPerMeter = max(Double(freeWidth) / floorWidthMeters, Double(freeHeight) / floorHeightMeters)
-            let fittedPixelsPerMeter = min(coverPixelsPerMeter, containPixelsPerMeter * Self.maximumStartZoom)
-            let overviewZoom = CGFloat(containPixelsPerMeter / fittedPixelsPerMeter)
+            let floorWidthMeters = scene.floor.width
+            let floorHeightMeters = scene.floor.height
+            let free = CGSize(
+                width: max(80, geometry.size.width - 2 * mapMargin),
+                height: max(40, visibleHeight - 2 * mapMargin)
+            )
+            let fittedPixelsPerMeter = Self.maximumStartZoom
+                * Double(max(80, geometry.size.width - 2 * mapMargin)) / floorWidthMeters
+            let contain = min(Double(free.width) / floorWidthMeters, Double(free.height) / floorHeightMeters)
+            let cover = max(Double(free.width) / floorWidthMeters, Double(free.height) / floorHeightMeters)
+            let overviewZoom = CGFloat(contain / fittedPixelsPerMeter)
+            let startZoom = CGFloat(min(cover, contain * Self.maximumStartZoom) / fittedPixelsPerMeter)
             let mapWidth = CGFloat(floorWidthMeters * fittedPixelsPerMeter)
             let mapHeight = CGFloat(floorHeightMeters * fittedPixelsPerMeter)
-            // Grid surface around the floor, so the map reaches every screen edge while panning.
+            // Surface around the floor, so the map reaches every screen edge while panning.
             let surfacePadding = CGSize(width: geometry.size.width, height: geometry.size.height)
             let contentSize = CGSize(
                 width: mapWidth + 2 * surfacePadding.width,
                 height: mapHeight + 2 * surfacePadding.height
             )
-            let routePoints = navigationSession.remainingRoute.cgPoints.map {
-                CGPoint(x: $0.x * fittedPixelsPerMeter, y: $0.y * fittedPixelsPerMeter)
-            }
+            let floorRect = CGRect(
+                x: surfacePadding.width, y: surfacePadding.height, width: mapWidth, height: mapHeight
+            )
             let focus = cameraFocus(
-                routePoints: routePoints,
-                pixelsPerMeter: fittedPixelsPerMeter,
-                floorSize: CGSize(width: mapWidth, height: mapHeight),
-                padding: surfacePadding
+                route: scene.route, pixelsPerMeter: fittedPixelsPerMeter, floor: floorRect, free: free,
+                zoom: overviewZoom...max(overviewZoom, startZoom)
             )
             let allowsManualMapTap = showsDebugMapElements || !beaconManager.tapSetsTarget || nextTapSetsPosition
 
@@ -125,9 +165,7 @@ struct MapView: View {
                     zoomScale: $mapScale,
                     minimumZoomScale: overviewZoom,
                     maximumZoomScale: max(maximumMapScale, overviewZoom),
-                    overviewFocus: CGRect(
-                        x: surfacePadding.width, y: surfacePadding.height, width: mapWidth, height: mapHeight
-                    ),
+                    overviewFocus: floorRect,
                     overviewRequest: overviewRequest,
                     isAwayFromOverview: $isAwayFromOverview,
                     onSingleTap: { location in
@@ -158,113 +196,13 @@ struct MapView: View {
                     }
                 ) {
                     ZStack(alignment: .topLeading) {
-                        SurfaceGrid(
-                            step: fittedPixelsPerMeter,
-                            origin: CGPoint(x: surfacePadding.width, y: surfacePadding.height)
-                        )
-                        .frame(width: contentSize.width, height: contentSize.height)
-                        .accessibilityHidden(true)
+                        Theme.Colors.mapSurround
+                            .frame(width: contentSize.width, height: contentSize.height)
+                            .accessibilityHidden(true)
 
                     ZStack(alignment: .topLeading) {
-                        ZStack(alignment: .topLeading) {
-                            StoreMapCanvas(width: mapWidth, height: mapHeight)
-
-                            GridLines(
-                                step: fittedPixelsPerMeter,
-                                width: mapWidth,
-                                height: mapHeight,
-                                gridCountX: Int(beaconManager.gridWidth),
-                                gridCountY: Int(beaconManager.gridHeight),
-                                showsDebugStyle: showsDebugMapElements
-                            )
-                            // Same shape as the map card, so no grid line sticks out at the rounded corners.
-                            .frame(width: mapWidth, height: mapHeight)
-                            .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous))
-
-                            if !routePoints.isEmpty {
-                                RouteLineView(points: routePoints, accent: routeAccent)
-                                    .zIndex(80)
-                            }
-
-                            // QR-Anker sind keine Regale und werden nicht als solche gezeichnet.
-                            ForEach(beaconManager.shelves.filter { !$0.isAnchor }) { element in
-                                ShelfView(element: element, pixelsPerMeter: fittedPixelsPerMeter, showsTitle: false)
-                            }
-
-                            // One label per zone at a constant on-screen size, instead of a title on every tile.
-                            MapZoneLabelLayer(
-                                elements: beaconManager.shelves,
-                                pixelsPerMeter: fittedPixelsPerMeter,
-                                zoomScale: mapScale,
-                                floorSize: CGSize(width: floorWidthMeters, height: floorHeightMeters)
-                            )
-                            .frame(width: mapWidth, height: mapHeight, alignment: .topLeading)
-                            .zIndex(60)
-
-                            if !showsShoppingSession, let targetPosition = navigationSession.targetPosition {
-                                TargetMapMarker()
-                                    .position(
-                                        x: CGFloat(targetPosition.x * fittedPixelsPerMeter),
-                                        y: CGFloat(targetPosition.y * fittedPixelsPerMeter)
-                                    )
-                                    .zIndex(110)
-                            }
-
-                            if !shoppingStops.isEmpty {
-                                ForEach(Array(shoppingStops.enumerated()), id: \.element.id) { index, stop in
-                                    ShoppingStopMarker(
-                                        index: index + 1,
-                                        isActive: stop.id == activeShoppingStopID
-                                    )
-                                    .position(
-                                        x: CGFloat(stop.mapPoint.x * fittedPixelsPerMeter),
-                                        y: CGFloat(stop.mapPoint.y * fittedPixelsPerMeter)
-                                    )
-                                    .zIndex(stop.id == activeShoppingStopID ? 120 : 96)
-                                }
-                            }
-
-                            if showsDebugMapElements {
-                                ForEach(beaconManager.beacons) { beacon in
-                                    BeaconMapItem(beacon: beacon, pixelsPerMeter: fittedPixelsPerMeter)
-                                        .position(
-                                            x: CGFloat(beacon.positionX * fittedPixelsPerMeter),
-                                            y: CGFloat(beacon.positionY * fittedPixelsPerMeter)
-                                        )
-                                }
-
-                                ForEach(beaconManager.shelves.filter(\.isAnchor)) { anchor in
-                                    Label(anchor.anchorId ?? "?", systemImage: "qrcode")
-                                        .font(.caption2.weight(.bold))
-                                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                                        .padding(.horizontal, IndooroTokens.Spacing.value6px)
-                                        .padding(.vertical, IndooroTokens.Spacing.value3px)
-                                        .background(.thinMaterial, in: Capsule())
-                                        .position(
-                                            x: CGFloat((anchor.x + (anchor.width ?? 1) / 2) * fittedPixelsPerMeter),
-                                            y: CGFloat((anchor.y + (anchor.height ?? 1) / 2) * fittedPixelsPerMeter)
-                                        )
-                                }
-                            }
-
-                            if let position = displayUserPosition {
-                                UserLocationMarker(
-                                    headingRadians: beaconManager.userHeadingRadians,
-                                    isReliable: beaconManager.isUserHeadingReliable,
-                                    isTrusted: beaconManager.isPositionTrusted,
-                                    pixelsPerMeter: fittedPixelsPerMeter
-                                )
-                                .position(
-                                    x: CGFloat(position.x * fittedPixelsPerMeter),
-                                    y: CGFloat(position.y * fittedPixelsPerMeter)
-                                )
-                                .zIndex(130)
-                                .animation(.linear(duration: StabilizedNavigationConfig.default.beacon.updateIntervalSeconds), value: position)
-                                .animation(.easeInOut(duration: 0.16), value: beaconManager.userHeadingRadians)
-                            }
-
-                        }
-                        .accessibilityHidden(true)
+                        StoreFloorView(scene: scene, pixelsPerMeter: fittedPixelsPerMeter, zoomScale: mapScale)
+                            .accessibilityHidden(true)
 
                         // Keep decorative map geometry hidden; expose the summary and each tour stop separately.
                         Color.clear
@@ -285,7 +223,7 @@ struct MapView: View {
                                 .allowsHitTesting(false)
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(AccessibilityText.stopMarkerLabel(
-                                    index: index + 1, name: stop.title, isActive: false
+                                    index: firstStopNumber + index, name: storeContext.floor.area(of: stop), isActive: false
                                 ))
                                 .accessibilityValue(stop.id == activeShoppingStopID ? "Aktuell, offen" : "Offen")
                                 .accessibilityHint(Text("Artikel: \(stop.itemNamesPreview)"))
@@ -311,7 +249,11 @@ struct MapView: View {
                     .frame(width: contentSize.width, height: contentSize.height, alignment: .topLeading)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                .background(Color(uiColor: .systemBackground))
+                .background(Theme.Colors.mapSurround)
+                // The element ends where the sheet begins, so VoiceOver touch never finds the map over its buttons.
+                .contentShape(.accessibility, Rectangle().size(
+                    width: geometry.size.width, height: max(0, geometry.size.height - bottomInset)
+                ))
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Marktkarte")
                 .accessibilityValue(accessibilitySummary)
@@ -387,6 +329,8 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         scrollView.maximumZoomScale = maximumZoomScale
 
         let hostingController = UIHostingController(rootView: content)
+        // The camera computes offsets in content coordinates; safe-area padding would shift the floor under the chrome.
+        hostingController.safeAreaRegions = []
         hostingController.view.backgroundColor = .clear
         hostingController.view.frame = CGRect(origin: .zero, size: contentSize)
         scrollView.addSubview(hostingController.view)
@@ -394,7 +338,7 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
 
         scrollView.onResize = { [weak coordinator = context.coordinator] view in
             coordinator?.centerContent(in: view)
-            coordinator?.applyFocus(in: view, animated: false)
+            coordinator?.refit(in: view, animated: false)
         }
         context.coordinator.hostingController = hostingController
         context.coordinator.contentSize = contentSize
@@ -475,16 +419,18 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         let focusChanged = context.coordinator.focus?.key != focus?.key
         context.coordinator.obstruction = obstruction
         context.coordinator.focus = focus
-        context.coordinator.centerContent(in: scrollView)
+        if focusChanged { context.coordinator.userView = .none }
         let isIdle = !scrollView.isDragging && !scrollView.isDecelerating && !scrollView.isZooming
-        // A layout change alone (chip row, panel) must not undo the shopper's own zoom or pan of the overview.
-        let keepsUserView = !focusChanged && isAwayFromOverview && (focus?.key.hasPrefix("floor") ?? false)
-        if isIdle, focusChanged || obstructionChanged || contentSizeChanged, !keepsUserView, scrollView.bounds.width > 0 {
-            // New subject (product, route, tour stop) or a panel opened or closed: move the camera.
-            context.coordinator.applyFocus(in: scrollView, animated: !contentSizeChanged)
+        if isIdle, focusChanged || obstructionChanged || contentSizeChanged, scrollView.bounds.width > 0 {
+            // New subject (product, route, tour stop) or a panel of another height: fit again, unless the shopper
+            // moved the map. The overview stays the overview.
+            context.coordinator.refit(in: scrollView, animated: !contentSizeChanged)
+        } else {
+            context.coordinator.centerContent(in: scrollView)
         }
         if context.coordinator.lastOverviewRequest != overviewRequest {
             context.coordinator.lastOverviewRequest = overviewRequest
+            context.coordinator.userView = .overview
             if scrollView.bounds.width > 0 {
                 context.coordinator.showOverview(in: scrollView, animated: true)
             }
@@ -506,6 +452,9 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         var isAway: Binding<Bool>
         var overviewRect: CGRect = .zero
         var lastOverviewRequest = 0
+        /// What the shopper chose since the subject last changed; `.none`: the camera follows the focus.
+        enum UserView { case none, overview, moved }
+        var userView = UserView.none
         var onSingleTap: ((CGPoint) -> Void)?
         var onLongPress: ((CGPoint) -> Void)?
 
@@ -531,9 +480,26 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         func showOverview(in scrollView: UIScrollView, animated: Bool) {
             guard overviewRect.width > 0 else { return }
             let overview = MapCameraFocus(
-                rect: overviewRect, key: "overview", fitsWholeRect: true, fitMargin: 0, bounds: overviewRect
+                rect: overviewRect, key: "overview", margin: .zero, floor: overviewRect,
+                zoom: scrollView.minimumZoomScale...scrollView.minimumZoomScale
             )
             applyFocus(in: scrollView, animated: animated, focusOverride: overview)
+        }
+
+        func refit(in scrollView: UIScrollView, animated: Bool) {
+            switch userView {
+            case .none: applyFocus(in: scrollView, animated: animated)
+            case .overview: showOverview(in: scrollView, animated: animated)
+            case .moved: centerContent(in: scrollView)
+            }
+        }
+
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            userView = .moved
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            if scrollView.pinchGestureRecognizer?.state == .began { userView = .moved }
         }
 
         /// True when the map is zoomed in (more than 5 % above the overview) or the floor is panned off centre.
@@ -564,11 +530,13 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
                   let hosted = hostingController?.view else { return }
             let zoom = scrollView.zoomScale
             if zoom > scrollView.minimumZoomScale * 1.5 {
+                userView = .overview
                 showOverview(in: scrollView, animated: true)
                 return
             }
             let target = min(scrollView.maximumZoomScale, max(1, zoom * 2))
             guard target > zoom * 1.01 else { return }
+            userView = .moved
             // Centre the tapped point in the free area, but keep the floor edge at the screen edge:
             // a tap near a corner must not pull empty surface into view.
             let point = recognizer.location(in: hosted)
@@ -634,49 +602,27 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
             }
         }
 
-        /// Centres the focus area in the free area. A route is also zoomed so it fits completely
-        /// (never below the minimum zoom, never above the start size), which keeps the route large.
-        /// The whole-floor focus has no margin and fits exactly at the minimum (overview) zoom.
+        /// Zooms and centres the focus area in the free area (`MapCamera.pose`). Everything, insets included,
+        /// moves inside one animation, so a sheet of another height does not make the floor jump.
         func applyFocus(in scrollView: UIScrollView, animated: Bool, focusOverride: MapCameraFocus? = nil) {
             guard let focus = focusOverride ?? focus, scrollView.bounds.width > 0 else { return }
-            let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
-            let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
-            guard freeWidth > 0, freeHeight > 0 else { return }
-
-            var zoom = scrollView.zoomScale
-            if focus.fitsWholeRect {
-                let margin = focus.fitMargin
-                let fitZoom = min(
-                    freeWidth / max(1, focus.rect.width + 2 * margin),
-                    freeHeight / max(1, focus.rect.height + 2 * margin)
-                )
-                zoom = min(max(1, scrollView.minimumZoomScale), max(scrollView.minimumZoomScale, fitZoom))
-            }
+            let free = CGSize(
+                width: scrollView.bounds.width - obstruction.left - obstruction.right,
+                height: scrollView.bounds.height - obstruction.top - obstruction.bottom
+            )
+            guard free.width > 0, free.height > 0 else { return }
+            let pose = MapCamera.pose(
+                rect: focus.rect, floor: focus.floor, free: free, margin: focus.margin, zoom: focus.zoom
+            )
+            let zoom = pose.zoom
 
             let change = {
-                if abs(scrollView.zoomScale - zoom) > 0.001 {
-                    scrollView.setZoomScale(zoom, animated: false)
-                    self.centerContent(in: scrollView)
-                }
-                var center = CGPoint(x: focus.rect.midX * zoom, y: focus.rect.midY * zoom)
-                if let bounds = focus.bounds {
-                    let minX = bounds.minX * zoom + freeWidth / 2, maxX = bounds.maxX * zoom - freeWidth / 2
-                    // A floor narrower than the free area stays centred instead of sliding to one side.
-                    center.x = minX <= maxX ? min(maxX, max(minX, center.x)) : bounds.midX * zoom
-                    let topGap = freeHeight * focus.verticalAnchor, bottomGap = freeHeight - topGap
-                    let minY = bounds.minY * zoom + topGap, maxY = bounds.maxY * zoom - bottomGap
-                    center.y = minY <= maxY
-                        ? min(maxY, max(minY, center.y))
-                        : bounds.midY * zoom + (focus.verticalAnchor - 0.5) * freeHeight
-                }
-                let inset = scrollView.contentInset
-                let maxX = max(-inset.left, scrollView.contentSize.width - scrollView.bounds.width + inset.right)
-                let maxY = max(-inset.top, scrollView.contentSize.height - scrollView.bounds.height + inset.bottom)
-                let offset = CGPoint(
-                    x: min(maxX, max(-inset.left, center.x - self.obstruction.left - freeWidth / 2)),
-                    y: min(maxY, max(-inset.top, center.y - self.obstruction.top - freeHeight * focus.verticalAnchor))
+                if abs(scrollView.zoomScale - zoom) > 0.001 { scrollView.setZoomScale(zoom, animated: false) }
+                self.centerContent(in: scrollView)
+                scrollView.contentOffset = CGPoint(
+                    x: pose.center.x * zoom - self.obstruction.left - free.width / 2,
+                    y: pose.center.y * zoom - self.obstruction.top - free.height / 2
                 )
-                scrollView.contentOffset = offset
             }
             if animated {
                 UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseInOut, .allowUserInteraction], animations: change)
@@ -708,115 +654,6 @@ private final class CenteringScrollView: UIScrollView {
     }
 }
 
-private struct StoreMapCanvas: View {
-    let width: CGFloat
-    let height: CGFloat
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [
-                        Color(uiColor: .systemBackground),
-                        Color(uiColor: .systemGroupedBackground).opacity(0.70),
-                        Color(uiColor: .systemBackground)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: width, height: height)
-            .overlay(
-                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
-                    .stroke(Color.primary.opacity(0.045), lineWidth: 1)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
-                    .stroke(Color(uiColor: .systemBackground).opacity(0.72), lineWidth: 1)
-                    .padding(IndooroTokens.Spacing.value4px)
-            )
-            .shadow(color: .black.opacity(0.07), radius: 20, y: 10)
-    }
-}
-
-private struct RouteLineView: View {
-    let points: [CGPoint]
-    let accent: Color
-
-    var body: some View {
-        let path = smoothPath(points)
-
-        ZStack {
-            path
-                .stroke(accent.opacity(0.18), style: StrokeStyle(lineWidth: 15, lineCap: .round, lineJoin: .round))
-
-            path
-                .stroke(
-                    LinearGradient(
-                        colors: [accent, accent.opacity(0.72)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
-                )
-
-            path
-                .stroke(IndooroTokens.Color.paletteHexFfffff.opacity(0.58), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [1, 15]))
-
-            if let first = points.first {
-                Circle()
-                    .fill(.white)
-                    .frame(width: 20, height: 20)
-                    .overlay(Circle().stroke(accent.opacity(0.30), lineWidth: 6))
-                    .position(first)
-            }
-
-            if let last = points.last {
-                Circle()
-                    .fill(accent)
-                    .frame(width: 14, height: 14)
-                    .overlay(Circle().stroke(.white, lineWidth: 3))
-                    .shadow(color: accent.opacity(0.25), radius: 8, y: 4)
-                    .position(last)
-            }
-        }
-    }
-
-    private func smoothPath(_ points: [CGPoint]) -> Path {
-        var path = Path()
-        guard let first = points.first else { return path }
-
-        path.move(to: first)
-
-        guard points.count > 1 else { return path }
-        guard points.count > 2 else {
-            path.addLine(to: points[1])
-            return path
-        }
-
-        for index in 1..<points.count {
-            let previousPoint = points[index - 1]
-            let currentPoint = points[index]
-            let midpoint = CGPoint(
-                x: (previousPoint.x + currentPoint.x) / 2,
-                y: (previousPoint.y + currentPoint.y) / 2
-            )
-
-            if index == 1 {
-                path.addLine(to: midpoint)
-            } else {
-                path.addQuadCurve(to: midpoint, control: previousPoint)
-            }
-        }
-
-        if let last = points.last {
-            path.addLine(to: last)
-        }
-
-        return path
-    }
-}
-
 private struct MapCanvasStatusBadge: View {
     let title: String
     let systemImage: String
@@ -844,45 +681,51 @@ private struct MapCanvasStatusBadge: View {
     }
 }
 
-/// What the map camera shows: an area in content coordinates (zoom 1) and a key that changes with
-/// the subject. `fitsWholeRect` zooms out until the whole area (a route) is visible.
+/// What the map camera shows: an area of the floor in content coordinates (zoom 1) and a key that changes with
+/// the subject.
 struct MapCameraFocus: Equatable {
     let rect: CGRect
     let key: String
-    let fitsWholeRect: Bool
-    /// Gap kept around the rect when it is fitted (content points at zoom 1).
-    var fitMargin: CGFloat = 56
-    /// Where the rect's centre lands in the free area, from its top (0) to its bottom (1).
-    var verticalAnchor: CGFloat = 0.5
-    /// The floor: the camera keeps it filling the free area where it is large enough,
-    /// so a point at the floor's edge does not leave half the screen empty.
-    var bounds: CGRect?
+    /// Screen points kept free around `rect`.
+    let margin: CGSize
+    let floor: CGRect
+    /// The camera fits `rect` with a zoom inside this range.
+    let zoom: ClosedRange<CGFloat>
 }
 
-/// Light grid on the whole map surface around the floor, aligned to the floor's metre grid.
-private struct SurfaceGrid: View {
-    let step: Double
-    let origin: CGPoint
+/// Pure camera calculation.
+nonisolated enum MapCamera {
+    /// Below this the whole floor is too small to read between chip and sheet.
+    static let minimumPointsPerMeter: CGFloat = 8
 
-    var body: some View {
-        Canvas { context, size in
-            guard step >= 4 else { return }
-            let majorStep = CGFloat(step * 4)
-            var path = Path()
-            var x = origin.x.truncatingRemainder(dividingBy: majorStep)
-            while x <= size.width {
-                path.move(to: CGPoint(x: x, y: 0))
-                path.addLine(to: CGPoint(x: x, y: size.height))
-                x += majorStep
-            }
-            var y = origin.y.truncatingRemainder(dividingBy: majorStep)
-            while y <= size.height {
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: size.width, y: y))
-                y += majorStep
-            }
-            context.stroke(path, with: .color(.primary.opacity(0.06)), lineWidth: 0.8)
+    /// What a tour looks at, in metres: the whole floor while it is legible in `free`, otherwise the current leg
+    /// (origin, route, stop and its shelf).
+    static func tourRect(floor: CGSize, free: CGSize, leg: [CGRect]) -> CGRect {
+        let whole = CGRect(origin: .zero, size: floor)
+        guard min(free.width / floor.width, free.height / floor.height) < minimumPointsPerMeter,
+              let first = leg.first else { return whole }
+        return leg.dropFirst().reduce(first) { $0.union($1) }.intersection(whole)
+    }
+
+    /// Zoom and centre (content coordinates) that show `rect` in `free` with `margin` around it. The view stays on
+    /// the floor where the floor is larger than the free area, and centres it where it is smaller.
+    static func pose(
+        rect: CGRect, floor: CGRect, free: CGSize, margin: CGSize, zoom range: ClosedRange<CGFloat>
+    ) -> (zoom: CGFloat, center: CGPoint) {
+        let fit = min(
+            max(1, free.width - 2 * margin.width) / max(1, rect.width),
+            max(1, free.height - 2 * margin.height) / max(1, rect.height)
+        )
+        let zoom = min(range.upperBound, max(range.lowerBound, fit))
+        func clamped(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat, _ visible: CGFloat) -> CGFloat {
+            // A slack for markers and flag at the floor's edge.
+            let slack = 12 / zoom
+            let minimum = low - slack + visible / 2, maximum = high + slack - visible / 2
+            return high - low <= visible || minimum > maximum ? (low + high) / 2 : min(maximum, max(minimum, value))
         }
-        .background(Color(uiColor: .secondarySystemBackground).opacity(0.55))
+        return (zoom, CGPoint(
+            x: clamped(rect.midX, floor.minX, floor.maxX, free.width / zoom),
+            y: clamped(rect.midY, floor.minY, floor.maxY, free.height / zoom)
+        ))
     }
 }

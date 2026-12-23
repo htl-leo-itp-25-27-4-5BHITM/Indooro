@@ -14,7 +14,10 @@ final class ArrivalSuggestionSessionTests: XCTestCase {
     private let farAway = SIMD2<Float>(100, 100)
 
     private func makeSession(positioningEnabled: Bool = true) -> NavigationSession {
+        let model = AppModel(dependencies: .preview)
         let session = NavigationSession(
+            beaconManager: model.beaconManager,
+            storeContext: model.storeContext,
             arrivalConfig: ArrivalSuggestionConfig(radiusMeters: 3, dwellSeconds: 5, suppressionSeconds: 30)
         )
         session.isArrivalPositioningEnabled = { positioningEnabled }

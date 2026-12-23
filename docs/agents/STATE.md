@@ -1,6 +1,6 @@
 # Real state of Indooro — agent guide
 
-Verified against commit 57ba5533 (row for `mcp/indooro-mcp` and the write-control row checked against c1ccc1c3 on 2026-12-16) by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
+Verified against commit 57ba5533 (row for `mcp/indooro-mcp` and the write-control row checked against c1ccc1c3 on 2026-12-16) by code review and test runs on 2026-12-12. Section 4 rows about the rebuilt shopper flow were re-checked by code reading on 2026-12-22 (commit 0c309146); no tests were run for that. Update this page in the pull request that changes a row.
 
 Status words: WORKS (code + automated test proving the behaviour), UNVERIFIED (code wired, proof missing), PARTIAL, NOT WIRED (code exists, no user-reachable caller), PLANNED (spec or change only), LEGACY (superseded).
 
@@ -46,19 +46,21 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 
 | Feature | Status | Note |
 |---|---|---|
-| Store list, manual store choice | WORKS | UI tests against a mock API |
-| Product search, product card, shelf on map | WORKS | search quality is guarded by a regression set over a demo catalogue, not by a real catalogue |
-| Store map, whole-store view, zone labels | UNVERIFIED | no test for the camera; contrast and clipping findings in the nightly audit |
-| Route from entrance to product (A*) | WORKS | deterministic routing, heavily unit-tested |
-| Shopping lists, tour with several stops, share and import | WORKS | lists are local to the device |
+| Store picker (first screen, change from every tab, restore of the last store) | WORKS | simulator only: unit and UI tests, complete trip by an independent tester on 2026-12-23 (`swift/indooro-EinkaeuferFinal/docs/shopper-rebuild-2026-12/BERICHT.md`). No store map any more. First start offline ends at the picker (KI-27) |
+| Three tabs „Einkauf“, „Suchen“, „Karte“; tour sheet with undo, „Nicht gefunden“ and finished state | WORKS | simulator only, same evidence; list items cannot be reordered or annotated (KI-29), weak spots in KI-33 |
+| Product search, product card, shelf on map | PARTIAL | search quality is guarded by a regression set over a demo catalogue, not by a real catalogue. Screens rebuilt and tested in the simulator 2026-12-23 |
+| Store map, whole-store view, zone labels | PARTIAL | camera calculation and label placement unit-tested, seen on three simulator sizes; small screens leave out some labels; contrast and clipping findings in the accessibility audit |
+| Route from entrance to product (A*) | PARTIAL | deterministic routing, heavily unit-tested. Screens rebuilt and tested in the simulator 2026-12-23 |
+| Shopping lists, tour with several stops, share and import | PARTIAL | lists are local to the device. Screens rebuilt and tested in the simulator 2026-12-23; share and import were not part of that test |
 | Beacon store detection | UNVERIFIED | suggests a store only; needs a device and beacons |
 | Live position from beacons ("Mit Ortung") | UNVERIFIED | off at app start; only trilateration in release builds; no real measurement |
+| Simulated walk along the route (mode "Simulation") | WORKS | DEBUG builds only, for demonstrations; no evidence about positioning |
 | Reroute when off the route | UNVERIFIED | implemented rule: more than 4 m for 2.5 s; logic proven by replay test `testWrongAisleCausesExactlyOneReroute`; behaviour in a store needs a device |
 | QR anchor positioning, pilot study mode, arrival suggestion | UNVERIFIED | unit-tested logic, no field proof |
 | Turn guidance banner | NOT WIRED | `GuidanceBannerView` has no caller |
 | Offers and offer stop in route | NOT WIRED | endpoint and rules exist in `IndooroKit` only |
 | Offline store package | NOT WIRED | package module not linked into the app; offline start uses the older layout cache |
-| List refresh by product ids | NOT WIRED | endpoint and coordinator have no caller |
+| List refresh by product ids | WORKS | runs on store change, list open, tour start and a reopened item; a place counts only in its store. Unit tests with a fake client, store change and back checked against the local backend 2026-12-23. The tour sheet lists unavailable items (not seen with real data). Not yet: refresh on app activation, section „Nicht verfügbar“ in the list |
 | Entrance detection, device RSSI offsets, aisle confidence halo (`positionQuality`, `haloRadiusMeters`) | NOT WIRED | library or CLI only; the untrusted-position banner and marker ring are a different feature and are wired (`positionBanner`, `PositionUITests`) |
 | Recipes, upsell prompts, AR route preview, automatic store switch | PARTIAL | exist in profile `full` only; hidden in the shipped app; AR has no automated test |
 | Grid-Bayes estimator | PARTIAL | DEBUG builds only; acceptance gate not met |

@@ -4,8 +4,9 @@ import SwiftUI
 
 struct StudySessionView: View {
     @ObservedObject var store: StudySessionStore
-    @ObservedObject var beaconManager: BeaconManager
-    @StateObject private var products = ProductSearchStore()
+    @ObservedObject var storeContext: StoreContext
+    @StateObject private var products: ProductSearchStore
+    private let model: AppModel
     @State private var testId = ""
     @State private var query = ""
     @State private var note = ""
@@ -13,6 +14,13 @@ struct StudySessionView: View {
     @State private var confirmsDeletion = false
     @State private var resolvingTask: Int?
     @Environment(\.dismiss) private var dismiss
+
+    init(model: AppModel) {
+        store = model.studyStore
+        storeContext = model.storeContext
+        self.model = model
+        _products = StateObject(wrappedValue: ProductSearchStore(client: model.apiClient))
+    }
 
     var body: some View {
         NavigationStack {
@@ -26,7 +34,7 @@ struct StudySessionView: View {
                     Text("Test-ID im Format T07. Keine Namen oder Kontaktdaten eingeben.")
                         .font(.caption)
                     Button("Sitzung starten") {
-                        perform { try store.createSession(testId: testId, storeCode: beaconManager.activeLayoutStore?.storeCode ?? "") }
+                        perform { try store.createSession(testId: testId, storeCode: storeContext.activeStore?.storeCode ?? "") }
                         exportFiles = []
                     }
                     .disabled(!StudyFormat.isValidID(testId) || store.running != nil)
@@ -114,7 +122,7 @@ struct StudySessionView: View {
                     perform { try store.deleteAll() }; exportFiles = []
                 }
             } message: { Text("Alle lokalen Studien-Sitzungen werden entfernt. Bereits geteilte Dateien bleiben bestehen.") }
-            .onAppear { products.storeProvider = { [weak beaconManager] in beaconManager?.activeLayoutStore ?? beaconManager?.detectedStore } }
+            .onAppear { products.storeProvider = { [storeContext] in storeContext.activeStore } }
             .onChange(of: products.errorMessage) { _, message in if let message { store.recordError(message) } }
         }
     }
@@ -123,7 +131,7 @@ struct StudySessionView: View {
         do { try action(); store.errorMessage = nil } catch { store.errorMessage = error.localizedDescription }
     }
     private func begin(_ no: Int) {
-        perform { try store.start(taskNo: no, positioningMode: beaconManager.trackingMode == .beacon ? "mit_ortung" : "ohne_ortung") }
+        perform { try model.startStudyTask(no: no) }
     }
     private func prepareAndStart(_ task: StudyTask) {
         guard task.condition == .app && (task.layoutCode?.isEmpty ?? true) else { begin(task.no); return }
@@ -131,7 +139,7 @@ struct StudySessionView: View {
         Task { @MainActor in
             defer { resolvingTask = nil }
             do {
-                let result = await AppEnvironment.apiClient.sendResult(LegacyGETEndpoint(path: "/products/\(task.productId)"))
+                let result = await model.apiClient.sendResult(LegacyGETEndpoint(path: "/products/\(task.productId)"))
                 let raw: RawJSON
                 switch result {
                 case .failure(let error): store.errorMessage = PilotHTTP.message(for: error); return

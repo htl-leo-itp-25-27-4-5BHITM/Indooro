@@ -18,7 +18,7 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(1, "Wurst SB 1", 0, 0)), "Wurst SB")
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(2, "Kassa 2", 0, 0, type: "wall")), "Kassa")
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(3, "Gang 1", 0, 0)), "Gang 1")
-        XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(4, "Gang 3 – Obst & Gemüse", 0, 0)), "Gang 3")
+        XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(4, "Gang 3 – Obst & Gemüse", 0, 0)), "Obst & Gemüse")
         XCTAssertEqual(MapZoneLabelLayout.zoneTitle(for: try element(5, "Drogerie & Körperpflege", 0, 0)), "Drogerie & Körperpflege")
         XCTAssertNil(MapZoneLabelLayout.zoneTitle(for: try element(6, "Leer", 0, 0)))
         XCTAssertNil(MapZoneLabelLayout.zoneTitle(for: try element(7, "Beacon 1", 0, 0, type: "beacon")))
@@ -46,7 +46,7 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         ]
         let zones = MapZoneLabelLayout.zones(from: shelves)
         XCTAssertEqual(zones.count, 1)
-        XCTAssertEqual(MapZoneLabelLayout.visibleZones(zones, pixelsPerMeter: 12, zoomScale: 1).count, 1)
+        XCTAssertEqual(MapZoneLabelLayout.placements(zones, pixelsPerMeter: 12, zoomScale: 1).count, 1)
     }
 
     func testAnchorLiesInsideMemberForLShapedZone() throws {
@@ -60,7 +60,7 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         XCTAssertTrue(inside)
     }
 
-    func testOverlapKeepsLargerZoneAndBothShowWhenZoomedIn() throws {
+    func testCrowdedZonesNeverOverlapAndTheLargerOneStaysCloser() throws {
         let elements = [
             try element(1, "Molkerei", 0, 0, w: 4, h: 2),
             try element(2, "Backwaren", 5, 0, w: 2, h: 1)
@@ -68,11 +68,13 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         let zones = MapZoneLabelLayout.zones(from: elements)
         XCTAssertEqual(zones.count, 2)
 
-        let overview = MapZoneLabelLayout.visibleZones(zones, pixelsPerMeter: 12, zoomScale: 1)
-        XCTAssertEqual(overview.map(\.title), ["Molkerei"])
+        let overview = place(zones, elements, zoom: 1)
+        XCTAssertEqual(overview.first?.zone.title, "Molkerei")
+        assertNoOverlap(overview, elements, scale: 12)
 
-        let zoomed = MapZoneLabelLayout.visibleZones(zones, pixelsPerMeter: 12, zoomScale: 6)
-        XCTAssertEqual(Set(zoomed.map(\.title)), ["Molkerei", "Backwaren"])
+        let zoomed = place(zones, elements, zoom: 6)
+        XCTAssertEqual(Set(zoomed.map(\.zone.title)), ["Molkerei", "Backwaren"])
+        XCTAssertTrue(zoomed.allSatisfy(\.isInside))
     }
 
     func testLandmarkBeatsLargerShelfZone() throws {
@@ -81,8 +83,8 @@ final class MapZoneLabelLayoutTests: XCTestCase {
             try element(2, "Aktionen", 2, 23, w: 8, h: 4)
         ]
         let zones = MapZoneLabelLayout.zones(from: elements)
-        let visible = MapZoneLabelLayout.visibleZones(zones, pixelsPerMeter: 12, zoomScale: 1)
-        XCTAssertEqual(visible.first?.title, "Eingang / Ausgang")
+        let visible = MapZoneLabelLayout.placements(zones, pixelsPerMeter: 12, zoomScale: 1)
+        XCTAssertEqual(visible.first?.zone.title, "Eingang / Ausgang")
     }
 
     func testSparMarktSampleHasNoOverlappingLabels() throws {
@@ -101,14 +103,72 @@ final class MapZoneLabelLayoutTests: XCTestCase {
         }
         let zones = MapZoneLabelLayout.zones(from: elements)
         for zoom in [1.0, 2.0, 4.0, 8.0] {
-            let visible = MapZoneLabelLayout.visibleZones(zones, pixelsPerMeter: 12, zoomScale: zoom)
-            let rects = visible.map {
-                MapZoneLabelLayout.screenRect(for: $0, pixelsPerMeter: 12, zoomScale: zoom, fontSize: 11)
+            assertNoOverlap(place(zones, elements, zoom: zoom), elements, scale: 12 * zoom)
+        }
+    }
+
+    /// DEMO-MITTE: 6 m × 1 m shelves are too thin for a label at overview zoom (14 pt/m on a large iPhone).
+    func testThinShelvesAreLabelledBesideWithoutOverlap() throws {
+        let elements = [
+            try element(1, "Milchprodukte", 4, 3, w: 6), try element(2, "Joghurt und Desserts", 4, 6, w: 6),
+            try element(3, "Obst", 14, 3, w: 6), try element(4, "Gemüse", 14, 6, w: 6),
+            try element(5, "Tiefkühl", 4, 13, w: 6), try element(6, "Tiefkühl Snacks", 14, 13, w: 6)
+        ]
+        let zones = MapZoneLabelLayout.zones(from: elements)
+        for scale in [12.0, 14.0] {
+            let placed = MapZoneLabelLayout.placements(
+                zones, blocks: elements.map(MapZoneLabelLayout.rect(of:)), pixelsPerMeter: scale, zoomScale: 1,
+                floorSize: CGSize(width: 30, height: 20)
+            )
+            XCTAssertEqual(placed.count, 6, "every shelf keeps its name at \(scale) pt/m")
+            XCTAssertFalse(placed.contains(where: \.isInside))
+            assertNoOverlap(placed, elements, scale: scale)
+        }
+    }
+
+    func testLabelsStayClearOfMarkers() throws {
+        let elements = [try element(1, "Molkerei", 4, 4, w: 6, h: 1)]
+        let marker = CGRect(x: 60, y: 20, width: 32, height: 28)
+        let placed = MapZoneLabelLayout.placements(
+            MapZoneLabelLayout.zones(from: elements), blocks: elements.map(MapZoneLabelLayout.rect(of:)),
+            pixelsPerMeter: 12, zoomScale: 1, obstacles: [marker]
+        )
+        XCTAssertEqual(placed.count, 1)
+        XCTAssertFalse(placed[0].rect.intersects(marker))
+    }
+
+    /// A tour stop sits in the middle of its thin shelf; the shelf must not lose its name.
+    func testShelfWithMarkerOnItKeepsItsLabel() throws {
+        let elements = [try element(1, "Milchprodukte", 4, 3, w: 6), try element(2, "Obst", 14, 3, w: 6)]
+        let marker = CGRect(x: 84, y: 35, width: 28, height: 28)
+        let placed = MapZoneLabelLayout.placements(
+            MapZoneLabelLayout.zones(from: elements), blocks: elements.map(MapZoneLabelLayout.rect(of:)),
+            pixelsPerMeter: 14, zoomScale: 1, floorSize: CGSize(width: 30, height: 20),
+            obstacles: [marker], priorityID: 1
+        )
+        XCTAssertEqual(placed.map(\.zone.title), ["Milchprodukte", "Obst"])
+        XCTAssertFalse(placed[0].rect.intersects(marker))
+    }
+
+    private func place(
+        _ zones: [MapZoneLabelLayout.Zone], _ elements: [LayoutElement], zoom: Double
+    ) -> [MapZoneLabelLayout.Placement] {
+        MapZoneLabelLayout.placements(
+            zones, blocks: elements.map(MapZoneLabelLayout.rect(of:)), pixelsPerMeter: 12, zoomScale: zoom
+        )
+    }
+
+    private func assertNoOverlap(
+        _ placed: [MapZoneLabelLayout.Placement], _ elements: [LayoutElement], scale: Double
+    ) {
+        for (i, label) in placed.enumerated() {
+            for other in placed.dropFirst(i + 1) {
+                XCTAssertFalse(label.rect.intersects(other.rect), "\(label.text) vs \(other.text)")
             }
-            for i in rects.indices {
-                for j in rects.indices where j > i {
-                    XCTAssertFalse(rects[i].intersects(rects[j]), "zoom \(zoom): \(visible[i].title) vs \(visible[j].title)")
-                }
+            for element in elements where !label.isInside {
+                let block = MapZoneLabelLayout.rect(of: element)
+                    .applying(CGAffineTransform(scaleX: scale, y: scale)).insetBy(dx: 0.5, dy: 0.5)
+                XCTAssertFalse(label.rect.intersects(block), "\(label.text) covers a shelf")
             }
         }
     }

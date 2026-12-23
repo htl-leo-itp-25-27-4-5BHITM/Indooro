@@ -6,21 +6,21 @@ struct PilotIntroduction: View {
         // Scrollable so large Dynamic Type sizes and small iPhones never clip the text or the button.
         ScrollView {
             VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value24px) {
-                Text("Willkommen bei Indooro").font(.largeTitle.bold())
+                Text("Willkommen bei Indooro").font(Theme.Fonts.screenTitle)
+                    .foregroundStyle(Theme.Colors.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                IntroductionRow(text: "Suche unter „Planung“ nach einem Produkt und öffne die Karte.", symbol: "magnifyingglass")
-                IntroductionRow(text: "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.", symbol: "map")
+                IntroductionRow(text: "Plane deine Liste: Unter „Suchen“ findest du Produkte und fügst sie hinzu.", symbol: "list.bullet")
+                IntroductionRow(text: "Tippe auf „Einkauf starten“ und geh Stopp für Stopp durch den Markt.", symbol: "map")
                 IntroductionRow(text: "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen.", symbol: "location.slash")
                 Button("Los geht's", action: onContinue)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(PrimaryButtonStyle())
             }
             .font(.body)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(IndooroTokens.Spacing.value28px)
         }
+        .background(Theme.Colors.page)
         .scrollBounceBehavior(.basedOnSize)
         .interactiveDismissDisabled()
     }
@@ -38,6 +38,7 @@ private struct IntroductionRow: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: IndooroTokens.Spacing.value12px))
         layout {
             Image(systemName: symbol)
+                .foregroundStyle(Theme.Colors.brandText)
                 .accessibilityHidden(true)
             Text(text)
                 .lineLimit(nil)

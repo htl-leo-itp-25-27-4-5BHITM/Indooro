@@ -8,13 +8,13 @@ import XCTest
 @MainActor
 final class AppRouterTests: XCTestCase {
     func testStartsOnStartTab() {
-        XCTAssertEqual(AppRouter().selectedSection, .start)
+        XCTAssertEqual(AppRouter().selectedSection, .shopping)
     }
 
     func testOpenSwitchesTab() {
         let router = AppRouter()
-        router.open(.planning)
-        XCTAssertEqual(router.selectedSection, .planning)
+        router.open(.search)
+        XCTAssertEqual(router.selectedSection, .search)
         router.open(.shopping)
         XCTAssertEqual(router.selectedSection, .shopping)
     }

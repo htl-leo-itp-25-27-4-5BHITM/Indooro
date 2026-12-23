@@ -20,7 +20,7 @@ final class RecipeStore: ObservableObject {
     private var latestDetailRequestID = UUID()
     private var latestMappingRequestID = UUID()
 
-    init(client: any APIClientProtocol = AppEnvironment.apiClient) {
+    init(client: any APIClientProtocol) {
         self.client = client
     }
 
