@@ -57,7 +57,7 @@ In den drei Runden spielte jeweils ein anderer Agent, der den Code nicht geschri
 
 ## Offene Schwächen
 
-- **Barrierefreiheits-Audits:** 15 von 20 sind rot, vor dem Umbau waren es 15 von 19. Die Audits melden abgeschnittenen Text, Kontrast und begrenzte Schriftgröße. Die Begrenzung bei Karte und Tourknöpfen ist Absicht, damit auf kleinen Geräten Karte übrig bleibt. Die übrigen Meldungen sind nicht einzeln bewertet.
+- **Barrierefreiheits-Audits:** 15 von 20 sind rot, vor dem Umbau waren es 15 von 19. Die Audits melden abgeschnittenen Text, Kontrast und begrenzte Schriftgröße. Die Begrenzung bei Karte und Tourknöpfen ist Absicht, damit auf kleinen Geräten Karte übrig bleibt. Die übrigen Meldungen sind nicht einzeln bewertet. Bei der größten Schrift wird ein Artikel in der Ansicht „Liste teilen“ so hoch, dass er nicht ganz auf den Bildschirm passt.
 - Ein selbst gesetzter Standort ist am schwarzen Punkt erkennbar, aber nicht in Worten beschriftet.
 - „Erledigtes entfernen“ zählt auch übersprungene und nicht gefundene Artikel mit.
 - Ohne Standort beginnt die Route nach einem übersprungenen Stopp an diesem Stopp.

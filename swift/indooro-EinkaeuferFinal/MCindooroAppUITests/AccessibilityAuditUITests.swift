@@ -496,8 +496,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                                        baselineHeights: &baselineHeights, compareGrowth: false,
                                        evidenceKey: "Dark map position menu - \(label)", fixedControl: true)
         }
-        // Close the menu without choosing an item.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).tap()
+        // Close the menu without choosing an item; a tap on the status bar does not reach it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        XCTAssertTrue(app.buttons["QR-Code scannen"].firstMatch.waitForNonExistence(timeout: UITestSupport.timeout))
         app.buttons["mapSearchButton"].tap()
         let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
