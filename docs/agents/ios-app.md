@@ -1,6 +1,6 @@
 # iOS app — agent guide
 
-Verified against commit 57ba5533 (2026-12-12); the shopper flow (stores, tabs, search, list, map, tour) against 0c309146 (2026-12-22) by code reading. If code moved, fix this page in the same PR.
+Verified against commit 57ba5533 (2026-12-12); the shopper flow (stores, tabs, search, list, map, tour) against b342644e (2026-12-23) by code reading, unit and UI tests and a complete trip in the simulator. If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Native SwiftUI shopper app `swift/indooro-EinkaeuferFinal` (bundle `at.ac.htl.leonding.indooroswift2`, iOS 18.5, iPhone + iPad). Built only with Xcode (`MCindooroApp.xcodeproj`); no SwiftPM target builds the app.
@@ -72,19 +72,19 @@ Status per template. Tests are names in `MCindooroAppTests`, `MCindooroAppUITest
 
 | Feature | Status | Key files and symbols | Spec capability | Tests |
 |---|---|---|---|---|
-| Shell, 3 tabs (pilot) / 4 (full) | UNVERIFIED (main specs still say 5; deltas in `rebuild-ios-shopper-experience`) | `ContentView`, `AppRouter` | `ios-client-architecture` | `AppRouterTests`, `LaunchSmokeUITests` |
+| Shell, 3 tabs (pilot) / 4 (full) | WORKS (main specs still say 5; deltas in `rebuild-ios-shopper-experience`) | `ContentView`, `AppRouter` | `ios-client-architecture` | `AppRouterTests`, `LaunchSmokeUITests` |
 | API client, typed endpoints | WORKS | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/APIClient.swift`, `RetryPolicy.swift` (GET retry only) | `ios-backend-integration` | `APIClientRetryTests`, `EndpointRequestTests` (Kit) |
-| Store picker (first launch, change, restore) | UNVERIFIED (UI tests not recorded as run) | `StorePickerView`, `StoreSwitcher`, `AppModel.openStorePicker`, `AppRouter.isStorePickerPresented`, `StoreContext` | `ios-store-map-experience` | `StorePickerTests`, `StoreContextTests`, `LaunchSmokeUITests`, `OfflineStartUITests` |
+| Store picker (first launch, change, restore) | WORKS (simulator) | `StorePickerView`, `StoreSwitcher`, `AppModel.openStorePicker`, `AppRouter.isStorePickerPresented`, `StoreContext` | `ios-store-map-experience` | `StorePickerTests`, `StoreContextTests`, `LaunchSmokeUITests`, `OfflineStartUITests` |
 | Beacon store detection | PARTIAL (pilot: alert only) | `BeaconManager.useDetectedStore` | `mobile-store-detection` | `StoreContextTests` (suggestion only) |
 | Product search (3+ chars) | WORKS (logic) | `ProductSearchStore` (stale-response `requestID`), `SearchPage` | `ios-product-planning` | `ProductSearchStoreTests`, `SearchCategoryTests`, `SearchUITests`, `ShoppingListUITests` |
 | Shopping lists CRUD, persistence | WORKS | `ShoppingListManager`, `ShoppingListRepository` | `mobile-shopping-lists` | `ShoppingListManagerTests`, `ShoppingListRepositoryTests` |
-| Shopping tour | UNVERIFIED | `ShoppingSessionManager` (in `ShoppingListManager.swift`), `TourSheet` | `mobile-shopping-lists` | `AppModelTests`, `TourFlowUITests` |
+| Shopping tour | WORKS (simulator) | `ShoppingSessionManager` (in `ShoppingListManager.swift`), `TourSheet` | `mobile-shopping-lists` | `AppModelTests`, `TourFlowUITests` |
 | List share/import `.indoorolist` | WORKS (model); file open UNVERIFIED (device) | `ShoppingTransferService`, `ShoppingTransferViews` | `mobile-shopping-lists` | `TransferPackageTests` |
 | Recipes | UNVERIFIED, hidden in pilot | `RecipeStore`, `RecipeFeatureViews` | `ios-recipe-experience` | `RecipeStoreTests` |
 | Upsell | UNVERIFIED, off in pilot | `UpsellModel`, `UpsellPlanLogic`, `UpsellPromptSheet` | `mobile-upsell-suggestions` | `UpsellModelTests` |
 | Offline layout copy | WORKS (vs mock) | `StoreContext`, `LayoutCacheStore` | `ios-store-map-experience` | `OfflineStartUITests`, `LayoutCacheStoreTests` |
 | Map, route line, zone labels | UNVERIFIED (render); label layout WORKS | `MapView`, `ShelfView`, `MapZoneLabels.swift` (`MapZoneLabelLayout`) | `ios-store-map-experience` | `MapZoneLabelLayoutTests` |
-| Whole-store camera "Ganzen Markt zeigen" | UNVERIFIED, no test | `MapView` (`overviewRequest`), `StoreMapPage` | `ios-store-map-experience` | none |
+| Whole-store camera "Ganzen Markt zeigen" | PARTIAL (calculation tested, scroll view not) | `MapView` (`overviewRequest`, `MapCamera`), `StoreMapPage` | `ios-store-map-experience` | `MapCameraTests` |
 | QR anchor, "Ich bin hier" | WORKS (parse, vs mock) | `AnchorScannerView`, `AnchorPayload` | `qr-anchor-positioning` | `AnchorPayloadTests`, `AnchorScanUITests`, `PositionUITests` |
 | Arrival suggestion | WORKS (logic) | `ArrivalSuggestionDetector`, `NavigationSession` | `ios-store-map-experience` | `ArrivalSuggestionDetectorTests`, `ArrivalSuggestionUITests` |
 | Study mode | WORKS (export) | `StudySessionStore`, `StudySessionView`, `StudyModels` | `pilot-study-mode` | `StudyExportTests`, `StudyExportUITests` |
