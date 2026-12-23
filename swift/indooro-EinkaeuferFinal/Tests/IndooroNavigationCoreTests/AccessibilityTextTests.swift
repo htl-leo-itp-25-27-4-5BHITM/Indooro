@@ -139,6 +139,12 @@ final class AccessibilityTextTests: XCTestCase {
         )
 
         XCTAssertEqual(summary, "Kein Ziel gewählt. Position ungenau.")
+        XCTAssertEqual(
+            AccessibilityText.mapSummary(
+                targetText: nil, distanceMeters: nil, routeOrigin: nil, positionTrusted: false, positionKnown: false
+            ),
+            "Kein Ziel gewählt. Standort unbekannt."
+        )
     }
 
     // MARK: - productRowLabel

@@ -88,7 +88,10 @@ struct ShoppingPage: View {
     }
 
     private func summary(openCount: Int, stopCount: Int) -> String {
-        guard openCount > 0 else { return String(localized: "Alles erledigt") }
+        guard openCount > 0 else {
+            let left = list?.items.filter { $0.status == .missing || $0.status == .skipped }.count ?? 0
+            return left == 0 ? String(localized: "Alles erledigt") : String(localized: "\(left) Artikel nicht gekauft")
+        }
         let items = String(localized: "\(openCount) Artikel offen")
         guard stopCount > 0 else { return items }
         let stops = stopCount == 1 ? String(localized: "1 Stopp") : String(localized: "\(stopCount) Stopps")
@@ -126,7 +129,8 @@ struct ShoppingPage: View {
         }
         .buttonStyle(PrimaryButtonStyle())
         .padding(.horizontal, Theme.Spacing.margin)
-        .padding(.vertical, Theme.Spacing.medium)
+        .padding(.top, Theme.Spacing.medium)
+        .padding(.bottom, Theme.Spacing.large)
         .background(Theme.Colors.page)
     }
 

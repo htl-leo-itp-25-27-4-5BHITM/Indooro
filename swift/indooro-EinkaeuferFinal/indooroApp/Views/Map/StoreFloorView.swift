@@ -105,7 +105,8 @@ struct StoreFloorView: View {
                 diagnostics
             }
 
-            if let flag {
+            // Only with its flag: alone the ring reads as a position.
+            if let flag, flagFrame != nil {
                 Circle()
                     .fill(Theme.Colors.markerRing)
                     .overlay(Circle().strokeBorder(Theme.Colors.brand, lineWidth: 3))

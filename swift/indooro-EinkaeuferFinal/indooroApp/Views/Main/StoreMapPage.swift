@@ -325,7 +325,8 @@ struct StoreMapPage: View {
             targetText: target,
             distanceMeters: target == nil ? nil : routeMeters,
             routeOrigin: origin,
-            positionTrusted: beaconManager.isPositionTrusted
+            positionTrusted: beaconManager.isPositionTrusted,
+            positionKnown: beaconManager.position != nil
         )
         // The area names drawn on the map are not elements of their own, so the idle map reads them here.
         var areas: [String] = []

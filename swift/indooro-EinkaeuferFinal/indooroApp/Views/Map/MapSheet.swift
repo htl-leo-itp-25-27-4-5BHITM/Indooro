@@ -4,11 +4,14 @@ import SwiftUI
 /// `actions` stay below the scrolling content at every text size.
 struct MapSheet<Content: View, Actions: View>: View {
     let maxHeight: CGFloat
+    /// What the sheet is about; when it changes, the content starts at its top again.
+    var subject: String?
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
     @State private var contentHeight: CGFloat = 0
     @State private var actionsHeight: CGFloat = 0
+    @State private var position = ScrollPosition(edge: .top)
 
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
@@ -20,6 +23,8 @@ struct MapSheet<Content: View, Actions: View>: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollPosition($position)
+            .onChange(of: subject) { position.scrollTo(edge: .top) }
             .frame(height: min(contentHeight, max(88, maxHeight - actionsHeight)))
 
             actions

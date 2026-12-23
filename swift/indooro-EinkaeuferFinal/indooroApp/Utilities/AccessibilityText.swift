@@ -6,6 +6,7 @@ nonisolated enum AccessibilityText {
 
     static let noTargetText = "Kein Ziel gewählt."
     static let untrustedPositionText = "Position ungenau."
+    static let unknownPositionText = "Standort unbekannt."
 
     /// Entfernungsangabe in ganzen Metern, z. B. „12 Meter entfernt“ oder „1 Meter entfernt“.
     /// Werte unter einem Meter werden als „weniger als 1 Meter“ ausgegeben.
@@ -27,7 +28,8 @@ nonisolated enum AccessibilityText {
         targetText: String?,
         distanceMeters: Double?,
         routeOrigin: String?,
-        positionTrusted: Bool
+        positionTrusted: Bool,
+        positionKnown: Bool = true
     ) -> String {
         var sentences: [String] = []
 
@@ -46,7 +48,7 @@ nonisolated enum AccessibilityText {
         }
 
         if !positionTrusted {
-            sentences.append(untrustedPositionText)
+            sentences.append(positionKnown ? untrustedPositionText : unknownPositionText)
         }
 
         return sentences.joined(separator: " ")

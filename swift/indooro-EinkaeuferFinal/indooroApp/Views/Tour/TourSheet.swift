@@ -18,7 +18,7 @@ struct TourSheet: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        MapSheet(maxHeight: maxHeight) {
+        MapSheet(maxHeight: maxHeight, subject: snapshot.currentStop?.id) {
             if let stop = lastLeftStop { undoBar(stop) }
             if let stop = snapshot.currentStop {
                 stopContent(stop)

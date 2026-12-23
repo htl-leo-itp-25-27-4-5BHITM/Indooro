@@ -57,8 +57,10 @@ struct ShoppingItemRow: View {
             .accessibilityHint(isFinished ? "Markiert den Artikel als offen" : "Markiert den Artikel als erledigt")
 
             Menu { quantityActions } label: {
-                Text(verbatim: "\(item.quantity)×")
-                    .font(.body)
+                HStack(spacing: 4) {
+                    Text(verbatim: "\(item.quantity)×").font(.body)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold))
+                }
                     .foregroundStyle(Theme.Colors.secondaryText)
                     .frame(minWidth: Theme.minimumHitSize, minHeight: Theme.minimumHitSize, alignment: .trailing)
                     .contentShape(Rectangle())
